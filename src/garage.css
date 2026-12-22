@@ -37,6 +37,14 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
   background:linear-gradient(90deg,#0c1012,transparent 26%),url('./m3.webp') center/cover no-repeat}
 .model {font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7fe8c4}
 h1 {font-size:clamp(40px,4.6vw,62px);letter-spacing:-.055em;line-height:1.08;margin:10px 0 0}
+.garage[data-tab="audio"] h1 {
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  font-size:clamp(28px,3.6vw,46px);
+  font-style:italic;
+  font-weight:500;
+  letter-spacing:-.025em;
+  color:#c6d3d3;
+}
 .mode-row,.filters {display:flex;width:fit-content;padding:4px;gap:4px;border-radius:12px;background:#191f22;border:1px solid #ffffff19;margin-top:24px}
 .mbtn,.filters button,.sections button {border-radius:8px;border:none;padding:11px 16px;color:#bfc8cb;background:none}
 .mbtn.normal,.mbtn.maint,.actions .focus-btn,.filters [aria-pressed=true],.sections [aria-pressed=true] {background:#61e2b5!important;color:#06251c!important;border-color:transparent}

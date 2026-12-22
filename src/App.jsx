@@ -268,7 +268,7 @@ export default function App() {
           </div>
         </div>
       </div>
-      <header className="garage">
+      <header className="garage" data-tab={activeTab}>
         <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
         <h1>{{wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:'More'}[activeTab]}</h1>
         {showModeRow && (
