@@ -37,7 +37,7 @@ export default function TabFactoryParts({ data }) {
         <div style={{ fontSize: 10, color: 'var(--t3)', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 700 }}>
           {items.length} part{items.length !== 1 ? 's' : ''} tracked
         </div>
-        <button onClick={() => setShowForm(true)} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', border: '1px solid #0066b1', background: 'transparent', color: '#0066b1', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+        <button onClick={() => setShowForm(true)} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', border: '1px solid #0066b1', background: 'transparent', color: '#0066b1', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>
           <i className="ti ti-plus" style={{ fontSize: 12 }} aria-hidden="true" /> Log part
         </button>
       </div>
@@ -72,7 +72,7 @@ function PartCard({ part, onEdit }) {
     <div style={{ background: 'var(--card)', border: '1px solid var(--bd)', padding: 12, marginBottom: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 6 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--t1)', lineHeight: 1.3 }}>{part.component}</div>
-        <button onClick={onEdit} style={{ background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', padding: '3px 8px', fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif', flexShrink: 0 }}>Edit</button>
+        <button onClick={onEdit} style={{ background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', padding: '3px 8px', fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', flexShrink: 0 }}>Edit</button>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 11, color: 'var(--t2)' }}>
@@ -88,7 +88,7 @@ function PartCard({ part, onEdit }) {
       </div>
 
       {part.notes && (
-        <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 300, lineHeight: 1.45, marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--bd)' }}>
+        <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.45, marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--bd)' }}>
           {part.notes}
         </div>
       )}
@@ -148,7 +148,7 @@ function FactoryPartForm({ part, onClose }) {
     <div style={{ marginBottom: 10 }}>
       <label style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
       <input value={form[key] || ''} onChange={e => f(key, e.target.value)} {...props}
-        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, fontFamily: 'Inter, sans-serif', outline: 'none' }} />
+        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
     </div>
   )
 
@@ -171,7 +171,7 @@ function FactoryPartForm({ part, onClose }) {
         <div style={{ marginBottom: 10 }}>
           <label style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Condition</label>
           <select value={form.condition} onChange={e => f('condition', e.target.value)}
-            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, fontFamily: 'Inter, sans-serif' }}>
+            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}>
             {CONDITIONS.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
@@ -190,18 +190,18 @@ function FactoryPartForm({ part, onClose }) {
           <textarea value={form.notes || ''} onChange={e => f('notes', e.target.value)}
             placeholder="e.g. Removed 2 clips broke — replacements in same bin. Reinstall: bumper-off recommended."
             rows={3}
-            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, fontFamily: 'Inter, sans-serif', outline: 'none', resize: 'vertical' }} />
+            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none', resize: 'vertical' }} />
         </div>
 
         <SyncStatus status={syncStatus} />
 
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <button onClick={save} disabled={syncStatus.status === 'syncing'}
-            style={{ flex: 1, padding: '9px 14px', background: '#0066b1', border: 'none', color: '#fff', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif', opacity: syncStatus.status === 'syncing' ? 0.5 : 1 }}>
+            style={{ flex: 1, padding: '9px 14px', background: '#0066b1', border: 'none', color: '#fff', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', opacity: syncStatus.status === 'syncing' ? 0.5 : 1 }}>
             {isEdit ? 'Save changes' : 'Add part'}
           </button>
           <button onClick={onClose}
-            style={{ padding: '9px 14px', background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+            style={{ padding: '9px 14px', background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>
             Cancel
           </button>
         </div>
@@ -209,11 +209,11 @@ function FactoryPartForm({ part, onClose }) {
         {isEdit && (
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--bd)' }}>
             {!confirmDelete ? (
-              <button onClick={() => setConfirmDelete(true)} style={{ fontSize: 10, color: '#cc1e1e', background: 'transparent', border: '1px solid #2a0000', padding: '6px 12px', cursor: 'pointer', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'Inter, sans-serif' }}>Remove from log</button>
+              <button onClick={() => setConfirmDelete(true)} style={{ fontSize: 10, color: '#cc1e1e', background: 'transparent', border: '1px solid #2a0000', padding: '6px 12px', cursor: 'pointer', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Remove from log</button>
             ) : (
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={remove} style={{ flex: 1, padding: '7px 12px', background: '#cc1e1e', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>Confirm remove</button>
-                <button onClick={() => setConfirmDelete(false)} style={{ padding: '7px 12px', background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>Cancel</button>
+                <button onClick={remove} style={{ flex: 1, padding: '7px 12px', background: '#cc1e1e', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>Confirm remove</button>
+                <button onClick={() => setConfirmDelete(false)} style={{ padding: '7px 12px', background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>Cancel</button>
               </div>
             )}
           </div>

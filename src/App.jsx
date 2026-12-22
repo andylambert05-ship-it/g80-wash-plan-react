@@ -6,9 +6,9 @@ class ErrorBoundary extends Component {
   componentDidCatch(error, info) { console.error('Tab error:', error, info) }
   render() {
     if (this.state.error) return (
-      <div style={{ padding: 20, color: '#cc1e1e', fontSize: 12, fontFamily: 'Inter, sans-serif' }}>
+      <div style={{ padding: 20, color: '#cc1e1e', fontSize: 12 }}>
         <div style={{ fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Error loading tab</div>
-        <div style={{ color: '#888', fontWeight: 300 }}>{this.state.error.message}</div>
+        <div style={{ color: '#888', fontWeight: 400 }}>{this.state.error.message}</div>
       </div>
     )
     return this.props.children

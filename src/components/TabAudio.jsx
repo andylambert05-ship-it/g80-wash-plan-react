@@ -114,7 +114,7 @@ function Note({ n }) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700, fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
         <i className={`ti ${icon}`} aria-hidden="true" />{n.title}
       </div>
-      <div style={{ fontWeight: 300, color: 'var(--t2)' }}>{n.body}</div>
+      <div style={{ fontWeight: 400, color: 'var(--t2)' }}>{n.body}</div>
     </div>
   )
 }

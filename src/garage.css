@@ -2,7 +2,6 @@
   --bg:#0c0f11; --card:#15191c; --card2:#1e2427; --bd:#282e32; --bd2:#394348;
   --t1:#f3f6f6; --t2:#c1cbcd; --t3:#98a6ac; --accent:#60e2b6;
   --tint:#15352c; --r:14px; --r-sm:8px;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 :root[data-theme=light] {--accent:#006b4f;--tint:#d6f4e8;--t3:#52665f}
 .app {width:min(1120px,94%);margin:auto}
@@ -17,7 +16,7 @@
 .theme-toggle {border-radius:50%;width:38px;height:38px;color:var(--t2);font-size:18px}
 button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .bnav-btn,.subnav-btn,.mbtn,.actions button,.filters button,.sections button {
-  line-height:1.2; font-family:inherit;font-weight:600;font-size:14px;
+  line-height:1.2; font-weight:600;font-size:14px;
   text-transform:none!important;letter-spacing:0!important; color:var(--t3);cursor:pointer
 }
 .bnav-btn.active,.subnav-btn.active {color:var(--accent);border-color:var(--accent)}
@@ -37,7 +36,6 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
   background:linear-gradient(90deg,#0c1012,transparent 26%),url('./m3.webp') center/cover no-repeat}
 .model {font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7fe8c4}
 .garage h1 {
-  font-family:"Avenir Next",Avenir,system-ui,sans-serif;
   font-size:clamp(28px,3.55vw,44px);
   font-weight:400;
   font-style:normal;
@@ -80,7 +78,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .step.done .step-n,.mod-row>button[aria-pressed=true] {background:var(--accent)!important;border-color:transparent!important}
 .step.done .step-n i,.mod-row>button i {color:var(--bg)!important;font-size:18px!important}
 .step.done .step-t {color:var(--t3);text-decoration:line-through}
-.step-t {width:100%;background:none;text-align:left;border:none;cursor:pointer;line-height:1.4;font-family:inherit;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;min-height:34px;position:relative;padding-right:26px}
+.step-t {width:100%;background:none;text-align:left;border:none;cursor:pointer;line-height:1.4;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;min-height:34px;position:relative;padding-right:26px}
 .step-chevron {position:absolute;right:0;font-size:19px}
 .step-d {font-size:15px;line-height:1.6;color:var(--t2)}
 .step .step-dwell {font-size:12px;border-radius:6px;color:#edb96b;background:#31281c;text-transform:none;letter-spacing:0}
@@ -159,7 +157,7 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .install .au-key {min-width:42px}
 .install .au-row,.install .au-check {padding:15px}
 .install .au-nm {font-size:15px;font-weight:600}
-.install .au-check,.install .au-sub {font:400 14px/1.55 system-ui;color:var(--t2)}
+.install .au-check,.install .au-sub {font-size:14px;font-weight:400;line-height:1.55;color:var(--t2)}
 .install .au-check i {font-size:20px}
 .install .au-check.on {background:var(--tint)}
 .install .au-check:hover {background:var(--card2)}

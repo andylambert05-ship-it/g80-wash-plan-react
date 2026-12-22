@@ -127,7 +127,7 @@ export default function TabHistory({ data, mode, done }) {
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
         <button
           onClick={handleManualLog}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
         >
           <i className="ti ti-plus" aria-hidden="true" />
           Log wash now
@@ -135,7 +135,7 @@ export default function TabHistory({ data, mode, done }) {
         {totalWashes > 0 && (
           <button
             onClick={handleClearAll}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: confirmDelete === 'all' ? '#cc1e1e' : 'transparent', color: confirmDelete === 'all' ? '#fff' : 'var(--t3)', border: '1px solid var(--bd2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: confirmDelete === 'all' ? '#cc1e1e' : 'transparent', color: confirmDelete === 'all' ? '#fff' : 'var(--t3)', border: '1px solid var(--bd2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
           >
             <i className="ti ti-trash" aria-hidden="true" />
             {confirmDelete === 'all' ? 'Tap again to clear all' : 'Clear all'}
@@ -148,7 +148,7 @@ export default function TabHistory({ data, mode, done }) {
         <div style={{ textAlign: 'center', padding: '48px 20px', background: 'var(--card)', border: '1px solid var(--bd)' }}>
           <i className="ti ti-history" style={{ fontSize: 36, color: 'var(--t3)', display: 'block', marginBottom: 12 }} aria-hidden="true" />
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>No wash history yet</div>
-          <div style={{ fontSize: 12, color: 'var(--t2)', fontWeight: 300, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 12, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.6 }}>
             Complete a wash on the Steps tab to auto-log it,<br />or tap "Log wash now" to add a manual entry.
           </div>
         </div>
@@ -172,7 +172,7 @@ export default function TabHistory({ data, mode, done }) {
                   </div>
                   {idx === 0 && <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#cc1e1e', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', padding: '2px 7px' }}>Latest</div>}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 300, marginBottom: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 400, marginBottom: 8 }}>
                   {formatDate(entry.date)} &nbsp;·&nbsp; {formatTime(entry.date)}
                 </div>
                 {/* Progress bar */}
@@ -188,7 +188,7 @@ export default function TabHistory({ data, mode, done }) {
               {/* Delete button */}
               <button
                 onClick={() => handleDelete(entry.id)}
-                style={{ background: confirmDelete === entry.id ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDelete === entry.id ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDelete === entry.id ? '#fff' : 'var(--t3)', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12, flexShrink: 0, fontFamily: 'Inter, sans-serif' }}
+                style={{ background: confirmDelete === entry.id ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDelete === entry.id ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDelete === entry.id ? '#fff' : 'var(--t3)', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
                 title={confirmDelete === entry.id ? 'Tap again to delete' : 'Delete entry'}
               >
                 {confirmDelete === entry.id ? '✓' : '×'}

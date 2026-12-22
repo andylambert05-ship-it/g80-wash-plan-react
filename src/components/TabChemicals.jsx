@@ -289,14 +289,14 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
           {/* Mode cycle button — only for active chemicals */}
           {chem.status !== 'inactive' && (
             <button onClick={() => !cycling && onCycleMode(chem.name, setCycling)} title="Cycle wash mode"
-              style={{ padding: '2px 8px', border: '1px solid var(--bd2)', background: 'transparent', color: '#0066b1', cursor: 'pointer', fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: 'Inter, sans-serif', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
+              style={{ padding: '2px 8px', border: '1px solid var(--bd2)', background: 'transparent', color: '#0066b1', cursor: 'pointer', fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
               <i className="ti ti-refresh" style={{ fontSize: 10 }} aria-hidden="true" />
               {chem.modes?.includes('normal') && chem.modes?.includes('maint') ? 'Both' : chem.modes?.includes('normal') ? 'Bi-weekly' : 'Deep Clean'}
             </button>
           )}
           {/* Status toggle */}
           <button onClick={() => !toggling && onToggleStatus(chem.name, setToggling)} title={chem.status === 'inactive' ? 'Move to active' : 'Move to library'}
-            style={{ padding: '2px 8px', border: `1px solid ${chem.status === 'inactive' ? '#1a9e62' : 'var(--bd2)'}`, background: chem.status === 'inactive' ? '#1a9e62' : 'transparent', color: chem.status === 'inactive' ? '#fff' : 'var(--t3)', cursor: 'pointer', fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: 'Inter, sans-serif', flexShrink: 0 }}>
+            style={{ padding: '2px 8px', border: `1px solid ${chem.status === 'inactive' ? '#1a9e62' : 'var(--bd2)'}`, background: chem.status === 'inactive' ? '#1a9e62' : 'transparent', color: chem.status === 'inactive' ? '#fff' : 'var(--t3)', cursor: 'pointer', fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', flexShrink: 0 }}>
             {toggling ? '...' : chem.status === 'inactive' ? 'Activate' : 'Library'}
           </button>
           <button onClick={() => setEditing(true)} title="Edit"
