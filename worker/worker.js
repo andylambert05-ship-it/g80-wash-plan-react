@@ -1,3 +1,4 @@
+import { audio } from './audio.js'
 // m3care Worker
 //
 // Two responsibilities:
@@ -170,6 +171,7 @@ export default {
 
     const { pathname } = new URL(request.url)
 
+    if (pathname === '/api/audio') return audio(request, env, json)
     if (pathname === '/api/plan') {
       if (request.method === 'GET') return getPlan(request, env)
       if (request.method === 'PUT') return putPlan(request, env)
