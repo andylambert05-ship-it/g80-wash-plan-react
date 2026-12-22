@@ -65,10 +65,6 @@ const SUBTABS = {
     { id: 'between', label: 'Between Washes' },
     { id: 'seasonal', label: 'Seasonal' },
   ],
-  audio: [
-    { id: 'signal', label: 'Signal Chain' },
-    { id: 'install', label: 'Install' },
-  ],
   more: [
     { id: 'history', label: 'History' },
     { id: 'settings', label: 'Settings' },
@@ -76,11 +72,11 @@ const SUBTABS = {
 }
 
 export default function App() {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => window.__garageWash || null)
   const [error, setError] = useState(null)
   // Tab position is persisted so a reload - including the automatic one after a
   // deploy - puts you back where you were instead of on the landing tab.
-  const DEFAULT_SUB = { wash: 'steps', inventory: 'chems', care: 'reminders', audio: 'signal', more: 'history' }
+  const DEFAULT_SUB = { wash: 'steps', inventory: 'chems', care: 'reminders', more: 'history' }
   const [activeTab, setActiveTab] = useState(() => {
     try { return localStorage.getItem('gwp_tab') || 'wash' } catch { return 'wash' }
   })
@@ -163,7 +159,7 @@ export default function App() {
     return () => window.removeEventListener('plan-pending', onPending)
   }, [])
 
-  if (error) return (
+  if (error && !data) return (
     <div className="app">
       <div className="panel" style={{ textAlign: 'center', paddingTop: 48 }}>
         <i className="ti ti-alert-triangle" style={{ fontSize: 32, color: 'var(--red)', marginBottom: 12, display: 'block' }} aria-hidden="true" />
@@ -232,7 +228,7 @@ export default function App() {
               <div className="ms ms2" />
               <div className="ms ms3" />
             </div>
-            <strong className="brand" title={meta.title}>M3 Care</strong>
+            <strong className="brand" title="G80 Garage">G80 Garage</strong>
           </div>
       <nav className="bottom-nav" role="tablist" aria-label="Primary">
         {TABS.map(tab => {
@@ -289,7 +285,7 @@ export default function App() {
         )}
       </header>
 
-      {/* Offline write queue pill */}
+      {error && <p role="status">Offline wash snapshot · reconnect to refresh.</p>}
       {pendingOps > 0 && (
         <div style={{ padding: '10px 20px 0' }}>
           <button className="pending-pill" onClick={() => flushPending()} title="Tap to retry sync">
@@ -357,7 +353,7 @@ export default function App() {
 
         {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades data={data} /></ErrorBoundary>}
 
-        {activeTab === 'audio' && <ErrorBoundary><TabAudio view={activeSub} /></ErrorBoundary>}
+        {activeTab === 'audio' && <ErrorBoundary><TabAudio /></ErrorBoundary>}
 
         {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory data={data} mode={mode} done={done} /></ErrorBoundary>}
         {activeTab === 'more' && activeSub === 'settings' && <ErrorBoundary><TabSettings /></ErrorBoundary>}

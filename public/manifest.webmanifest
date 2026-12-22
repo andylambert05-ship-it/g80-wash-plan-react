@@ -1,7 +1,7 @@
 {
-  "name": "BMW M3 Competition xDrive Care Plan",
-  "short_name": "M3 Care",
-  "description": "Wash plan, chemicals, tools, and upgrade tracker for the G80 M3.",
+  "name": "G80 Garage · M3 Competition xDrive",
+  "short_name": "G80 Garage",
+  "description": "Care, upgrades, maintenance and audio installation for the G80 M3.",
   "start_url": "/g80-wash-plan-react/",
   "scope": "/g80-wash-plan-react/",
   "display": "standalone",
