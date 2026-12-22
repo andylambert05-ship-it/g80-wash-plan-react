@@ -16,7 +16,7 @@ function Schematic() {
       className="au-svg"
       viewBox="0 0 400 590"
       role="img"
-      aria-label="BMW ID8 to Klar-net Optical Tos-link to HELIX NEXT V8 Ultimate. Speaker assignments are pending. The HELIX NEXT V2 receives the line signal. GUS-12 coil wiring is pending. Do not bridge into 2 ohms."
+      aria-label="BMW ID8 to Klar-net Optical Tos-link to HELIX NEXT V8 Ultimate. Speaker assignments are pending. The ARC Audio Nighthawk receives the line signal. GUS-12 coil wiring is pending. Do not bridge into 2 ohms."
     >
       <defs>
         <marker id="au-a-eth" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -75,14 +75,14 @@ function Schematic() {
       <rect className="au-hotbox" x="14" y="394" width="256" height="20" />
       <text className="au-mh" x="20" y="408">L/R    UNDER-SEAT 8in      2R</text>
 
-      {/* pre-out to V2 */}
+      {/* pre-out to Nighthawk */}
       <polyline className="au-w-line" points="276,250 348,250 348,462 284,462" markerEnd="url(#au-a-line)" />
       <text className="au-l-line" x="344" y="302" textAnchor="end">LINE OUT</text>
 
-      {/* V2 */}
+      {/* Nighthawk */}
       <rect className="au-box" x="8" y="436" width="268" height="52" />
-      <text className="au-t"  x="20" y="458">HELIX NEXT V2</text>
-      <text className="au-t2" x="20" y="475">2-channel amplifier · 4 Ω bridged rating</text>
+      <text className="au-t"  x="20" y="458">ARC Audio Nighthawk</text>
+      <text className="au-t2" x="20" y="475">2-channel · 800 W bridged at 4 Ω</text>
 
       <line className="au-w-spk" strokeDasharray="5 4" x1="80" y1="488" x2="80" y2="520" markerEnd="url(#au-a-spk)" />
 
@@ -144,7 +144,7 @@ function SignalView({ d }) {
     <div className="panel">
       <div className="sl-header">
         <span className="sl-title">Signal Chain</span>
-        <span className="sl-sub">{d.meta.vehicle} · HELIX NEXT</span>
+        <span className="sl-sub">{d.meta.vehicle} · HELIX NEXT + ARC Audio</span>
       </div>
 
       <div className="au-facts">
@@ -162,7 +162,7 @@ function SignalView({ d }) {
       </div>
       <div className="au-figcap">Dashed lines show speaker connections awaiting confirmation.</div>
       <Note n={{kind: 'warn', title: 'Speaker routing pending', body: 'The existing speaker list has nine feeds. The V8 has eight amplified outputs. Confirm which speakers will use the V8.'}} />
-      <Note n={{kind: 'warn', title: 'Subwoofer wiring pending', body: 'The V2 is rated for 4 Ω bridged. Do not connect the GUS-12’s parallel 2 Ω load across the bridged outputs.'}} />
+      <Note n={{kind: 'warn', title: 'Subwoofer wiring pending', body: 'The Nighthawk is rated at 800 W bridged into 4 Ω. Do not connect the GUS-12’s parallel 2 Ω load across the bridged outputs.'}} />
       <details>
         <summary style={{cursor: 'pointer', padding: '14px 0'}}>Previous channel map and notes · Rev {d.meta.rev} · Reference only</summary>
 
