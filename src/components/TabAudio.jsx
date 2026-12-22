@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 
-const DATA_URL = import.meta.env.BASE_URL + 'audio-build.json'
+const DATA_URL = import.meta.env.BASE_URL + 'audio-build.json?rev=D'
 const CHECK_KEY = 'gwp_audio_check'
 
 function loadChecks() {
@@ -16,7 +16,7 @@ function Schematic() {
       className="au-svg"
       viewBox="0 0 400 590"
       role="img"
-      aria-label="BMW ID8 to Klar-net Optical Tos-link to HELIX NEXT V8 Ultimate. Speaker assignments are pending. The ARC Audio Nighthawk receives the line signal. GUS-12 coil wiring is pending. Do not bridge into 2 ohms."
+      aria-label="BMW ID8 to Klar-net Optical Tos-link to HELIX NEXT V8 Ultimate. Speaker assignments are pending. The ARC Audio Nighthawk receives the line signal. The GUS-12 D4 is planned for 2 ohms bridged with the matching load setting."
     >
       <defs>
         <marker id="au-a-eth" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -82,14 +82,14 @@ function Schematic() {
       {/* Nighthawk */}
       <rect className="au-box" x="8" y="436" width="268" height="52" />
       <text className="au-t"  x="20" y="458">ARC Audio Nighthawk</text>
-      <text className="au-t2" x="20" y="475">2-channel · 800 W bridged at 4 Ω</text>
+      <text className="au-t2" x="20" y="475">800 W bridged · 2 Ω load setting</text>
 
-      <line className="au-w-spk" strokeDasharray="5 4" x1="80" y1="488" x2="80" y2="520" markerEnd="url(#au-a-spk)" />
+      <line className="au-w-spk" x1="80" y1="488" x2="80" y2="520" markerEnd="url(#au-a-spk)" />
 
       {/* sub */}
       <rect className="au-box" x="8" y="524" width="268" height="52" />
       <text className="au-t"  x="20" y="546">ResoNix GUS-12</text>
-      <text className="au-t2" x="20" y="563">Dual 4 Ω · sealed · wiring pending</text>
+      <text className="au-t2" x="20" y="563">Dual 4 Ω in parallel · 2 Ω · sealed</text>
     </svg>
   )
 }
@@ -162,7 +162,7 @@ function SignalView({ d }) {
       </div>
       <div className="au-figcap">Dashed lines show speaker connections awaiting confirmation.</div>
       <Note n={{kind: 'warn', title: 'Speaker routing pending', body: 'The existing speaker list has nine feeds. The V8 has eight amplified outputs. Confirm which speakers will use the V8.'}} />
-      <Note n={{kind: 'warn', title: 'Subwoofer wiring pending', body: 'The Nighthawk is rated at 800 W bridged into 4 Ω. Do not connect the GUS-12’s parallel 2 Ω load across the bridged outputs.'}} />
+      <Note n={{kind: 'info', title: 'Nighthawk load selector', body: 'Confirm the 2 Ω bridged setting on your amplifier before connecting the parallel GUS-12 D4 coils.'}} />
       <details>
         <summary style={{cursor: 'pointer', padding: '14px 0'}}>Previous channel map and notes · Rev {d.meta.rev} · Reference only</summary>
 
@@ -205,129 +205,61 @@ function InstallView({ d }) {
     })
   }, [])
 
-  const doneCt = d.checklist.filter(c => checks.has(c)).length
-  const pct = d.checklist.length ? Math.round((doneCt / d.checklist.length) * 100) : 0
+  const { sections, rev } = d.install
+  const items = sections.flatMap(section => section.checks)
+  const completed = list => list.filter(item => checks.has(item)).length
+  const count = completed(items)
+  const [remaining, setRemaining] = useState(false)
 
   return (
-    <div className="panel">
+    <div className="panel install">
       <div className="sl-header">
-        <span className="sl-title">Previous install sheet · Rev {d.meta.rev}</span>
-        <span className="sl-sub">Reference only · Wiring and gain settings are for the previous equipment.</span>
+        <span className="sl-title">Installation · Rev {rev}</span>
+        <span className="sl-sub">Klar-net Optical Tos-link · HELIX NEXT V8 Ultimate · ARC Audio Nighthawk</span>
       </div>
-
-      <div className="slbl">Power &amp; ground</div>
-      <div className="notice info">
-        <i className="ti ti-bolt" aria-hidden="true" />
-        <span>{d.power.note}</span>
-      </div>
-      {d.power.warnings.map(n => <Note key={n.title} n={n} />)}
-
-      <div className="slbl">Wire schedule</div>
-      <div className="au-list">
-        {d.wiring.map(w => (
-          <Row
-            key={w.run}
-            k={w.run}
-            name={w.path}
-            sub={w.sub}
-            chips={[{ t: w.gauge }, { t: w.prot }, { t: w.note }].filter(x => x.t && x.t !== '—')}
-          />
-        ))}
-      </div>
-
-      <div className="slbl">Gain structure</div>
-      <div className="notice info">
-        <i className="ti ti-wave-sine" aria-hidden="true" />
-        <span>{d.gain.note}</span>
-      </div>
-      <div className="au-formula">{d.gain.formula}</div>
-      <div className="au-list">
-        {d.gain.rows.map(g => (
-          <Row
-            key={g.ch}
-            k={g.ch}
-            name={g.driver}
-            sub={`Amp ${g.amp}  ·  driver ${g.rated}`}
-            tone={g.hot ? 'hot' : ''}
-            chips={[
-              { t: `${g.target} Vpp`, tone: g.hot ? 'hot' : '' },
-              { t: g.verdict, tone: g.hot ? 'warn' : '' },
-            ]}
-          />
-        ))}
-      </div>
-
-      <div className="slbl">Procedure with the 2C53T</div>
-      <div className="sl-list">
-        {d.gain.steps.map((s, i) => (
-          <div key={i} className="sl-item">
-            <span className="sl-num">{i + 1}</span>
-            <span className="sl-text">{s}</span>
+      <section className="session">
+        <div className="prog-wrap">
+          <div className="prog-meta">
+            <span className="prog-lbl">Commissioning</span>
+            <span className="prog-ct" aria-live="polite">{count} of {items.length} checked</span>
           </div>
-        ))}
-      </div>
-
-      <div className="slbl">DSP configuration</div>
-      <div className="notice info">
-        <i className="ti ti-adjustments" aria-hidden="true" />
-        <span>{d.dsp.input}</span>
-      </div>
-      <div className="notice info">
-        <i className="ti ti-box" aria-hidden="true" />
-        <span><strong>Enclosure — GUS-12.</strong> {d.dsp.enclosure}</span>
-      </div>
-
-      <div className="slbl">Time alignment</div>
-      <div className="au-formula">{d.dsp.alignFormula}</div>
-      <div className="au-sub" style={{ margin: '8px 0 12px' }}>{d.dsp.alignNote}</div>
-      <div className="au-list">
-        {d.dsp.align.map(a => (
-          <Row
-            key={a.ch}
-            k={a.ch}
-            name={a.driver}
-            tone={a.hot ? 'hot' : ''}
-            chips={[{ t: a.d }, { t: a.delay, tone: a.hot ? 'hot' : '' }]}
-          />
-        ))}
-      </div>
-
-      <div className="slbl">Order of operations</div>
-      <div className="sl-list">
-        {d.dsp.order.map((s, i) => (
-          <div key={i} className="sl-item">
-            <span className="sl-num">{i + 1}</span>
-            <span className="sl-text">{s}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="slbl">Commissioning</div>
-      <div className="prog-wrap">
-        <div className="prog-meta">
-          <span className="prog-lbl">Checked</span>
-          <span className="prog-ct">{doneCt} / {d.checklist.length}</span>
+          <div className="prog-track"><div className="prog-bar" style={{width: count / items.length * 100 + '%'}} /></div>
         </div>
-        <div className="prog-track"><div className="prog-bar" style={{ width: `${pct}%` }} /></div>
-      </div>
-      <div className="au-list">
-        {d.checklist.map(item => {
-          const on = checks.has(item)
-          return (
-            <button
-              key={item}
-              className={`au-check ${on ? 'on' : ''}`}
-              onClick={() => {
-                try { navigator.vibrate && navigator.vibrate(8) } catch (e) {}
-                toggle(item)
-              }}
-            >
-              <i className={`ti ${on ? 'ti-square-check' : 'ti-square'}`} aria-hidden="true" />
-              <span>{item}</span>
-            </button>
-          )
-        })}
-      </div>
+        <div className="actions">
+          <button className="focus-btn" aria-pressed={remaining} onClick={() => setRemaining(v => !v)}>
+            {remaining ? 'Show full guide' : 'Show remaining tasks'}
+          </button>
+        </div>
+      </section>
+      {!remaining && <Note n={{kind: 'warn', title: 'Before power-up', body: 'Confirm the main and branch fuse sizes, resolve the nine speaker feeds on eight V8 outputs and verify the Nighthawk’s 2 Ω bridged setting.'}} />}
+      {remaining && count === items.length && <p role="status">All installation checks complete.</p>}
+      {sections.map(({ title, icon, rows, checks: tasks }, index) => {
+        const done = completed(tasks)
+        if (remaining && done === tasks.length) return null
+        return (
+          <details key={title + remaining} open={remaining || index === 0}>
+            <summary>
+              <i className={`ti ti-${icon}`} aria-hidden="true" />
+              <span>{title}</span>
+              <small>{done} / {tasks.length}</small>
+              <i className="ti ti-chevron-down" aria-hidden="true" />
+            </summary>
+            {!remaining && rows.map(([id, name, sub]) => <Row key={id} k={id} name={name} sub={sub} />)}
+            {tasks.map(item => {
+              const on = checks.has(item)
+              if (remaining && on) return null
+              return (
+                <button key={item} className={`au-check ${on ? 'on' : ''}`} aria-pressed={on}
+                  onClick={() => toggle(item)}>
+                  <i className={`ti ${on ? 'ti-square-check' : 'ti-square'}`} aria-hidden="true" />
+                  <span>{item}</span>
+                </button>
+              )
+            })}
+          </details>
+        )
+      })}
+      <p>Checks save on this device. Verify wiring and fuse ratings against your equipment manuals before power-up.</p>
     </div>
   )
 }

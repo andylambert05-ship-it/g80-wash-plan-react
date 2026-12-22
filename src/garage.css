@@ -131,3 +131,23 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .au-svg .au-t2 {font-size:11px}
 .au-svg .au-m,.au-svg .au-mh {font-size:10px}
 .au-figcap {font-size:14px}
+
+.install {max-width:900px;margin:auto}
+.install .sl-title {font-size:20px;text-transform:none;letter-spacing:0;color:var(--t1)}
+.install .sl-sub,.install p {font-size:14px;line-height:1.5;color:var(--t2);margin-block:10px}
+.install .session {margin:18px 0}
+.install details {margin-bottom:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.install summary {display:flex;align-items:center;gap:12px;padding:18px 14px;cursor:pointer;font-weight:600;list-style:none}
+.install summary::-webkit-details-marker {display:none}
+.install summary i,.install .au-key,.install .au-check.on i {color:var(--accent)}
+.install summary small {margin-left:auto;white-space:nowrap;color:var(--t2)}
+.install details[open] summary {background:var(--tint)}
+.install details[open] summary i:last-child {transform:rotate(180deg)}
+.install .au-key {min-width:42px}
+.install .au-row,.install .au-check {padding:15px}
+.install .au-nm {font-size:15px;font-weight:600}
+.install .au-check,.install .au-sub {font:400 14px/1.55 system-ui;color:var(--t2)}
+.install .au-check i {font-size:20px}
+.install .au-check.on {background:var(--tint)}
+.install .au-check:hover {background:var(--card2)}
+.install summary:focus-visible,.install button:focus-visible {outline-offset:-3px}
