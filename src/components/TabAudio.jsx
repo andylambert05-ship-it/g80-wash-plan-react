@@ -16,7 +16,7 @@ function Schematic() {
       className="au-svg"
       viewBox="0 0 400 590"
       role="img"
-      aria-label="Signal flow: BMW ID8 head unit sends automotive Ethernet to the eWay optical box, which dead-ends the retained factory amplifier and sends TOSLINK optical S/PDIF to the MATCH UP 10DSP. Nine amplified channels feed the speakers, with the two-ohm under-seat woofers on channels I and J. An isolated pre-out feeds the MATCH UP 1FX driving the ResoNix GUS-12."
+      aria-label="BMW ID8 to Klar-net Optical Tos-link to HELIX NEXT V8 Ultimate. Speaker assignments are pending. The HELIX NEXT V2 receives the line signal. GUS-12 coil wiring is pending. Do not bridge into 2 ohms."
     >
       <defs>
         <marker id="au-a-eth" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -41,11 +41,11 @@ function Schematic() {
       <line className="au-w-eth" x1="80" y1="62" x2="80" y2="92" markerEnd="url(#au-a-eth)" />
       <text className="au-l-eth" x="90" y="82">ETHERNET</text>
 
-      {/* eWay */}
+      {/* Optical interface */}
       <rect className="au-box" x="8" y="96" width="268" height="62" />
-      <text className="au-t"  x="20" y="118">eWay Optical / Coax Box</text>
+      <text className="au-t"  x="20" y="118">Klar-net Optical Tos-link</text>
       <text className="au-t2" x="20" y="134">Ethernet audio to digital out</text>
-      <text className="au-m"  x="20" y="150">2x TOSLINK   2x COAX</text>
+      <text className="au-m"  x="20" y="150">OPTICAL OUTPUT</text>
 
       {/* factory amp dead end */}
       <line className="au-w-eth" x1="276" y1="127" x2="292" y2="127" markerEnd="url(#au-a-eth)" />
@@ -58,38 +58,38 @@ function Schematic() {
 
       {/* DSP */}
       <rect className="au-box" x="8" y="196" width="268" height="84" />
-      <text className="au-t"  x="20" y="218">MATCH UP 10DSP</text>
-      <text className="au-t2" x="20" y="234">11-ch DSP · 10-ch amplifier</text>
-      <text className="au-m"  x="20" y="253">A-H  65W @ 4R  (3R MIN)</text>
-      <text className="au-m"  x="20" y="269">I-J   90W @ 4R / 160W @ 2R</text>
+      <text className="au-t"  x="20" y="218">HELIX NEXT V8 Ultimate</text>
+      <text className="au-t2" x="20" y="234">14-channel DSP · 8 amplified outputs</text>
+      <text className="au-m"  x="20" y="253">INPUT   TOSLINK S/PDIF</text>
+      <text className="au-m"  x="20" y="269">OUTPUT  SPEAKERS + LINE OUT</text>
 
-      <line className="au-w-spk" x1="80" y1="280" x2="80" y2="314" markerEnd="url(#au-a-spk)" />
-      <text className="au-l-spk" x="90" y="302">9 CHANNELS</text>
+      <line className="au-w-spk" strokeDasharray="5 4" x1="80" y1="280" x2="80" y2="314" markerEnd="url(#au-a-spk)" />
+      <text className="au-l-spk" x="90" y="302">ROUTING PENDING</text>
 
       {/* speakers */}
       <rect className="au-box" x="8" y="318" width="268" height="104" />
-      <text className="au-m" x="20" y="338">A B    FRONT TWEETERS      4R</text>
-      <text className="au-m" x="20" y="354">C D    FRONT MIDRANGES     4R</text>
-      <text className="au-m" x="20" y="370">E      CENTER              4R</text>
-      <text className="au-m" x="20" y="386">G H    REAR SHELF  -10dB   4R</text>
+      <text className="au-m" x="20" y="338">L/R    FRONT TWEETERS      4R</text>
+      <text className="au-m" x="20" y="354">L/R    FRONT MIDRANGES     4R</text>
+      <text className="au-m" x="20" y="370">MONO   CENTER              4R</text>
+      <text className="au-m" x="20" y="386">L/R    REAR SHELF          4R</text>
       <rect className="au-hotbox" x="14" y="394" width="256" height="20" />
-      <text className="au-mh" x="20" y="408">I J    UNDER-SEAT 8in      2R</text>
+      <text className="au-mh" x="20" y="408">L/R    UNDER-SEAT 8in      2R</text>
 
-      {/* pre-out to 1FX */}
+      {/* pre-out to V2 */}
       <polyline className="au-w-line" points="276,250 348,250 348,462 284,462" markerEnd="url(#au-a-line)" />
-      <text className="au-l-line" x="344" y="302" textAnchor="end">RCA PRE-OUT + REM</text>
+      <text className="au-l-line" x="344" y="302" textAnchor="end">LINE OUT</text>
 
-      {/* 1FX */}
+      {/* V2 */}
       <rect className="au-box" x="8" y="436" width="268" height="52" />
-      <text className="au-t"  x="20" y="458">MATCH UP 1FX</text>
-      <text className="au-t2" x="20" y="475">Mono · DirectDSP · 600 W @ 2 ohm</text>
+      <text className="au-t"  x="20" y="458">HELIX NEXT V2</text>
+      <text className="au-t2" x="20" y="475">2-channel amplifier · 4 Ω bridged rating</text>
 
-      <line className="au-w-spk" x1="80" y1="488" x2="80" y2="520" markerEnd="url(#au-a-spk)" />
+      <line className="au-w-spk" strokeDasharray="5 4" x1="80" y1="488" x2="80" y2="520" markerEnd="url(#au-a-spk)" />
 
       {/* sub */}
       <rect className="au-box" x="8" y="524" width="268" height="52" />
       <text className="au-t"  x="20" y="546">ResoNix GUS-12</text>
-      <text className="au-t2" x="20" y="563">D4 coils parallel · 2 ohm · sealed</text>
+      <text className="au-t2" x="20" y="563">Dual 4 Ω · sealed · wiring pending</text>
     </svg>
   )
 }
@@ -101,7 +101,7 @@ function Legend() {
       <span><i style={{ background: 'var(--red)' }} />Optical</span>
       <span><i style={{ background: 'var(--t3)' }} />Line level</span>
       <span><i style={{ background: 'var(--blue)' }} />Speaker level</span>
-      <span><i style={{ background: 'var(--amber)' }} />2 ohm branch</span>
+      <span><i style={{ background: 'var(--amber)' }} />2 Ω woofers</span>
     </div>
   )
 }
@@ -144,11 +144,11 @@ function SignalView({ d }) {
     <div className="panel">
       <div className="sl-header">
         <span className="sl-title">Signal Chain</span>
-        <span className="sl-sub">{d.meta.vehicle} · Rev {d.meta.rev}</span>
+        <span className="sl-sub">{d.meta.vehicle} · HELIX NEXT</span>
       </div>
 
       <div className="au-facts">
-        {d.meta.facts.map(f => (
+        {d.meta.facts.map(f => f.k === 'Channels' ? { ...f, v: '8 + 2 amplified' } : f).map(f => (
           <div key={f.k} className="au-fact">
             <span className="au-fact-k">{f.k}</span>
             <span className="au-fact-v">{f.v}</span>
@@ -160,7 +160,11 @@ function SignalView({ d }) {
         <Schematic />
         <Legend />
       </div>
-      <div className="au-figcap">{d.meta.summary}</div>
+      <div className="au-figcap">Dashed lines show speaker connections awaiting confirmation.</div>
+      <Note n={{kind: 'warn', title: 'Speaker routing pending', body: 'The existing speaker list has nine feeds. The V8 has eight amplified outputs. Confirm which speakers will use the V8.'}} />
+      <Note n={{kind: 'warn', title: 'Subwoofer wiring pending', body: 'The V2 is rated for 4 Ω bridged. Do not connect the GUS-12’s parallel 2 Ω load across the bridged outputs.'}} />
+      <details>
+        <summary style={{cursor: 'pointer', padding: '14px 0'}}>Previous channel map and notes · Rev {d.meta.rev} · Reference only</summary>
 
       <div className="slbl">Channel map</div>
       <div className="au-list">
@@ -183,6 +187,7 @@ function SignalView({ d }) {
 
       <div className="slbl">Three things that bite</div>
       {d.gotchas.map(n => <Note key={n.title} n={n} />)}
+      </details>
     </div>
   )
 }
@@ -206,8 +211,8 @@ function InstallView({ d }) {
   return (
     <div className="panel">
       <div className="sl-header">
-        <span className="sl-title">Install Sheet</span>
-        <span className="sl-sub">Power · wiring · gain · DSP · commissioning</span>
+        <span className="sl-title">Previous install sheet · Rev {d.meta.rev}</span>
+        <span className="sl-sub">Reference only · Wiring and gain settings are for the previous equipment.</span>
       </div>
 
       <div className="slbl">Power &amp; ground</div>

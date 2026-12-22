@@ -124,3 +124,10 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 @media(prefers-reduced-motion:reduce) {
   .tab-panel,.prog-bar,.step-chevron {animation:none;transition:none}
 }
+
+.au-fig,.au-fact {border-radius:12px}
+.au-svg {max-width:500px}
+.au-svg .au-t {font-size:14px}
+.au-svg .au-t2 {font-size:11px}
+.au-svg .au-m,.au-svg .au-mh {font-size:10px}
+.au-figcap {font-size:14px}
