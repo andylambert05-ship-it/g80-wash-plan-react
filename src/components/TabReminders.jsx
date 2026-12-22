@@ -215,14 +215,14 @@ export default function TabReminders({ data }) {
                 value={form[f.key]}
                 onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
                 placeholder={f.placeholder}
-                style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, fontFamily: 'Inter, sans-serif' }}
+                style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}
               />
             </div>
           ))}
           <button
             onClick={addReminder}
             disabled={!form.name.trim() || !form.interval}
-            style={{ background: '#0066b1', color: '#fff', border: 'none', padding: '8px 18px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif', opacity: (!form.name.trim() || !form.interval) ? 0.4 : 1 }}
+            style={{ background: '#0066b1', color: '#fff', border: 'none', padding: '8px 18px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', opacity: (!form.name.trim() || !form.interval) ? 0.4 : 1 }}
           >
             Add Reminder
           </button>
@@ -252,26 +252,26 @@ export default function TabReminders({ data }) {
                     {reminder.intervalLabel}
                   </div>
                   {/* Last done */}
-                  <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 300, marginBottom: reminder.notes ? 6 : 0 }}>
+                  <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 400, marginBottom: reminder.notes ? 6 : 0 }}>
                     {reminder.lastDone
                       ? `Last done: ${formatShortDate(reminder.lastDone)} (${since === 0 ? 'today' : since === 1 ? 'yesterday' : `${since} days ago`})`
                       : 'Never recorded'}
                   </div>
                   {/* Notes */}
                   {reminder.notes && (
-                    <div style={{ fontSize: 11, color: 'var(--t3)', fontWeight: 300, lineHeight: 1.6, marginBottom: 8 }}>{reminder.notes}</div>
+                    <div style={{ fontSize: 11, color: 'var(--t3)', fontWeight: 400, lineHeight: 1.6, marginBottom: 8 }}>{reminder.notes}</div>
                   )}
                   {/* Action buttons */}
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                     <button
                       onClick={() => markDone(reminder.id)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: '#1a9e62', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: '#1a9e62', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}
                     >
                       <i className="ti ti-check" aria-hidden="true" /> Done today
                     </button>
                     <button
                       onClick={() => generateICS(reminder)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: 'transparent', color: '#0066b1', border: '1px solid var(--blue-bd)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: 'transparent', color: '#0066b1', border: '1px solid var(--blue-bd)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}
                     >
                       <i className="ti ti-calendar" aria-hidden="true" /> Add to Calendar
                     </button>

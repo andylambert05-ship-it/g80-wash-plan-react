@@ -64,9 +64,9 @@ export default function TabSettings() {
         value={config[key] || ''}
         onChange={e => setConfig(c => ({ ...c, [key]: e.target.value }))}
         placeholder={opts.placeholder}
-        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, fontFamily: 'Inter, sans-serif', outline: 'none' }}
+        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, outline: 'none' }}
       />
-      {opts.hint && <div style={{ fontSize: 10, color: 'var(--t3)', marginTop: 4, fontWeight: 300 }}>{opts.hint}</div>}
+      {opts.hint && <div style={{ fontSize: 10, color: 'var(--t3)', marginTop: 4, fontWeight: 400 }}>{opts.hint}</div>}
     </div>
   )
 
@@ -91,21 +91,21 @@ export default function TabSettings() {
         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
           <button
             onClick={handleSave}
-            style={{ padding: '8px 20px', background: saved ? '#1a9e62' : '#0066b1', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif', transition: 'background 0.2s' }}
+            style={{ padding: '8px 20px', background: saved ? '#1a9e62' : '#0066b1', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.2s' }}
           >
             {saved ? '✓ Saved' : 'Save settings'}
           </button>
           <button
             onClick={handleTest}
             disabled={!config.token || testing}
-            style={{ padding: '8px 20px', background: 'transparent', color: !config.token ? 'var(--t3)' : 'var(--t1)', border: '1px solid var(--bd2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: config.token ? 'pointer' : 'default', fontFamily: 'Inter, sans-serif', opacity: !config.token ? 0.5 : 1 }}
+            style={{ padding: '8px 20px', background: 'transparent', color: !config.token ? 'var(--t3)' : 'var(--t1)', border: '1px solid var(--bd2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: config.token ? 'pointer' : 'default', opacity: !config.token ? 0.5 : 1 }}
           >
             {testing ? 'Testing…' : 'Test connection'}
           </button>
         </div>
 
         {testResult && (
-          <div style={{ marginTop: 12, padding: '8px 12px', background: testResult.ok ? 'var(--green-bg)' : 'var(--red-bg)', border: `1px solid ${testResult.ok ? 'var(--iom-bd)' : 'var(--red-bd)'}`, fontSize: 12, color: testResult.ok ? 'var(--iom)' : '#cc1e1e', fontWeight: 300 }}>
+          <div style={{ marginTop: 12, padding: '8px 12px', background: testResult.ok ? 'var(--green-bg)' : 'var(--red-bg)', border: `1px solid ${testResult.ok ? 'var(--iom-bd)' : 'var(--red-bd)'}`, fontSize: 12, color: testResult.ok ? 'var(--iom)' : '#cc1e1e', fontWeight: 400 }}>
             {testResult.ok ? '✓ ' : '✗ '}{testResult.message}
           </div>
         )}
@@ -115,7 +115,7 @@ export default function TabSettings() {
         <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t1)', marginBottom: 16, paddingBottom: 10, borderBottom: '1px solid var(--bd)' }}>
           Weather location
         </div>
-        <div style={{ fontSize: 11, color: 'var(--t3)', fontWeight: 300, marginBottom: 14, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 11, color: 'var(--t3)', fontWeight: 400, marginBottom: 14, lineHeight: 1.6 }}>
           Used for wash-day alerts and the 7-day best-day forecast. Applies next time the Wash tab loads.
         </div>
         <div style={{ marginBottom: 14 }}>
@@ -124,7 +124,7 @@ export default function TabSettings() {
             value={loc.label || ''}
             onChange={e => setLoc(l => ({ ...l, label: e.target.value }))}
             placeholder="e.g. Greeley, CO"
-            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, fontFamily: 'Inter, sans-serif', outline: 'none' }}
+            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, outline: 'none' }}
           />
         </div>
         <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
@@ -136,7 +136,7 @@ export default function TabSettings() {
                 inputMode="decimal"
                 value={loc[k] ?? ''}
                 onChange={e => setLoc(l => ({ ...l, [k]: e.target.value }))}
-                style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, fontFamily: 'Inter, sans-serif', outline: 'none' }}
+                style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, outline: 'none' }}
               />
             </div>
           ))}
@@ -144,20 +144,20 @@ export default function TabSettings() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             onClick={handleSaveLocation}
-            style={{ padding: '8px 20px', background: locSaved ? '#1a9e62' : '#0066b1', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif', transition: 'background 0.2s' }}
+            style={{ padding: '8px 20px', background: locSaved ? '#1a9e62' : '#0066b1', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.2s' }}
           >
             {locSaved ? '✓ Saved' : 'Save location'}
           </button>
           <button
             onClick={handleUseMyLocation}
             disabled={locating}
-            style={{ padding: '8px 20px', background: 'transparent', color: 'var(--t1)', border: '1px solid var(--bd2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Inter, sans-serif', opacity: locating ? 0.6 : 1 }}
+            style={{ padding: '8px 20px', background: 'transparent', color: 'var(--t1)', border: '1px solid var(--bd2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', opacity: locating ? 0.6 : 1 }}
           >
             {locating ? 'Locating…' : 'Use my location'}
           </button>
         </div>
         {locError && (
-          <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', fontSize: 12, color: '#cc1e1e', fontWeight: 300 }}>
+          <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', fontSize: 12, color: '#cc1e1e', fontWeight: 400 }}>
             ✗ {locError}
           </div>
         )}
@@ -173,7 +173,7 @@ export default function TabSettings() {
         ].map((step, i) => (
           <div key={i} style={{ display: 'flex', gap: 12, marginBottom: 8 }}>
             <div style={{ width: 20, height: 20, background: '#0066b1', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{i + 1}</div>
-            <div style={{ fontSize: 12, color: 'var(--t2)', fontWeight: 300, lineHeight: 1.6, paddingTop: 2 }}>{step}</div>
+            <div style={{ fontSize: 12, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.6, paddingTop: 2 }}>{step}</div>
           </div>
         ))}
       </div>

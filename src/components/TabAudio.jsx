@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 
-const DATA_URL = import.meta.env.BASE_URL + 'audio-build.json'
+const DATA_URL = import.meta.env.BASE_URL + 'audio-build.json?rev=D'
 const CHECK_KEY = 'gwp_audio_check'
 
 function loadChecks() {
@@ -16,7 +16,7 @@ function Schematic() {
       className="au-svg"
       viewBox="0 0 400 590"
       role="img"
-      aria-label="Signal flow: BMW ID8 head unit sends automotive Ethernet to the eWay optical box, which dead-ends the retained factory amplifier and sends TOSLINK optical S/PDIF to the MATCH UP 10DSP. Nine amplified channels feed the speakers, with the two-ohm under-seat woofers on channels I and J. An isolated pre-out feeds the MATCH UP 1FX driving the ResoNix GUS-12."
+      aria-label="BMW ID8 to Klar-net Optical Tos-link to HELIX NEXT V8 Ultimate. Speaker assignments are pending. The ARC Audio Nighthawk receives the line signal. The GUS-12 D4 is planned for 2 ohms bridged with the matching load setting."
     >
       <defs>
         <marker id="au-a-eth" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -41,11 +41,11 @@ function Schematic() {
       <line className="au-w-eth" x1="80" y1="62" x2="80" y2="92" markerEnd="url(#au-a-eth)" />
       <text className="au-l-eth" x="90" y="82">ETHERNET</text>
 
-      {/* eWay */}
+      {/* Optical interface */}
       <rect className="au-box" x="8" y="96" width="268" height="62" />
-      <text className="au-t"  x="20" y="118">eWay Optical / Coax Box</text>
+      <text className="au-t"  x="20" y="118">Klar-net Optical Tos-link</text>
       <text className="au-t2" x="20" y="134">Ethernet audio to digital out</text>
-      <text className="au-m"  x="20" y="150">2x TOSLINK   2x COAX</text>
+      <text className="au-m"  x="20" y="150">OPTICAL OUTPUT</text>
 
       {/* factory amp dead end */}
       <line className="au-w-eth" x1="276" y1="127" x2="292" y2="127" markerEnd="url(#au-a-eth)" />
@@ -58,38 +58,38 @@ function Schematic() {
 
       {/* DSP */}
       <rect className="au-box" x="8" y="196" width="268" height="84" />
-      <text className="au-t"  x="20" y="218">MATCH UP 10DSP</text>
-      <text className="au-t2" x="20" y="234">11-ch DSP · 10-ch amplifier</text>
-      <text className="au-m"  x="20" y="253">A-H  65W @ 4R  (3R MIN)</text>
-      <text className="au-m"  x="20" y="269">I-J   90W @ 4R / 160W @ 2R</text>
+      <text className="au-t"  x="20" y="218">HELIX NEXT V8 Ultimate</text>
+      <text className="au-t2" x="20" y="234">14-channel DSP · 8 amplified outputs</text>
+      <text className="au-m"  x="20" y="253">INPUT   TOSLINK S/PDIF</text>
+      <text className="au-m"  x="20" y="269">OUTPUT  SPEAKERS + LINE OUT</text>
 
-      <line className="au-w-spk" x1="80" y1="280" x2="80" y2="314" markerEnd="url(#au-a-spk)" />
-      <text className="au-l-spk" x="90" y="302">9 CHANNELS</text>
+      <line className="au-w-spk" strokeDasharray="5 4" x1="80" y1="280" x2="80" y2="314" markerEnd="url(#au-a-spk)" />
+      <text className="au-l-spk" x="90" y="302">ROUTING PENDING</text>
 
       {/* speakers */}
       <rect className="au-box" x="8" y="318" width="268" height="104" />
-      <text className="au-m" x="20" y="338">A B    FRONT TWEETERS      4R</text>
-      <text className="au-m" x="20" y="354">C D    FRONT MIDRANGES     4R</text>
-      <text className="au-m" x="20" y="370">E      CENTER              4R</text>
-      <text className="au-m" x="20" y="386">G H    REAR SHELF  -10dB   4R</text>
+      <text className="au-m" x="20" y="338">L/R    FRONT TWEETERS      4R</text>
+      <text className="au-m" x="20" y="354">L/R    FRONT MIDRANGES     4R</text>
+      <text className="au-m" x="20" y="370">MONO   CENTER              4R</text>
+      <text className="au-m" x="20" y="386">L/R    REAR SHELF          4R</text>
       <rect className="au-hotbox" x="14" y="394" width="256" height="20" />
-      <text className="au-mh" x="20" y="408">I J    UNDER-SEAT 8in      2R</text>
+      <text className="au-mh" x="20" y="408">L/R    UNDER-SEAT 8in      2R</text>
 
-      {/* pre-out to 1FX */}
+      {/* pre-out to Nighthawk */}
       <polyline className="au-w-line" points="276,250 348,250 348,462 284,462" markerEnd="url(#au-a-line)" />
-      <text className="au-l-line" x="344" y="302" textAnchor="end">RCA PRE-OUT + REM</text>
+      <text className="au-l-line" x="344" y="302" textAnchor="end">LINE OUT</text>
 
-      {/* 1FX */}
+      {/* Nighthawk */}
       <rect className="au-box" x="8" y="436" width="268" height="52" />
-      <text className="au-t"  x="20" y="458">MATCH UP 1FX</text>
-      <text className="au-t2" x="20" y="475">Mono · DirectDSP · 600 W @ 2 ohm</text>
+      <text className="au-t"  x="20" y="458">ARC Audio Nighthawk</text>
+      <text className="au-t2" x="20" y="475">800 W bridged · 2 Ω load setting</text>
 
       <line className="au-w-spk" x1="80" y1="488" x2="80" y2="520" markerEnd="url(#au-a-spk)" />
 
       {/* sub */}
       <rect className="au-box" x="8" y="524" width="268" height="52" />
       <text className="au-t"  x="20" y="546">ResoNix GUS-12</text>
-      <text className="au-t2" x="20" y="563">D4 coils parallel · 2 ohm · sealed</text>
+      <text className="au-t2" x="20" y="563">Dual 4 Ω in parallel · 2 Ω · sealed</text>
     </svg>
   )
 }
@@ -101,7 +101,7 @@ function Legend() {
       <span><i style={{ background: 'var(--red)' }} />Optical</span>
       <span><i style={{ background: 'var(--t3)' }} />Line level</span>
       <span><i style={{ background: 'var(--blue)' }} />Speaker level</span>
-      <span><i style={{ background: 'var(--amber)' }} />2 ohm branch</span>
+      <span><i style={{ background: 'var(--amber)' }} />2 Ω woofers</span>
     </div>
   )
 }
@@ -114,7 +114,7 @@ function Note({ n }) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700, fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
         <i className={`ti ${icon}`} aria-hidden="true" />{n.title}
       </div>
-      <div style={{ fontWeight: 300, color: 'var(--t2)' }}>{n.body}</div>
+      <div style={{ fontWeight: 400, color: 'var(--t2)' }}>{n.body}</div>
     </div>
   )
 }
@@ -144,11 +144,11 @@ function SignalView({ d }) {
     <div className="panel">
       <div className="sl-header">
         <span className="sl-title">Signal Chain</span>
-        <span className="sl-sub">{d.meta.vehicle} · Rev {d.meta.rev}</span>
+        <span className="sl-sub">{d.meta.vehicle} · HELIX NEXT + ARC Audio</span>
       </div>
 
       <div className="au-facts">
-        {d.meta.facts.map(f => (
+        {d.meta.facts.map(f => f.k === 'Channels' ? { ...f, v: '8 + 2 amplified' } : f).map(f => (
           <div key={f.k} className="au-fact">
             <span className="au-fact-k">{f.k}</span>
             <span className="au-fact-v">{f.v}</span>
@@ -160,7 +160,11 @@ function SignalView({ d }) {
         <Schematic />
         <Legend />
       </div>
-      <div className="au-figcap">{d.meta.summary}</div>
+      <div className="au-figcap">Dashed lines show speaker connections awaiting confirmation.</div>
+      <Note n={{kind: 'warn', title: 'Speaker routing pending', body: 'The existing speaker list has nine feeds. The V8 has eight amplified outputs. Confirm which speakers will use the V8.'}} />
+      <Note n={{kind: 'info', title: 'Nighthawk load selector', body: 'Confirm the 2 Ω bridged setting on your amplifier before connecting the parallel GUS-12 D4 coils.'}} />
+      <details>
+        <summary style={{cursor: 'pointer', padding: '14px 0'}}>Previous channel map and notes · Rev {d.meta.rev} · Reference only</summary>
 
       <div className="slbl">Channel map</div>
       <div className="au-list">
@@ -183,6 +187,7 @@ function SignalView({ d }) {
 
       <div className="slbl">Three things that bite</div>
       {d.gotchas.map(n => <Note key={n.title} n={n} />)}
+      </details>
     </div>
   )
 }
@@ -200,129 +205,61 @@ function InstallView({ d }) {
     })
   }, [])
 
-  const doneCt = d.checklist.filter(c => checks.has(c)).length
-  const pct = d.checklist.length ? Math.round((doneCt / d.checklist.length) * 100) : 0
+  const { sections, rev } = d.install
+  const items = sections.flatMap(section => section.checks)
+  const completed = list => list.filter(item => checks.has(item)).length
+  const count = completed(items)
+  const [remaining, setRemaining] = useState(false)
 
   return (
-    <div className="panel">
+    <div className="panel install">
       <div className="sl-header">
-        <span className="sl-title">Install Sheet</span>
-        <span className="sl-sub">Power · wiring · gain · DSP · commissioning</span>
+        <span className="sl-title">Installation · Rev {rev}</span>
+        <span className="sl-sub">Klar-net Optical Tos-link · HELIX NEXT V8 Ultimate · ARC Audio Nighthawk</span>
       </div>
-
-      <div className="slbl">Power &amp; ground</div>
-      <div className="notice info">
-        <i className="ti ti-bolt" aria-hidden="true" />
-        <span>{d.power.note}</span>
-      </div>
-      {d.power.warnings.map(n => <Note key={n.title} n={n} />)}
-
-      <div className="slbl">Wire schedule</div>
-      <div className="au-list">
-        {d.wiring.map(w => (
-          <Row
-            key={w.run}
-            k={w.run}
-            name={w.path}
-            sub={w.sub}
-            chips={[{ t: w.gauge }, { t: w.prot }, { t: w.note }].filter(x => x.t && x.t !== '—')}
-          />
-        ))}
-      </div>
-
-      <div className="slbl">Gain structure</div>
-      <div className="notice info">
-        <i className="ti ti-wave-sine" aria-hidden="true" />
-        <span>{d.gain.note}</span>
-      </div>
-      <div className="au-formula">{d.gain.formula}</div>
-      <div className="au-list">
-        {d.gain.rows.map(g => (
-          <Row
-            key={g.ch}
-            k={g.ch}
-            name={g.driver}
-            sub={`Amp ${g.amp}  ·  driver ${g.rated}`}
-            tone={g.hot ? 'hot' : ''}
-            chips={[
-              { t: `${g.target} Vpp`, tone: g.hot ? 'hot' : '' },
-              { t: g.verdict, tone: g.hot ? 'warn' : '' },
-            ]}
-          />
-        ))}
-      </div>
-
-      <div className="slbl">Procedure with the 2C53T</div>
-      <div className="sl-list">
-        {d.gain.steps.map((s, i) => (
-          <div key={i} className="sl-item">
-            <span className="sl-num">{i + 1}</span>
-            <span className="sl-text">{s}</span>
+      <section className="session">
+        <div className="prog-wrap">
+          <div className="prog-meta">
+            <span className="prog-lbl">Commissioning</span>
+            <span className="prog-ct" aria-live="polite">{count} of {items.length} checked</span>
           </div>
-        ))}
-      </div>
-
-      <div className="slbl">DSP configuration</div>
-      <div className="notice info">
-        <i className="ti ti-adjustments" aria-hidden="true" />
-        <span>{d.dsp.input}</span>
-      </div>
-      <div className="notice info">
-        <i className="ti ti-box" aria-hidden="true" />
-        <span><strong>Enclosure — GUS-12.</strong> {d.dsp.enclosure}</span>
-      </div>
-
-      <div className="slbl">Time alignment</div>
-      <div className="au-formula">{d.dsp.alignFormula}</div>
-      <div className="au-sub" style={{ margin: '8px 0 12px' }}>{d.dsp.alignNote}</div>
-      <div className="au-list">
-        {d.dsp.align.map(a => (
-          <Row
-            key={a.ch}
-            k={a.ch}
-            name={a.driver}
-            tone={a.hot ? 'hot' : ''}
-            chips={[{ t: a.d }, { t: a.delay, tone: a.hot ? 'hot' : '' }]}
-          />
-        ))}
-      </div>
-
-      <div className="slbl">Order of operations</div>
-      <div className="sl-list">
-        {d.dsp.order.map((s, i) => (
-          <div key={i} className="sl-item">
-            <span className="sl-num">{i + 1}</span>
-            <span className="sl-text">{s}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="slbl">Commissioning</div>
-      <div className="prog-wrap">
-        <div className="prog-meta">
-          <span className="prog-lbl">Checked</span>
-          <span className="prog-ct">{doneCt} / {d.checklist.length}</span>
+          <div className="prog-track"><div className="prog-bar" style={{width: count / items.length * 100 + '%'}} /></div>
         </div>
-        <div className="prog-track"><div className="prog-bar" style={{ width: `${pct}%` }} /></div>
-      </div>
-      <div className="au-list">
-        {d.checklist.map(item => {
-          const on = checks.has(item)
-          return (
-            <button
-              key={item}
-              className={`au-check ${on ? 'on' : ''}`}
-              onClick={() => {
-                try { navigator.vibrate && navigator.vibrate(8) } catch (e) {}
-                toggle(item)
-              }}
-            >
-              <i className={`ti ${on ? 'ti-square-check' : 'ti-square'}`} aria-hidden="true" />
-              <span>{item}</span>
-            </button>
-          )
-        })}
-      </div>
+        <div className="actions">
+          <button className="focus-btn" aria-pressed={remaining} onClick={() => setRemaining(v => !v)}>
+            {remaining ? 'Show full guide' : 'Show remaining tasks'}
+          </button>
+        </div>
+      </section>
+      {!remaining && <Note n={{kind: 'warn', title: 'Before power-up', body: 'Confirm the main and branch fuse sizes, resolve the nine speaker feeds on eight V8 outputs and verify the Nighthawk’s 2 Ω bridged setting.'}} />}
+      {remaining && count === items.length && <p role="status">All installation checks complete.</p>}
+      {sections.map(({ title, icon, rows, checks: tasks }, index) => {
+        const done = completed(tasks)
+        if (remaining && done === tasks.length) return null
+        return (
+          <details key={title + remaining} open={remaining || index === 0}>
+            <summary>
+              <i className={`ti ti-${icon}`} aria-hidden="true" />
+              <span>{title}</span>
+              <small>{done} / {tasks.length}</small>
+              <i className="ti ti-chevron-down" aria-hidden="true" />
+            </summary>
+            {!remaining && rows.map(([id, name, sub]) => <Row key={id} k={id} name={name} sub={sub} />)}
+            {tasks.map(item => {
+              const on = checks.has(item)
+              if (remaining && on) return null
+              return (
+                <button key={item} className={`au-check ${on ? 'on' : ''}`} aria-pressed={on}
+                  onClick={() => toggle(item)}>
+                  <i className={`ti ${on ? 'ti-square-check' : 'ti-square'}`} aria-hidden="true" />
+                  <span>{item}</span>
+                </button>
+              )
+            })}
+          </details>
+        )
+      })}
+      <p>Checks save on this device. Verify wiring and fuse ratings against your equipment manuals before power-up.</p>
     </div>
   )
 }

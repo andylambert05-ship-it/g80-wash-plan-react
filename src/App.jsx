@@ -6,15 +6,17 @@ class ErrorBoundary extends Component {
   componentDidCatch(error, info) { console.error('Tab error:', error, info) }
   render() {
     if (this.state.error) return (
-      <div style={{ padding: 20, color: '#cc1e1e', fontSize: 12, fontFamily: 'Inter, sans-serif' }}>
+      <div style={{ padding: 20, color: '#cc1e1e', fontSize: 12 }}>
         <div style={{ fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Error loading tab</div>
-        <div style={{ color: '#888', fontWeight: 300 }}>{this.state.error.message}</div>
+        <div style={{ color: '#888', fontWeight: 400 }}>{this.state.error.message}</div>
       </div>
     )
     return this.props.children
   }
 }
 import './index.css'
+import './icons.css'
+import './garage.css'
 import { useTimer } from './hooks/useTimer'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { useWakeLock } from './hooks/useWakeLock'
@@ -37,7 +39,7 @@ import WashDayPicker from './components/WashDayPicker'
 import Modal from './components/Modal'
 import { fetchFile, flushPending, getPendingOps } from './utils/PlanStore'
 
-// ── 5 top-level tabs with sub-navigation ────────────────────────────────────
+// ── 6 top-level tabs with sub-navigation ────────────────────────────────────
 const TABS = [
   { id: 'wash', label: 'Wash', icon: 'ti-droplet' },
   { id: 'inventory', label: 'Inventory', icon: 'ti-flask' },
@@ -50,7 +52,7 @@ const TABS = [
 const SUBTABS = {
   wash: [
     { id: 'steps', label: 'Steps' },
-    { id: 'shortlist', label: 'ShortList' },
+    { id: 'shortlist', label: 'Shortlist' },
     { id: 'interior', label: 'Interior' },
     { id: 'engine', label: 'Engine Bay' },
   ],
@@ -230,11 +232,30 @@ export default function App() {
               <div className="ms ms2" />
               <div className="ms ms3" />
             </div>
-            <div>
-              <div className="hdr-title">{meta.title}</div>
-              <div className="hdr-sub">{meta.car} &middot; Updated {meta.lastUpdated}</div>
-            </div>
+            <strong className="brand" title={meta.title}>M3 Care</strong>
           </div>
+      <nav className="bottom-nav" role="tablist" aria-label="Primary">
+        {TABS.map(tab => {
+          const isActive = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={isActive}
+              className={`bnav-btn ${isActive ? 'active' : ''}`}
+              onClick={() => {
+                try { navigator.vibrate && navigator.vibrate(8) } catch (e) {}
+                setActiveTab(tab.id)
+                document.body.scrollTop = 0
+                window.scrollTo(0, 0)
+              }}
+            >
+              <i className={`ti ${tab.icon}`} aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          )
+        })}
+      </nav>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button className="theme-toggle" onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-label="Toggle theme">
               <i className={`ti ${theme === 'dark' ? 'ti-sun' : 'ti-moon'}`} aria-hidden="true" />
@@ -244,29 +265,29 @@ export default function App() {
                 <i className="ti ti-plus" aria-hidden="true" />
               </button>
             )}
-            <div className="ver" title={`Plan v${meta.version} · build ${__COMMIT__}`}>{__COMMIT__}</div>
           </div>
         </div>
-
+      </div>
+      <header className="garage">
+        <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
+        <h1>{{wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:'More'}[activeTab]}</h1>
         {showModeRow && (
           <div className="mode-row">
             <button
               className={`mbtn ${mode === 'normal' ? 'normal' : ''}`}
-              onClick={() => setMode('normal')}
+              aria-pressed={mode === 'normal'} onClick={() => setMode('normal')}
             >
               <i className="ti ti-droplet" aria-hidden="true" /> Bi-weekly wash
             </button>
             <button
               className={`mbtn ${mode === 'maint' ? 'maint' : ''}`}
-              onClick={() => setMode('maint')}
+              aria-pressed={mode === 'maint'} onClick={() => setMode('maint')}
             >
               <i className="ti ti-shield-check" aria-hidden="true" /> Deep Clean
             </button>
           </div>
         )}
-      </div>
-
-      {/* Top-level tabs moved to bottom (see .bottom-nav below) */}
+      </header>
 
       {/* Offline write queue pill */}
       {pendingOps > 0 && (
@@ -284,6 +305,7 @@ export default function App() {
           {SUBTABS[activeTab].map(st => (
             <button
               key={st.id}
+              aria-pressed={activeSub === st.id}
               className={`subnav-btn ${activeSub === st.id ? 'active' : ''}`}
               onClick={() => {
                 try { navigator.vibrate && navigator.vibrate(8) } catch (e) {}
@@ -361,27 +383,8 @@ export default function App() {
       {/* Floating timer */}
       {timer && <FloatingTimer timer={timer} onStop={stopTimer} onExtend={extendTimer} />}
 
-      {/* Bottom navigation — fixed, thumb-reach friendly */}
-      <nav className="bottom-nav" role="tablist" aria-label="Primary">
-        {TABS.map(tab => {
-          const isActive = activeTab === tab.id
-          return (
-            <button
-              key={tab.id}
-              role="tab"
-              aria-selected={isActive}
-              className={`bnav-btn ${isActive ? 'active' : ''}`}
-              onClick={() => {
-                try { navigator.vibrate && navigator.vibrate(8) } catch (e) {}
-                setActiveTab(tab.id)
-              }}
-            >
-              <i className={`ti ${tab.icon}`} aria-hidden="true" />
-              <span>{tab.label}</span>
-            </button>
-          )
-        })}
-      </nav>
+
+      <footer>Plan v{meta.version} · Updated {meta.lastUpdated} · Build {__COMMIT__}</footer>
     </div>
   )
 }
