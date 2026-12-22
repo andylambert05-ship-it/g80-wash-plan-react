@@ -82,6 +82,7 @@ const SOURCE_BG = { Self: '#0d1a2e', Shop: '#1a0000' }
 const SOURCE_BD = { Self: '#0d2040', Shop: '#2a0000' }
 
 export default function TabUpgrades({ data }) {
+  const [filter, setFilter] = useState('All')
   const [section, setSection] = useState(() => localStorage.getItem('gwp_upgrades_section') || 'mods')
   // Local done overrides — instantly written to localStorage on every tap
   const [doneCache, setDoneCache] = useState(loadDoneCache)
@@ -383,8 +384,9 @@ export default function TabUpgrades({ data }) {
   )
   const phaseOrder = sortPhaseNames(seenOrder)
 
-  const totalDone = allItems.filter(i => isItemDone(i)).length
-  const total = allItems.length
+  const current = allItems.filter(i => !editCache[i.id]?._deleted)
+  const totalDone = current.filter(isItemDone).length
+  const total = current.length
   const pct = total > 0 ? Math.round((totalDone / total) * 100) : 0
   const existingPhases = sortPhaseNames([...new Set(baseItems.map(i => i.phase))])
   // Groups offered in the forms are the ones already used in the phase the form
@@ -396,7 +398,7 @@ export default function TabUpgrades({ data }) {
   const canSubmit = form.item.trim() && (form.phase !== '' && form.phase !== '__custom__' || form.customPhase.trim())
 
   return (
-    <div className="panel">
+    <div className="panel upgrades">
       {/* Lightbox */}
       {lightbox && (
         <div
@@ -408,7 +410,7 @@ export default function TabUpgrades({ data }) {
         </div>
       )}
       {/* Section toggle: Modifications vs OEM+ factory parts */}
-      <div style={{ display: 'flex', gap: 4, background: 'var(--card)', border: '1px solid var(--bd)', padding: 3, marginBottom: 14 }}>
+      <div className="sections" style={{ display: 'flex', gap: 4, background: 'var(--card)', border: '1px solid var(--bd)', padding: 3, marginBottom: 14 }}>
         {[
           { id: 'mods', label: 'Modifications', icon: 'ti-tools' },
           { id: 'oem', label: 'OEM+ Parts', icon: 'ti-archive' },
@@ -416,7 +418,7 @@ export default function TabUpgrades({ data }) {
           const active = section === s.id
           return (
             <button
-              key={s.id}
+              key={s.id} aria-pressed={active}
               onClick={() => {
                 try { navigator.vibrate && navigator.vibrate(8) } catch (e) {}
                 setSection(s.id)
@@ -449,8 +451,8 @@ export default function TabUpgrades({ data }) {
 
       <div className="prog-wrap">
         <div className="prog-meta">
-          <span className="prog-lbl">Progress</span>
-          <span className="prog-ct">{totalDone} / {total}</span>
+          <span className="prog-lbl">Upgrade progress</span>
+          <span className="prog-ct">{totalDone} of {total} complete · {pct}%</span>
         </div>
         <div className="prog-track">
           <div className="prog-bar" style={{ width: `${pct}%`, background: '#0066b1' }} />
@@ -550,8 +552,18 @@ export default function TabUpgrades({ data }) {
         </div>
       )}
 
+      <div className="filters">
+        {['All','Remaining','Complete'].map((name,i) => (
+          <button key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>
+            {name} <b>{[total,total-totalDone,totalDone][i]}</b>
+          </button>
+        ))}
+      </div>
+      {((filter === 'Remaining' && total === totalDone) || (filter === 'Complete' && !totalDone)) &&
+        <p role="status">No {filter.toLowerCase()} upgrades.</p>}
       {phaseOrder.map(phase => {
-        const items = phases[phase].filter(i => !editCache[i.id]?._deleted)
+        const items = phases[phase].filter(i => !editCache[i.id]?._deleted &&
+          (filter === 'All' || Boolean(isItemDone(i)) === (filter === 'Complete')))
         if (items.length === 0) return null
         const phaseDone = items.filter(i => isItemDone(i)).length
         // Phases are collapsed until tapped, same as the groups inside them.
@@ -598,15 +610,15 @@ export default function TabUpgrades({ data }) {
                       const isDone = isItemDone(item)
                       const hasUnsavedChange = !!unsaved[item.id]
                       return (
-                        <div key={item.id}
+                        <div key={item.id} className="mod-row"
                           style={{ background: 'var(--card)', border: `1px solid var(--bd)`, padding: '12px 14px', display: 'flex', alignItems: 'flex-start', gap: 12, position: 'relative', overflow: 'hidden' }}>
                           <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 1, background: '#0066b1' }} />
                           {/* Checkbox — toggle done */}
-                          <div onClick={() => toggle(item.id)}
+                          <button aria-pressed={!!isDone} aria-label={eff.item} onClick={() => toggle(item.id)}
                             style={{ width: 20, height: 20, border: `1px solid ${isDone ? '#0066b1' : 'var(--bd2)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: isDone ? '#0066b1' : 'transparent', marginTop: 1, cursor: 'pointer' }}>
                             {isDone && <i className="ti ti-check" style={{ fontSize: 11, color: '#fff' }} aria-hidden="true" />}
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0, opacity: isDone ? 0.4 : 1 }}>
+                          </button>
+                          <div style={{ flex: 1, minWidth: 0, opacity: isDone ? 0.75 : 1 }}>
                             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 3, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                               {eff.item}
                               <span style={{ fontSize: 9, padding: '2px 7px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', background: SOURCE_BG[eff.source] || 'var(--card2)', color: SOURCE_COLORS[eff.source] || 'var(--t3)', border: `1px solid ${SOURCE_BD[eff.source] || 'var(--bd2)'}` }}>

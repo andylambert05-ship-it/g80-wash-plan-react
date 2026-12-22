@@ -31,17 +31,18 @@ export default function TabSteps({ data, mode, done, activeId, onToggle, onReset
           </div>
         </div>
       )}
+      <section className="session">
       <div className="prog-wrap">
         <div className="prog-meta">
-          <span className="prog-lbl">Progress</span>
-          <span className="prog-ct">{n} / {t}</span>
+          <span className="prog-lbl">Wash progress</span>
+          <span className="prog-ct">{n} of {t} steps · {pct}%</span>
         </div>
         <div className="prog-track">
           <div className="prog-bar" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div className="actions">
         <button className="focus-btn" onClick={() => setFocusOpen(true)}>
           <i className="ti ti-focus-2" aria-hidden="true" />
           Focus mode
@@ -50,6 +51,7 @@ export default function TabSteps({ data, mode, done, activeId, onToggle, onReset
         <ExpandToggle expanded={expandAll} onToggle={() => setExpandAll(x => !x)} />
       </div>
 
+      </section>
       <div className="steps-list">
         {steps.map((step, idx) => {
           const phase = step.phase || ''

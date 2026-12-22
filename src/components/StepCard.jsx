@@ -35,7 +35,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
 
   return (
     <div className={cls}>
-      <div
+      <button aria-pressed={isDone} aria-label={step.title}
         className="step-n step-n-toggle"
         onClick={(e) => { e.stopPropagation(); onToggle(step.id) }}
         title={isDone ? 'Mark not done' : 'Mark done'}
@@ -43,9 +43,9 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
         {isDone
           ? <i className="ti ti-check" style={{ fontSize: 12, color: 'var(--green)' }} aria-hidden="true" />
           : index + 1}
-      </div>
+      </button>
       <div className="step-b" onClick={() => setExpanded(x => !x)}>
-        <div className="step-t">
+        <button className="step-t" aria-expanded={isExpanded}>
           {step.title}
           {step.isMaint && <span className="pill pm">maint.</span>}
           {step.optional && <span className="pill po">optional</span>}
@@ -53,7 +53,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
             className={`ti ti-chevron-down step-chevron${isExpanded ? ' open' : ''}`}
             aria-hidden="true"
           />
-        </div>
+        </button>
 
         {step.dwellMin && (
           <div className="step-timing">
