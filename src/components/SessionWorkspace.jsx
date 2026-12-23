@@ -1,4 +1,4 @@
-import { supplyRecords, byCode } from './stockReferences'
+import { supplyRecords, byCode, sessionReadiness } from './stockReferences'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -27,6 +27,29 @@ function Records({rows}) {
     <small>{row.k}{row.q && ' · Quantity '+row.q}</small>
     {row.n && <p>{row.n}</p>}
   </details>)
+}
+
+function Readiness({current,rows,show}) {
+  const {groups,review,issues,otherIssues,total}=useMemo(()=>sessionReadiness(current,rows),[current,rows])
+  return <>
+    <h3>Session readiness</h3>
+    <p>{total ? total+' unique inventory '+(total===1?'record':'records')+'. Verify quantities against the guide.' : 'No inventory matches yet. Review the guide before starting.'}</p>
+    {groups.map(group=><details className="ready-group" key={group.label}>
+      <summary>{group.label}<strong>{group.items.length}</strong></summary>
+      <Records rows={group.items}/>
+    </details>)}
+    {review.length>0 && <details className="ready-group">
+      <summary>Review manually<strong>{review.length}</strong></summary>
+      <p>These descriptions may include items without inventory links.</p>
+      {review.map(({i,item,kind},j)=><p key={j}><strong>Group {i+1} · {kind}</strong><br/>{item}</p>)}
+    </details>}
+    <button className="workspace-link" onClick={()=>show('Supplies')}>Review guide supplies →</button>
+    <section>
+      <h4>Open issues</h4>
+      {issues.length ? <Records rows={issues}/> : <p>No open issues explicitly name this session.</p>}
+      {otherIssues>0 && <p>Check Audio → Issues for {otherIssues} other open {otherIssues===1?'issue':'issues'} that may apply.</p>}
+    </section>
+  </>
 }
 
 function Reference({source, children}) {
@@ -68,17 +91,18 @@ export default function SessionWorkspace({current, record, rows, onJump}) {
     requestAnimationFrame(()=>onJump(index))
   }
   return <>
-    <button className="workspace-trigger" aria-haspopup="dialog" onClick={()=>setPage('Steps')}>Workspace</button>
+    <button className="workspace-trigger" aria-haspopup="dialog" onClick={()=>setPage('Readiness')}>Workspace</button>
     <dialog className="session-workspace" ref={dialog} aria-label="Installation workspace" onClose={()=>{setPage(null);setQuery('')}}>
       {page && <>
         <div className="workspace-head">
           <div><strong>{current.title}</strong><button onClick={()=>dialog.current.close()}>Close</button></div>
           <div role="group" aria-label="Session resources">
-            {['Steps','Supplies','Diagrams','Inventory'].map(name=>
+            {['Readiness','Steps','Supplies','Diagrams','Inventory'].map(name=>
               <button key={name} aria-pressed={page===name} onClick={()=>setPage(name)}>{name}</button>)}
           </div>
         </div>
         <div className="workspace-body" key={page}>
+          {page==='Readiness' && <Readiness current={current} rows={rows} show={setPage}/>}
           {page==='Steps' && <>
             <h3>Session steps</h3>
             {current.parts.map((part,i)=><button key={i} className="workspace-step" onClick={()=>jump(i)}>

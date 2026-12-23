@@ -301,3 +301,31 @@ test('ready and unrecognized directions stay out of the calculator', () => {
   }
   assert.equal(formatRatio('15ml:6L'), '15 mL:6 L')
 })
+
+import {guideCodes, stockIndex, sessionReadiness} from '../src/components/stockReferences.js'
+
+test('guide links require explicit codes and a unique stock record',()=>{
+  assert.deepEqual(guideCodes('S1, M6 and T25; screw M6; hole C7; a bolt in place'),[])
+  assert.deepEqual(guideCodes('B · Bracket; C · Inserts','Parts').map(x=>x.code),['B','C'])
+  assert.deepEqual(guideCodes('Tool T1 and rule (T10, T11), washer J').map(x=>x.code),['T1','T10','T11','J'])
+  assert.deepEqual(guideCodes('K2','Code').map(x=>x.code),['K2'])
+  const row={k:'Parts',t:'B · Bracket'}
+  assert.equal(stockIndex([row,{...row,t:'B · Another part'}]).get('B'),null)
+})
+
+test('session readiness counts records once, keeps unknowns visible and scopes issues',()=>{
+  const rows=[
+    {id:1,k:'Parts',t:'B · Bracket',s:'Print'},
+    {id:2,k:'Tools',t:'T1 · Calipers',s:'On hand'},
+    {id:3,k:'Issues',t:'Bench 1 · Alignment',s:'Open'},
+    {id:4,k:'Issues',t:'Bench 10 · Alignment',s:'Open'},
+    {id:5,k:'Issues',t:'Bench 1 · Closed',s:'Resolved'}
+  ]
+  const part={intro:'| Tools | Calipers (T1) |\n| Parts | B · Bracket; sleeve |',steps:[{text:'Use tool T1.'}]}
+  const result=sessionReadiness({title:'Bench 1 · Fit',parts:[part,{...part,intro:''}]},rows)
+  assert.equal(result.total,2)
+  assert.deepEqual(result.groups.map(g=>g.label),['To print','On hand'])
+  assert.deepEqual(result.review.map(r=>r.item),['sleeve'])
+  assert.deepEqual(result.issues,[rows[2]])
+  assert.equal(result.otherIssues,1)
+})
