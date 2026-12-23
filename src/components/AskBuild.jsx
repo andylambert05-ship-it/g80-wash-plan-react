@@ -1,54 +1,121 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { markdownProps } from './LibraryDocument'
-import { askBuild, readAnswer } from '../utils/ask'
+import { Figures, markdownProps } from './LibraryDocument'
+import { askBuild, readAnswer, sectionText, withPlace } from '../utils/ask'
 import { getConfig } from '../utils/PlanStore'
 
-const examples = ['What torque for the front seat bolts?','What do I need for the next session?','Which parts still need checking?','When do the tweeters get connected?']
+const examples = ['What do I need for the next session?','Which parts still need checking?','When do the tweeters get connected?']
+const here = ['What tools and parts do I need for this?','What torque applies here?','What should I watch out for here?']
+const Text = ({children}) => <div className="garage-doc"><Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>{children}</Markdown></div>
 
-export default function AskBuild({data, dirty, chat, onChat, sync, onOpen}) {
-  const [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('')
-  const last = useRef(null), alive = useRef(true)
+// A window over the page. The page behind it stays usable, and sources open inside it.
+export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locate, open, onToggle, back, onBack}) {
+  const [text, setText] = useState(''), [asking, setAsking] = useState(''), [error, setError] = useState('')
+  const [source, setSource] = useState(null), [tall, setTall] = useState(false), [place, setPlace] = useState(null), [skip, setSkip] = useState(''), [fresh, setFresh] = useState(false)
+  const win = useRef(null), body = useRef(null), last = useRef(null), box = useRef(null), button = useRef(null)
+  const alive = useRef(true), shown = useRef(open), kept = useRef(0)
+  shown.current = open
+  const busy = !!asking, about = place && place.label !== skip ? place : null
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
-  useEffect(() => { if (chat.length) last.current?.scrollIntoView({block:'start'}) }, [chat.length])
+  // Scroll inside the window only, never the page behind it.
+  const toLatest = () => { if (body.current && last.current) body.current.scrollTop = last.current.offsetTop - body.current.offsetTop - 8 }
+  useEffect(toLatest, [chat.length, asking])
+  useEffect(() => { if (body.current) body.current.scrollTop = source ? 0 : kept.current }, [source])
+  useEffect(() => {
+    if (!open) return
+    setFresh(false)
+    if (matchMedia('(pointer:fine)').matches) box.current?.focus({preventScroll:true})
+    let frame = 0
+    const look = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => {
+      const next = locate(win.current); setPlace(p => p?.label === next?.label ? p : next) }) }
+    // Keep the window above the phone's keyboard.
+    const view = window.visualViewport
+    const fit = () => {
+      const keys = view ? Math.max(0, innerHeight - view.height - view.offsetTop) : 0
+      win.current?.style.setProperty('--keys', (keys > 80 ? keys : 0)+'px')
+      win.current?.style.setProperty('--room', (view ? view.height : innerHeight)+'px')
+      look()
+    }
+    const escape = e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close() }
+    fit()
+    window.addEventListener('scroll', look, true); window.addEventListener('click', look); window.addEventListener('keydown', escape); window.addEventListener('resize', fit)
+    view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', look, true); window.removeEventListener('click', look); window.removeEventListener('keydown', escape); window.removeEventListener('resize', fit)
+      view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit)
+    }
+  }, [open])
+  function close() { onToggle(false); requestAnimationFrame(() => button.current?.focus({preventScroll:true})) }
   async function submit(question) {
     question = question.trim()
     if (!question || busy) return
     const { token } = getConfig()
     if (!token) return setError('Add your plan token in More → Settings to use this.')
     if (!navigator.onLine) return setError('Asking needs a connection. The guides still work offline.')
-    setBusy(true); setError('')
+    const asked = withPlace(question, about)
+    setAsking(question); setError(''); setSource(null); setText('')
     try {
       const synced = dirty ? await sync() : true // answers come from the synced copy
-      const history = chat.flatMap(x => [{role:'user',content:x.question},{role:'assistant',content:x.answer}])
-      const {answer, cut} = await askBuild([...history,{role:'user',content:question}], token)
-      onChat(c => [...c,{question, answer, cut, stale:!synced}])
-      if (alive.current) setText('')
+      const history = chat.flatMap(x => [{role:'user',content:x.asked},{role:'assistant',content:x.answer}])
+      const {answer, cut} = await askBuild([...history,{role:'user',content:asked}], token)
+      onChat(c => [...c,{question, asked, about:about?.label, answer, cut, stale:!synced}])
+      if (alive.current && !shown.current) setFresh(true)
     } catch (e) {
-      if (alive.current) setError(e.name === 'TimeoutError' ? 'That took too long. Try again.' : e instanceof TypeError ? 'No connection. Try again when you are back online.' : e.message)
-    } finally { if (alive.current) setBusy(false) }
+      if (alive.current) {
+        setText(t => t || question)
+        setError(e.name === 'TimeoutError' ? 'That took too long. Try again.' : e instanceof TypeError ? 'No connection. Try again when you are back online.' : e.message)
+      }
+    } finally { if (alive.current) setAsking('') }
   }
-  return <div className="ag-ask">
-    {!chat.length && <article><h2>Ask about your build</h2>
-      <p>Claude answers from your guides, parts, plan and notes, and links to the section it used. It cannot change anything.</p>
-      <div className="ag-row">{examples.map(x => <button key={x} disabled={busy} onClick={() => submit(x)}>{x}</button>)}</div></article>}
-    {chat.map((x,i) => {
-      const {text, sources, missing} = readAnswer(x.answer, data)
-      return <article key={i} ref={i===chat.length-1 ? last : null}><h3>{x.question}</h3>
-        <div className="garage-doc"><Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>{text}</Markdown></div>
-        {x.cut && <p className="ag-note">This answer was cut short. Ask for one part of it.</p>}
-        {x.stale && <p className="ag-note">Your latest changes had not synced, so they are not in this answer.</p>}
-        {(!sources.length || missing > 0) && <p className="ag-note">{sources.length ? 'One of its sources could not be found. Check the ones below.' : 'No source given. Check your guides before you rely on this.'}</p>}
-        {sources.length > 0 && <div className="ag-row ag-sources">{sources.map(s => <button key={s.label} onClick={() => onOpen(s)}>{s.label}</button>)}</div>}
-      </article>})}
-    <form onSubmit={e => { e.preventDefault(); submit(text) }}>
-      <textarea aria-label="Your question" rows={2} maxLength={2000} value={text} placeholder={chat.length ? 'Ask a follow-up…' : 'Type a question…'} onChange={e => setText(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(text) } }}/>
-      <div className="ag-row"><button className="ag-primary" disabled={busy || !text.trim()}>{busy ? 'Reading your build…' : 'Ask'}</button>
-        {chat.length > 0 && <button type="button" disabled={busy} onClick={() => { onChat(() => []); setError('') }}>New conversation</button>}</div>
-    </form>
-    {error && <p role="alert">{error}</p>}
-    <p className="ag-fine">Claude can make mistakes. Open the source before you torque, wire or cut. Questions and your build data go to Anthropic's API.</p>
-  </div>
+  function pick(s) {
+    const doc = s.section && data.docs.find(x => x.title === s.doc), text = doc && sectionText(doc.text, s.section)
+    if (!text) return onOpen(s)
+    kept.current = body.current?.scrollTop || 0
+    setSource({...s, text, figures:doc.figures})
+  }
+  return <>
+    {!open && <div className="ag-float">
+      {back && <button onClick={onBack}>← Back to {back}</button>}
+      <button ref={button} className="ag-primary" aria-haspopup="dialog" onClick={() => onToggle(true)}>{busy ? 'Reading…' : fresh ? 'Answer ready' : 'Ask'}</button>
+    </div>}
+    <div className={'ag-win'+(tall ? ' tall' : '')} ref={win} hidden={!open} role="dialog" aria-label="Ask about your build">
+      <header>
+        {source ? <button onClick={() => setSource(null)}>← Answer</button> : <strong>Ask</strong>}
+        <span/>
+        {!source && chat.length > 0 && <button disabled={busy} onClick={() => { onChat(() => []); setError('') }}>New</button>}
+        <button className="ag-size" onClick={() => setTall(!tall)}>{tall ? 'Smaller' : 'Bigger'}</button>
+        <button aria-label="Close" onClick={close}>✕</button>
+      </header>
+      <div className="ag-win-body" ref={body} tabIndex={-1}>
+        {source ? <Figures.Provider value={source.figures}><Text>{source.text}</Text>
+          <div className="ag-row"><button onClick={() => onOpen(source)}>Open the full guide here</button></div></Figures.Provider>
+        : <>
+          {!chat.length && !busy && <>
+            <p>Ask about your guides, parts, plan and notes. Claude cannot change anything.</p>
+            <div className="ag-row">{(about ? here : examples).map(x => <button key={x} onClick={() => submit(x)}>{x}</button>)}</div></>}
+          {chat.map((x,i) => {
+            const {text, sources, missing} = readAnswer(x.answer, data)
+            return <section key={i} ref={i===chat.length-1 && !busy ? last : null}><h3>{x.question}</h3>
+              {x.about && <p className="ag-fine">Asked from {x.about}</p>}
+              <Text>{text}</Text>
+              {x.cut && <p className="ag-note">This answer was cut short. Ask for one part of it.</p>}
+              {x.stale && <p className="ag-note">Your latest changes had not synced, so they are not in this answer.</p>}
+              {(!sources.length || missing > 0) && <p className="ag-note">{sources.length ? 'One of its sources could not be found. Check the ones below.' : 'No source given. Check your guides before you rely on this.'}</p>}
+              {sources.length > 0 && <div className="ag-row ag-sources">{sources.map(s => <button key={s.label} onClick={() => pick(s)}>{s.label}{s.section ? '' : ' ↗'}</button>)}</div>}
+            </section>})}
+          {busy && <section ref={last}><h3>{asking}</h3><p role="status">Reading your build…</p></section>}
+        </>}
+      </div>
+      {!source && <form onSubmit={e => { e.preventDefault(); submit(text) }}>
+        {error && <p role="alert">{error}</p>}
+        {about && <div className="ag-about"><span>Looking at: {about.label}</span><button type="button" aria-label="Don't include what I'm looking at" onClick={() => setSkip(about.label)}>✕</button></div>}
+        <div className="ag-ask-row"><textarea ref={box} aria-label="Your question" rows={1} maxLength={1600} value={text} placeholder={chat.length ? 'Ask a follow-up…' : 'Type a question…'} onChange={e => setText(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(text) } }}/>
+          <button className="ag-primary" disabled={busy || !text.trim()}>Ask</button></div>
+        <p className="ag-fine">Check the source before you torque, wire or cut. Your question and build data go to Anthropic.</p>
+      </form>}
+    </div>
+  </>
 }
