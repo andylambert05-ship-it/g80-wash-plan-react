@@ -198,6 +198,17 @@ export async function sync(state,token,download=false) {
   return {dirty:false,rev:cloud.rev,data,base:baseOf(data)}
 }
 
+// ── Guide updates waiting on the server ──────────────────────────────────────
+// Offered only when this device's data is not on that release and no document
+// update has been imported since the pack was sent.
+export const packWaiting = (d,p) => !!p&&p.release!==d.release&&!d.log.some(x=>x.message.startsWith('Updated documents')&&x.at>p.saved)
+export async function fetchPack(token,id) {
+  const res=await fetch(endpoint.replace('/audio','/pack')+(id?'?id='+id:''),{cache:'no-store',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)})
+  if(!res.ok) throw Error('The update could not be loaded ('+res.status+'). Try again.')
+  const body=await res.json()
+  return id?body:body.pack
+}
+
 export function stageProgress(row) {
   if (row.done.length && row.done.length === row.tasks.length) return 'Complete'
   return row.done.length ? 'In progress' : 'Planned'

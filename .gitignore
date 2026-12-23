@@ -36,3 +36,4 @@ vite.config.js.timestamp-*.mjs
 *Garage-Audio*.json
 G80-Audio-*.json
 *document pack*.json
+*library pack*.json

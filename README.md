@@ -16,6 +16,10 @@ Live: https://andylambert05-ship-it.github.io/g80-wash-plan-react/
 
 `public/wash-plan.json`, `wash-plan.json` and `public/audio-build.json` are old copies the app no longer reads.
 
+## Automatic backups and guide updates
+
+The audio data and packs live in a separate private repo, never here. Its hourly Action saves the newest synced data from `/api/audio`, and sends any library pack in its `outbox/` to `/api/pack`. The app then shows "Guide update ready" in Audio, and nothing changes until **Update now** is tapped. A pack needs a new `release` name each time and can carry a short `summary`. Import and Export stay as a manual fallback.
+
 ## Ask
 
 Audio → Ask answers questions from the synced audio build and links each answer to its source. The Worker reads the newest copy from D1 and sends it to the Claude API with the question. It is read only, needs a connection and the plan token, and keeps the conversation only until the app is closed or reloaded.

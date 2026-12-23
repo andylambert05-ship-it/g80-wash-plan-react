@@ -4,6 +4,7 @@ import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
 import { parseGuide, sessionPlan, findSession, tickReport } from '../src/utils/sessions.js'
 import { readAnswer } from '../src/utils/ask.js'
+import { packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
@@ -255,4 +256,13 @@ test('answer sources become links only when the place exists', () => {
   assert.deepEqual([r.sources[0].doc,r.sources[0].section,r.sources[1].step,r.sources[2].view],['Teardown','1','Session 1B · Door','Parts'])
   assert.equal(r.missing,2)
   assert.deepEqual(readAnswer('Not in your guides.',data),{text:'Not in your guides.',sources:[],missing:0})
+})
+
+test('a waiting guide update is offered once and never as a downgrade', () => {
+  const p={id:1,release:'r2',saved:'2026-12-23T10:00:00.000Z'}, log=(at,message='Updated documents · Guide')=>[{at,message}]
+  assert.equal(packWaiting({release:'r1',log:log('2026-12-23T09:00:00.000Z')},p),true)
+  assert.equal(packWaiting({release:'r2',log:[]},p),false)
+  assert.equal(packWaiting({release:'r3',log:log('2026-12-23T11:00:00.000Z')},p),false)
+  assert.equal(packWaiting({release:'r1',log:log('2026-12-23T11:00:00.000Z','Edited notes')},p),true)
+  assert.equal(packWaiting({release:'r1',log:[]},null),false)
 })
