@@ -322,7 +322,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
         record={recordFor(data,doc.title)} step={step} onStep={atStep}
         onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
-        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide working={doc===master && installMode} setWorking={setInstallMode} key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
+        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide rows={rows} working={doc===master && installMode} setWorking={setInstallMode} key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
         onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
         checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+shortTitle(back):'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </>}

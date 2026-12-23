@@ -1,3 +1,4 @@
+import SessionWorkspace from './SessionWorkspace'
 import { useVisitState } from './Visit'
 import { useEffect, useRef } from 'react'
 import Markdown from 'react-markdown'
@@ -9,7 +10,7 @@ import { isDone, countDone, recordFor } from '../utils/audio'
 
 const Text = ({children}) => <Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>{children}</Markdown>
 
-export default function SessionGuide({working, setWorking, doc, docs, record, session, section, onSession, onCheck, onNotes, checks, onOpen}) {
+export default function SessionGuide({rows, working, setWorking, doc, docs, record, session, section, onSession, onCheck, onNotes, checks, onOpen}) {
   const bar = useRef(null)
   const groups = useRef([])
   const [folds, setFolds] = useVisitState('sessionFolds', {})
@@ -28,12 +29,17 @@ export default function SessionGuide({working, setWorking, doc, docs, record, se
     requestAnimationFrame(() => bar.current?.scrollIntoView({block:'start'}))
   }
   const next = current?.parts.findIndex(part=>part.item && !isDone(record,part.item)) ?? -1
-  function jumpToNext() {
-    const group = groups.current[next]
+  const notes = useRef(null)
+  function jumpToGroup(index) {
+    const group = index === -1 ? notes.current : groups.current[index]
     if (!group) return
     const steps = group.querySelector('details.work-steps')
     if (steps) steps.open = true
     group.focus({preventScroll:true})
+    const panel = bar.current
+    const sticky = getComputedStyle(panel).position === 'sticky'
+    const offset = sticky ? panel.offsetHeight + parseFloat(getComputedStyle(panel).top) : 72
+    group.style.scrollMarginTop = (offset + 12)+'px'
     group.scrollIntoView({block:'start'})
   }
   const noteKey = current && doc.title+' · '+shortTitle(current.title)
@@ -51,8 +57,9 @@ export default function SessionGuide({working, setWorking, doc, docs, record, se
       </div>
       {current && <div className="ag-current"><strong>{current.title}</strong><span>{countDone(record,current.items)} / {current.items.length}</span></div>}
       {current && onNotes && <div className="work-actions">
+        <SessionWorkspace key={current.title} current={current} rows={rows} record={record} onJump={jumpToGroup}/>
         <button aria-pressed={working} onClick={()=>setWorking(v=>!v)}>{working ? 'Exit install mode' : 'Install mode'}</button>
-        {working && (next >= 0 ? <button className="ag-primary" onClick={jumpToNext}>Next unchecked</button> : <span role="status">{current.items.length ? 'Session complete' : 'Reference only'}</span>)}
+        {working && (next >= 0 ? <button className="ag-primary" onClick={()=>jumpToGroup(next)}>Next unchecked</button> : <span role="status">{current.items.length ? 'Session complete' : 'Reference only'}</span>)}
       </div>}
       {current && <progress aria-label={current.title+' progress'} value={countDone(record,current.items)} max={current.items.length}/>}
     </div>
@@ -74,7 +81,7 @@ export default function SessionGuide({working, setWorking, doc, docs, record, se
           {part.source && part.source.title!==doc.title && <button className="ag-source" onClick={()=>onOpen(part.source.title,part.source.section)}>{part.source.title} · section {part.source.section}</button>}
         </article></Figures.Provider>
       })}
-      {onNotes && <article><h3>{shortTitle(current.title)} notes</h3><p>Measurements and results for this session only.</p>
+      {onNotes && <article tabIndex={-1} ref={notes}><h3>{shortTitle(current.title)} notes</h3><p>Measurements and results for this session only.</p>
         <NotesBox key={current.title} aria-label="Session notes" rows={5} value={recordFor({checks},noteKey).notes} onSave={text=>onNotes(text,noteKey)}/></article>}
       {notebook}
       <div className="ag-row"><button onClick={()=>go(at)}>Back to top</button>{at<plan.length-1 && <button onClick={()=>go(at+1)}>Next session →</button>}</div>
