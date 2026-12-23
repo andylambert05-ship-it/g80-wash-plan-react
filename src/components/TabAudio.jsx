@@ -4,16 +4,15 @@ import ProgressCount from './ProgressCount'
 import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
 import LibraryDocument,{Theme} from './LibraryDocument'
-import {Fragment,useState,useEffect,useRef} from 'react'
+import {Fragment,useState,useEffect,useRef,useImperativeHandle} from 'react'
 import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,packWaiting,fetchPack,planTitle} from '../utils/audio'
 import {outline} from '../utils/outline'
 import {sessionPlan,findSession,tickReport,shortTitle} from '../utils/sessions'
 import SessionGuide from './SessionGuide'
-import AskBuild from './AskBuild'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
 
-let conversation=[] // Ask: kept while the app is open, never stored
+
 const views=['Overview','Install','Inventory','Plan','Issues','Library','History']
 const inventory=kinds.slice(2,5)
 const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review','Planned','Confirmed','Open','In progress','Installed','Resolved']
@@ -43,7 +42,7 @@ function backup(data){
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-export default function TabAudio({theme,initialView,hit}){
+export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
   const [state,set]=useState(readAudioSnapshot), live=useRef(state)
   const direct = !!initialView || !!hit
   const [view,change] = useVisitState('view',initialView || 'Overview',direct)
@@ -53,12 +52,16 @@ export default function TabAudio({theme,initialView,hit}){
   const [docTitle,read] = useVisitState('doc',hit?.doc || null,direct)
   const [step,atStep] = useVisitState('step',hit?.step || '',direct)
   const [back,atBack] = useVisitState('back','',direct)
-  const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [section,atSection]=useState(hit?.section || null),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
+  const [search,query]=useState(''), [filter,status]=useState(hit?.unresolved ? '@open' : ''), [form,open]=useState(null)
+  const [section,atSection]=useState(hit?.section || null),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[spot,setSpot]=useState(null),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef(),root=useRef()
   const {data,dirty,rev}=state
-  const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase())
+  const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase(), {initialStatus:hit?.stockStatus})
   const doc=data?.docs.find(d=>d.title===docTitle)
+  useEffect(() => { onSnapshot(state) }, [state,onSnapshot])
+  useImperativeHandle(tools, () => ({
+    locate, follow, sync:async () => { await send(); return !live.current.dirty }
+  }))
   function save(next){
     try{localStorage.setItem(key,JSON.stringify(next))}
     catch{tell('Storage full or unavailable. Your change was not saved. Export a backup.');return false}
@@ -140,7 +143,7 @@ export default function TabAudio({theme,initialView,hit}){
   function follow(s){
     const label=view!=='Library'?view:step?shortTitle(step):doc?.title||view
     if(!spot)setSpot({label,view,kind,docTitle,step,section,back,y:window.scrollY||document.body.scrollTop})
-    askOpen(false)
+
     if(s.doc)openDoc(s.doc,{step:s.step||'',section:s.section})
     else{
       if(inventory.includes(s.view))go('Inventory',s.view)
@@ -254,7 +257,7 @@ export default function TabAudio({theme,initialView,hit}){
   const teardown=data?.docs.find(d=>d.title==='Teardown guide'), sessionDoc=master||teardown
   const sessionFor=row=>findSession(sessionDoc,row.t)
   const group=view==='Install'?'Stages':view==='Inventory'?kind:view
-  const list=view==='Inventory' ? stock.rows : of(group).filter(x=>(!filter||x.s===filter)&&[x.t,x.n,x.s,x.q,...(x.tasks||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const list=view==='Inventory' ? stock.rows : of(group).filter(x=>(filter==='@open'?x.s!=='Resolved':!filter||x.s===filter)&&[x.t,x.n,x.s,x.q,...(x.tasks||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const controls=<div className="ag-row">
     <input hidden ref={input} type="file" accept=".json" onChange={load}/>
     <button disabled={busy} onClick={()=>input.current.click()}>Import backup</button>
@@ -267,8 +270,7 @@ export default function TabAudio({theme,initialView,hit}){
     <div className="audio-toolbar">
       <div className="ag-meta"><span>{data?.release||'Private workspace'}</span>
     <span role="status">{busy?'Syncing…':location.protocol==='file:'||!getConfig().token?'Local only':dirty?'Saved locally · pending sync':rev?'Synced · v'+rev:'Connect to load'}</span></div>
-    {data&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={f=>{conversation=f(conversation);setChat(conversation)}} sync={async()=>{await send();return !live.current.dirty}}
-      open={asking} onToggle={askOpen} locate={locate} onOpen={follow} back={spot?.label} onBack={returnTo}/>}
+    {spot && <div className="ag-float"><button onClick={returnTo}>← Back to {spot.label}</button></div>}
     </div>
     <Feedback error onDismiss={()=>tell('')}>{notice}</Feedback>
     <Feedback onDismiss={()=>inform('')}>{info}</Feedback>
@@ -299,7 +301,7 @@ export default function TabAudio({theme,initialView,hit}){
     {kinds.includes(group)&&!(master&&group==='Stages')&&<>
       {view==='Inventory' && stock.controls}
       <div className="ag-row">{view!=='Inventory' && <input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>}
-      {group!=='Stages'&&<>{view!=='Inventory' && <select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>}
+      {group!=='Stages'&&<>{view!=='Inventory' && <select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{group==='Issues'&&<option value="@open">Unresolved</option>}{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>}
       <button className="add-action" onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}><i className="ti ti-plus" aria-hidden="true" /> Add {({'Audio gear':'gear', Parts:'part', Tools:'tool', Issues:'issue', Plan:'decision'})[group]}</button></>}</div>
       {view!=='Inventory'&&!list.length&&<Empty>{search || filter ? 'No matches. Clear the search or change the status.' : group==='Issues' ? 'No issues logged. Use Add issue to track a problem.' : 'No records yet.'}</Empty>}
       {list.map(x=><article className="audio-record" data-result={x.id} key={x.id}><div className="ag-row"><h3>{x.t}</h3>

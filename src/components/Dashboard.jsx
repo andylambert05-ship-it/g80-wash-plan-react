@@ -12,15 +12,16 @@ function audioSummary() {
     if (!data) return { message: 'Open Audio to load the build on this device.' }
     const master = data.docs.find(d => d.title === planTitle && d.sessions?.length)
     const issues = openIssues(data)
+    const needed = data.rows.filter(r => r.k === 'Parts' && r.s === 'Needed').length
     if (master) {
       const { next, count, all } = sessionSummary(data, master)
-      return { count, total: all.length, next: next?.title, issues }
+      return { count, total: all.length, next: next?.title, issues, needed, master:true }
     }
     // Older builds track stages instead of the master session checklist.
     const stages = data.rows.filter(r => r.k === 'Stages')
     const tasks = stages.flatMap(r => r.tasks)
     const todo = stages.flatMap(r => r.tasks.filter((_, i) => !r.done.includes(i)))
-    return { count: tasks.length - todo.length, total: tasks.length, next: todo[0], issues }
+    return { count: tasks.length - todo.length, total: tasks.length, next: todo[0], issues, needed }
   } catch {
     return { message: 'Open Audio to check the saved install plan.' }
   }
@@ -30,7 +31,9 @@ function Meter({ title, count, total }) {
   if (!total) return null
   return <div className="dash-meter">
     <ProgressCount done={count} total={total} />
-    <progress aria-label={title} value={count} max={total} />
+    <div role="progressbar" className="dash-track" aria-label={title} aria-valuemin={0} aria-valuenow={count} aria-valuemax={total}>
+      <span style={{width:100*count/total+'%'}} />
+    </div>
   </div>
 }
 
@@ -79,18 +82,34 @@ export default function Dashboard({ data, mode, steps, done, navigate }) {
   const upgrades = upgradeSummary(data)
   const remaining = steps.filter(s => !done.has(s.id))
   const issues = audio.issues
+  const due = readReminders(data).filter(r => {
+    const days = daysUntil(r.lastDone,r.interval)
+    return Number.isFinite(days) && days <= 7
+  }).length
+  const reminders = () => navigate('care', 'reminders')
+  const unresolved = () => navigate('audio','Issues',{unresolved:true})
   const install = () => navigate('audio', audio.message ? 'Overview' : 'Install')
   const wash = () => navigate('wash', 'steps')
   return <main className="dash">
-    <Care data={data} open={() => navigate('care', 'reminders')} />
+    <section className="dash-focus" aria-label="Garage priorities">
+      <button aria-label={due+" care reminders overdue or due within 7 days"} onClick={reminders}><strong>{due}</strong><span>Care due<span>Now + 7 days</span></span></button>
+      {!audio.message && <>
+        <button onClick={unresolved}><strong>{issues.length}</strong><span>Open issues<span>Audio build</span></span></button>
+        <button onClick={() => navigate('audio','Inventory',{kind:'Parts',stockStatus:'Needed'})}><strong>{audio.needed}</strong><span>Parts needed<span>Audio build</span></span></button>
+      </>}
+    </section>
+    <Care data={data} open={reminders} />
     <Panel title="Audio installation" icon="device-speaker" onOpen={install}>
       {audio.message ? <p>{audio.message}</p> : <>
         <Meter title="Audio installation" {...audio} />
         <p>{audio.next || (audio.total ? 'Installation checklist complete.' : 'No installation tasks yet.')}</p>
-        <button className="dash-link dash-issue" onClick={() => navigate('audio', 'Issues')}>
-          <strong>{issues.length} open {issues.length === 1 ? 'issue' : 'issues'}</strong>
-          {issues.length > 0 && <span>{issues[0].t}</span>}
+        <button className="dash-link" onClick={audio.master && audio.next
+          ? () => navigate('audio','Library',{doc:planTitle,step:audio.next}) : install}>
+          {audio.master && audio.next ? 'Open next session →' : 'Review installation'}
         </button>
+        {issues.length > 0 && <button className="dash-link dash-issue" onClick={unresolved}>
+          <strong>Open issue</strong><span>{issues[0].t}</span>
+        </button>}
         <small>Saved on this device · Open Audio to sync</small>
       </>}
     </Panel>

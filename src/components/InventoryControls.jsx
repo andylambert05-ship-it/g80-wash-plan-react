@@ -8,8 +8,8 @@ const unique = values => [...new Set(values.filter(Boolean))].sort(compare)
 const defaults = { text:'', category:'', status:'', order:'' }
 
 // Sort a filtered copy only. The saved order never changes.
-export function useInventory(items, noun, { grouped=false, chemical=false } = {}) {
-  const [values, set] = useState(defaults)
+export function useInventory(items, noun, { grouped=false, chemical=false, initialStatus="" } = {}) {
+  const [values, set] = useState(() => ({...defaults,status:initialStatus}))
   const { text, category, status, order } = values
   const field = key => ({ value:values[key], onChange:e=>set({...values,[key]:e.target.value}) })
   const name = item => item.name || item.t
