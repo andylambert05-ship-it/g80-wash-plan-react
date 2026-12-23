@@ -10,6 +10,7 @@ import AskBuild from './AskBuild'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
 
+let conversation=[] // Ask: kept while the app is open, never stored
 const views=['Overview','Install','Ask','Inventory','Plan','Issues','Library','History']
 const inventory=kinds.slice(2,5)
 const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review','Planned','Confirmed','Open','In progress','Installed','Resolved']
@@ -31,7 +32,7 @@ export default function TabAudio({theme}){
   const [state,set]=useState(initial), live=useRef(state)
   const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,onChat]=useState([]),[notice,tell]=useState(''),[info,inform]=useState(''),[busy,working]=useState(false)
+  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef()
   const {data,dirty,rev}=state
   const doc=data?.docs.find(d=>d.title===docTitle)
@@ -200,7 +201,7 @@ export default function TabAudio({theme}){
         {x.tasks?.map((task,i)=><label key={i}><input type="checkbox" checked={x.done.includes(i)} onChange={e=>modify({...x,done:e.target.checked?[...x.done,i]:x.done.filter(j=>j!==i)},(e.target.checked?'Completed ':'Reopened ')+task)}/>{task}</label>)}
       </article>)}
     </>}
-    {view==='Ask'&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={onChat} sync={async()=>{await send();return !live.current.dirty}}
+    {view==='Ask'&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={f=>{conversation=f(conversation);setChat(conversation)}} sync={async()=>{await send();return !live.current.dirty}}
       onOpen={s=>s.doc?openDoc(s.doc,{step:s.step||'',section:s.section}):inventory.includes(s.view)?go('Inventory',s.view):go(s.view)}/>}
     {view==='Library'&&<>
       <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>openDoc(x.title)}>{x.title}</button>)}</div>
