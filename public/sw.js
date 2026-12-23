@@ -81,3 +81,18 @@ self.addEventListener('fetch', (event) => {
     })
   )
 })
+
+// Report only this build's static cache. Reading status never populates it.
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'garage-cache-check' || !event.ports[0]) return
+  const reply = ready => event.ports[0].postMessage({ready})
+  event.waitUntil((async () => {
+    if (!ASSETS.length || !ASSETS.includes(event.data.script) || !await caches.has(CACHE)) return false
+    const cache = await caches.open(CACHE)
+    const files = await Promise.all(SHELL.map(url => cache.match(url, ANY)))
+    if (!files.every(file => file?.ok)) return false
+    // Navigation responses can change independently of the active worker.
+    const pages = await Promise.all(files.slice(0,2).map(file => file.text()))
+    return pages.every(html => html.includes(event.data.script))
+  })().then(reply, () => reply(false)))
+})

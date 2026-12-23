@@ -329,3 +329,49 @@ test('session readiness counts records once, keeps unknowns visible and scopes i
   assert.deepEqual(result.issues,[rows[2]])
   assert.equal(result.otherIssues,1)
 })
+
+import {deviceSummary} from '../src/utils/deviceStatus.js'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+
+test('offline access requires app files, a saved plan and local guides, independent of connectivity',()=>{
+  const full={online:false,shell:true,plan:true,guides:3}
+  assert.equal(deviceSummary(full).ready,true)
+  assert.equal(deviceSummary(full).connection,'Offline')
+  for (const changed of [{shell:false},{shell:null},{plan:false},{guides:0}]) {
+    assert.equal(deviceSummary({...full,online:true,...changed}).ready,false)
+  }
+})
+
+test('offline availability does not suppress unsent changes or sync failures',()=>{
+  const full={online:true,shell:true,plan:true,guides:2}
+  assert.equal(deviceSummary({...full,washPending:2,audioPending:true}).attention,'Pending · wash + audio')
+  assert.equal(deviceSummary({...full,audioError:true}).attention,'Sync needs attention')
+  assert.equal(deviceSummary({...full,washError:true}).attention,'Sync needs attention')
+  assert.equal(deviceSummary(full).attention,'')
+})
+
+test('the worker rejects missing cached files, previous builds and stale navigation HTML',async()=>{
+  const script='/g80-wash-plan-react/assets/app.js'
+  const code=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8')
+    .replace('const ASSETS = []','const ASSETS = '+JSON.stringify([script,'style.css']))
+  const handlers={}
+  let missing,stale=false
+  const cache={match:async path=>path===missing ? undefined : {ok:true,text:async()=>stale?'old.js':script}}
+  runInNewContext(code,{self:{addEventListener:(key,fn)=>{handlers[key]=fn}},
+    caches:{has:async()=>true,open:async()=>cache}})
+  const check=async path=>{
+    let response,work
+    handlers.message({data:{type:'garage-cache-check',script:path},
+      ports:[{postMessage:msg=>{response=msg.ready}}],waitUntil:pending=>{work=pending}})
+    await work
+    return response
+  }
+  assert.equal(await check(script),true)
+  assert.equal(await check('previous.js'),false)
+  missing='style.css'
+  assert.equal(await check(script),false)
+  missing=null
+  stale=true
+  assert.equal(await check(script),false)
+})
