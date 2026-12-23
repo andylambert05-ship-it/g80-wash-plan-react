@@ -33,6 +33,7 @@ import TabUpgrades from './components/TabUpgrades'
 import TabHistory from './components/TabHistory'
 import TabReminders from './components/TabReminders'
 import TabSettings from './components/TabSettings'
+import Dashboard from './components/Dashboard'
 import TabAudio from './components/TabAudio'
 import { AddChemicalForm, AddToolForm } from './components/SyncForm'
 import WeatherBanner from './components/WeatherBanner'
@@ -79,8 +80,16 @@ export default function App() {
   // deploy - puts you back where you were instead of on the landing tab.
   const DEFAULT_SUB = { wash: 'steps', inventory: 'chems', care: 'reminders', more: 'history' }
   const [activeTab, setActiveTab] = useState(() => {
-    try { return localStorage.getItem('gwp_tab') || 'wash' } catch { return 'wash' }
+    try { return localStorage.getItem('gwp_tab') || 'home' } catch { return 'home' }
   })
+  const [destination, setDestination] = useState(null)
+  function navigate(tab, target = null) {
+    setDestination(target)
+    if (target && SUBTABS[tab]) setSub(prev => ({ ...prev, [tab]: target }))
+    setActiveTab(tab)
+    document.body.scrollTop = 0
+    window.scrollTo(0, 0)
+  }
   const [sub, setSub] = useState(() => {
     try { return { ...DEFAULT_SUB, ...JSON.parse(localStorage.getItem('gwp_sub') || '{}') } }
     catch { return DEFAULT_SUB }
@@ -224,14 +233,16 @@ export default function App() {
       {/* Header */}
       <div className="hdr" style={{ position: 'relative' }}>
         <div className="hdr-top">
-          <div className="hdr-left">
-            <div className="m-stripe">
-              <div className="ms ms1" />
-              <div className="ms ms2" />
-              <div className="ms ms3" />
-            </div>
-            <strong className="brand" title="G80 Garage">G80 Garage</strong>
-          </div>
+          <button className="hdr-left garage-home-link" onClick={() => navigate('home')}
+            aria-label="G80 Garage dashboard" aria-current={activeTab === 'home' ? 'page' : undefined}>
+            <span className="m-stripe" aria-hidden="true">
+              <span className="ms ms1" /><span className="ms ms2" /><span className="ms ms3" />
+            </span>
+            <strong className="brand">G80 Garage</strong>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z" />
+            </svg>
+          </button>
       <nav className="bottom-nav" role="tablist" aria-label="Primary">
         {TABS.map(tab => {
           const isActive = activeTab === tab.id
@@ -243,9 +254,7 @@ export default function App() {
               className={`bnav-btn ${isActive ? 'active' : ''}`}
               onClick={() => {
                 try { navigator.vibrate && navigator.vibrate(8) } catch (e) {}
-                setActiveTab(tab.id)
-                document.body.scrollTop = 0
-                window.scrollTo(0, 0)
+                navigate(tab.id)
               }}
             >
               <i className={`ti ${tab.icon}`} aria-hidden="true" />
@@ -263,7 +272,7 @@ export default function App() {
       </div>
       <header className="garage">
         <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
-        <h1>{{wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
+        <h1>{{home:'Dashboard', wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
       </header>
       {showModeRow && (
           <div className="mode-row">
@@ -319,6 +328,9 @@ export default function App() {
 
       {/* Panels — keyed div re-triggers fade on every tab/sub change */}
       <div key={panelKey} className="tab-panel">
+        {activeTab === 'home' && <ErrorBoundary>
+          <Dashboard data={data} mode={mode} steps={visibleSteps} done={done} navigate={navigate} />
+        </ErrorBoundary>}
         {activeTab === 'wash' && <WeatherBanner />}
         {activeTab === 'wash' && activeSub === 'steps' && <WashDayPicker />}
         {activeTab === 'wash' && activeSub === 'steps' && (
@@ -354,9 +366,9 @@ export default function App() {
         {activeTab === 'care' && activeSub === 'between' && <TabBetweenWash data={data} />}
         {activeTab === 'care' && activeSub === 'seasonal' && <TabSeasonal data={data} />}
 
-        {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades data={data} /></ErrorBoundary>}
+        {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades initialSection={destination} data={data} /></ErrorBoundary>}
 
-        {activeTab === 'audio' && <ErrorBoundary><TabAudio theme={theme} /></ErrorBoundary>}
+        {activeTab === 'audio' && <ErrorBoundary><TabAudio initialView={destination} theme={theme} /></ErrorBoundary>}
 
         {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory data={data} mode={mode} done={done} /></ErrorBoundary>}
         {activeTab === 'more' && activeSub === 'settings' && <ErrorBoundary><TabSettings /></ErrorBoundary>}
