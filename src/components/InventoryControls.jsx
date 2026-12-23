@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useContext, useLayoutEffect, useState } from 'react'
+import { Visit } from './Visit'
+import { byCode } from './stockReferences'
 import './inventory.css'
 
 const collator = new Intl.Collator('en', { numeric:true, sensitivity:'base' })
@@ -8,14 +10,23 @@ const unique = values => [...new Set(values.filter(Boolean))].sort(compare)
 const defaults = { text:'', category:'', status:'', order:'' }
 
 // Sort a filtered copy only. The saved order never changes.
-export function useInventory(items, noun, { grouped=false, chemical=false, initialStatus="" } = {}) {
-  const [values, set] = useState(() => ({...defaults,status:initialStatus}))
+export function useInventory(items, noun, { grouped=false, chemical=false, initialStatus="", direct=false } = {}) {
+  // One filter set per category for this visit. Direct links must expose their target.
+  const page = useContext(Visit)
+  const [filters, save] = useState(() => {
+    const saved = page?.get('stockFilters') || {}
+    return direct ? {...saved,[noun]:{...defaults,status:initialStatus}} : saved
+  })
+  useLayoutEffect(()=>{page?.set('stockFilters',filters)},[page,filters])
+  const values = filters[noun] || defaults
+  const set = (next, key=noun) => save(prev => ({...prev,[key]:next}))
   const { text, category, status, order } = values
   const field = key => ({ value:values[key], onChange:e=>set({...values,[key]:e.target.value}) })
   const name = item => item.name || item.t
   const state = item => chemical ? (item.status === 'inactive' ? 'Inactive' : 'Active') : item.s || item.status || 'Unset'
   const words = text.trim().split(/\s+/).map(normalize)
-  const rows = items.filter(item => {
+  const exact = byCode(items,text)
+  const rows = (exact.length ? exact : items).filter(item => {
     if (category && item.category !== category || status && state(item) !== status) return false
     if (!text.trim()) return true
     const content = normalize([name(item),item.category,item.usedOn,item.usedFor,item.n,item.q,item.qty,
@@ -47,7 +58,7 @@ export function useInventory(items, noun, { grouped=false, chemical=false, initi
       {Object.values(values).some(Boolean) && <button onClick={()=>set(defaults)}>Reset filters</button>}
     </div>
   </div>
-  return { rows, controls, order, reset:()=>set(defaults) }
+  return { rows, controls, order, reset:(key=noun)=>set(defaults,key) }
 }
 
 export function StatusPicker({name,value='',choices,change,disabled}) {

@@ -1,3 +1,4 @@
+import { supplyRecords, byCode } from './stockReferences'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -18,18 +19,6 @@ function references(parts) {
     }
   })
   return { drawings:[...drawings.values()], supplies }
-}
-
-// Avoid treating measurements, connector pins and mounting locations as stock codes.
-function matches(rows, intro) {
-  const text = intro.replace(/!\[[^\]]*\]\([^)]+\)/g, '')
-  const codes = new Set([...text.matchAll(/\(([^()]*)\)/g)].flatMap(m =>
-    m[1].split(/[,;/]/).map(x => x.trim()).filter(x => /^T\d+[A-Z]?$/.test(x))))
-  const names = new Set(text.split(/[|,;\n]/).map(x => x.trim().toLowerCase()))
-  return rows.filter(r => {
-    const code = /^(T\d+[A-Z]?) · /.exec(r.t)?.[1]
-    return (r.k === 'Tools' && codes.has(code)) || names.has(r.t.toLowerCase())
-  })
 }
 
 function Records({rows}) {
@@ -67,7 +56,8 @@ export default function SessionWorkspace({current, record, rows, onJump}) {
   const {drawings,supplies} = useMemo(()=>references(current.parts),[current.parts])
   const stock = useMemo(()=>rows.filter(r=>['Parts','Tools','Audio gear'].includes(r.k)),[rows])
   const search = query.trim().toLowerCase()
-  const results = search ? stock.filter(r=>r.t.toLowerCase().includes(search)) : []
+  const exact = byCode(stock,search)
+  const results = exact.length ? exact : search ? stock.filter(r=>r.t.toLowerCase().includes(search)) : []
   useEffect(()=>{
     if (!page) return
     if (!dialog.current.open) dialog.current.showModal()
@@ -101,7 +91,7 @@ export default function SessionWorkspace({current, record, rows, onJump}) {
             <h3>Tools and parts</h3>
             <p>{supplies.length ? 'From the guide, in session order. Expand linked inventory records for details. Use Inventory for other items.' : 'No separate supply list for this session. Check the instructions and inventory.'}</p>
             {supplies.map(({index,intro,source})=>{
-              const linked = matches(stock,intro)
+              const linked = supplyRecords(stock,intro)
               return <section key={index}>
                 <h4>{index+1} · {current.parts[index].title}</h4>
                 <Reference source={source}>{intro}</Reference>

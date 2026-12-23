@@ -56,7 +56,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
   const [section,atSection]=useState(hit?.section || null),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[spot,setSpot]=useState(null),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef(),root=useRef()
   const {data,dirty,rev}=state
-  const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase(), {initialStatus:hit?.stockStatus})
+  const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase(), {initialStatus:hit?.stockStatus, direct:initialView==='Inventory'})
   const doc=data?.docs.find(d=>d.title===docTitle)
   useEffect(() => { onSnapshot(state) }, [state,onSnapshot])
   useImperativeHandle(tools, () => ({
@@ -115,7 +115,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       if (!document.body.scrollTop) window.scrollTo(0,prior.y)
     }))
   }
-  function go(v,k=kind){stock.reset();change(v);category(k);query('');status('');read(null);atStep('');atSection(null);inform('')}
+  function go(v,k=kind){change(v);category(k);query('');status('');read(null);atStep('');atSection(null);inform('')}
   function openDoc(title,{step:next='',section=null}={}){if(doc?.title===planTitle&&title!==planTitle)atBack(step);go('Library');read(title);atStep(next);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
   // What is on screen behind the Ask window: the session and the group of steps, or the guide section.
   function locate(win){
@@ -132,8 +132,21 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
     }
     if (view !== 'Library' || !doc) return null
     if(doc.sessions?.length){
-      if(!step)return null
-      const group=above('.ag-session article:has(.ag-group)')?.querySelector('h3')?.textContent
+      const bar = root.current.querySelector('.ag-steps')?.getBoundingClientRect()
+      const anchor = Math.max(line, (bar?.bottom || 0) + 24)
+      const active = [...root.current.querySelectorAll('.ag-session > article, .ag-steps ~ article')]
+        .find(el => {const rect=el.getBoundingClientRect();return rect.top<=anchor && rect.bottom>=anchor})
+      const heading = active?.querySelector(':scope > h3, .ag-group h3')?.textContent
+      if (active?.querySelector('textarea') && heading) {
+        const notebook = heading === 'Project notebook'
+        return {label:heading, text:doc.title+', '+(notebook ? heading : step+', session notes'),
+          prompts:['What measurements have I recorded?', 'What still needs verification?']}
+      }
+      if(!step){
+        const section=above('.garage-doc h3')?.textContent
+        return {label:section || doc.title,text:doc.title+(section?', '+section:'')}
+      }
+      const group=heading
       return {label:shortTitle(step)+(group?' · '+group:''),text:doc.title+', '+step+(group?', the group "'+group+'"':'')}
     }
     const head=above('.garage-doc h3')?.textContent
@@ -146,7 +159,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
 
     if(s.doc)openDoc(s.doc,{step:s.step||'',section:s.section})
     else{
-      if(inventory.includes(s.view))go('Inventory',s.view)
+      if(inventory.includes(s.view)){stock.reset(s.view.toLowerCase());go('Inventory',s.view)}
       else go(s.view)
       document.body.scrollTop=0;window.scrollTo(0,0)
     }
@@ -286,7 +299,10 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
         <button className="ag-primary" onClick={()=>go('Install')}>Open task list →</button>
       </article>}
       {guideCards}{sessionCards(false)}
-      <div className="ag-grid">{[...inventory,'Issues'].map(k=><button key={k} onClick={()=>go(k==='Issues'?k:'Inventory',k==='Issues'?kind:k)}>
+      <div className="ag-grid">{[...inventory,'Issues'].map(k=><button key={k} onClick={()=>{
+          if(k==='Issues'){go(k);status('@open')}
+          else {stock.reset(k.toLowerCase());go('Inventory',k)}
+        }}>
         <b>{k==='Issues'?issues.length:of(k).length}</b>{k==='Issues'?'Open issues':k}</button>)}</div>
       <article><h2>System design</h2>
       {data.reviewPaths && <p role="status">Build records changed. Review these reference paths against the current plan.</p>}

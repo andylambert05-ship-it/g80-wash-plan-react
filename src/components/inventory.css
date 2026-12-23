@@ -136,3 +136,19 @@
 .ag-session li .ag-figure {display:block;margin-block:12px}
 .ag-session li .ag-figure img {display:block;max-width:100%;height:auto}
 @media(max-width:360px){.ag .work-actions>.workspace-trigger {font-size:13px;white-space:nowrap}}
+
+.dash-card .stock-readiness {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dash-card .stock-readiness button {display:grid;justify-items:center;align-content:start;gap:4px;
+  padding:10px 4px;background:var(--card2);border-radius:10px;text-align:center;line-height:1.25}
+.stock-readiness strong {font-size:20px;font-variant-numeric:tabular-nums}
+.stock-readiness span {font-size:14px;color:var(--t2)}
+.app .theme-toggle,.app .garage-home-link {min-height:44px}
+.app .theme-toggle {min-width:44px}
+.app .ag .ag-steps .ag-row>button {min-width:44px;min-height:44px;padding-inline:8px}
+.app .mbtn {min-height:44px}
+/* Step numbers already have an extended hit area via .step-n-toggle::after. */
+@media(prefers-reduced-motion:reduce) {
+  .app .step.active-timer::before,.app .float-timer.done,.app .wash-complete,
+  .app .ptr-spinner.spinning {animation:none}
+  .app .fm-bar,.app .step-n-toggle,.app .step-chevron {transition:none}
+}

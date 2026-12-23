@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { historyDate } from '../utils/records'
+import { stockCode } from './stockReferences'
 import Modal from './Modal'
 import { readAudioSnapshot } from './TabAudio'
 import { readReminders } from './TabReminders'
@@ -60,7 +62,7 @@ function indexGarage(data, mode) {
     add('audio',target,r.k,r.t,[r.s,r.n,r.q,r.tasks],{anchor:r.id,kind:stock ? r.k : undefined})
   }
   for (const [title,body] of audio.paths || []) add('audio','Overview','System paths',title,body)
-  for (const e of audio.log) add('audio','History','History',e.message,[e.at,e.current],{anchor:e.at})
+  for (const e of audio.log) add('audio','History','History',e.message,[historyDate(e.at),e.current],{anchor:e.at})
   for (const doc of audio.docs) {
     const link = {doc:doc.title}
     const notes = audio.checks?.[doc.title]?.notes
@@ -80,7 +82,10 @@ function indexGarage(data, mode) {
     } else {
       for (const block of doc.text.split(/(?=^## )/m)) {
         const [,number,heading] = block.match(/^## (?:(\d+)\.\s*)?(.+)/) || []
-        const body = (heading ? block.slice(block.indexOf('\n')+1) : block).replace(/[*`#|]/g,' ')
+        const body = (heading ? block.slice(block.indexOf('\n')+1) : block)
+          .replace(/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-*:?\s*$/gm,' ')
+          .replace(/!?\[([^\]]+)\]\([^)]+\)/g,'$1')
+          .replace(/[*`#|]/g,' ')
         if (heading) add('audio','Library',doc.title,heading,body,{...link,section:number})
         else reference.push(body)
       }
@@ -91,6 +96,7 @@ function indexGarage(data, mode) {
 }
 
 function rank(row, words, phrase) {
+  if (row.target==='Inventory' && stockCode(row.title)?.toLowerCase()===phrase) return -1
   if (row.name === phrase) return 0
   if (row.name.startsWith(phrase)) return 1
   if (row.name.includes(phrase)) return 2
