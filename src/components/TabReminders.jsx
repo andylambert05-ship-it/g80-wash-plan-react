@@ -33,7 +33,7 @@ function daysSince(dateStr) {
   return Math.floor((Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24))
 }
 
-function daysUntil(dateStr, interval) {
+export function daysUntil(dateStr, interval) {
   if (!dateStr) return null
   const due = new Date(dateStr).getTime() + interval * 24 * 60 * 60 * 1000
   return Math.ceil((due - Date.now()) / (1000 * 60 * 60 * 24))
@@ -88,6 +88,10 @@ function generateICS(reminder) {
 }
 
 const STATUS_ORDER = { overdue: 0, never: 1, soon: 2, ok: 3 }
+
+export function readReminders(data) {
+  return mergeReminders(data?.reminders, loadList(STORAGE_KEY), DEFAULT_REMINDERS, loadList(HIDDEN_KEY))
+}
 
 export default function TabReminders({ data }) {
   const [stored, setReminders] = useState(() => loadList(STORAGE_KEY))

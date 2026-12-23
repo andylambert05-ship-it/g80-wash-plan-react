@@ -15,13 +15,25 @@ let conversation=[] // Ask: kept while the app is open, never stored
 const views=['Overview','Install','Inventory','Plan','Issues','Library','History']
 const inventory=kinds.slice(2,5)
 const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review','Planned','Confirmed','Open','In progress','Installed','Resolved']
-function initial(){
+export function readAudioSnapshot(){
   try {
     const saved=JSON.parse(localStorage.getItem(key))
     if(saved){return {...saved,data:validate(saved.data)}}
   }catch{return {blocked:true}}
   return {data:window.__garageAudio && validate(window.__garageAudio),dirty:!!window.__garageAudio,rev:0}
 }
+export function openIssues(data) {
+  return data.rows.filter(row => row.k === 'Issues' && row.s !== 'Resolved')
+}
+
+export function sessionSummary(data, doc) {
+  const record = recordFor(data, doc.title)
+  const plan = sessionPlan(doc, data.docs)
+  const all = plan.flatMap(session => session.items)
+  const next = plan.find(session => countDone(record, session.items) < session.items.length)
+  return { record, plan, all, count: countDone(record, all), next }
+}
+
 function backup(data){
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
@@ -29,9 +41,9 @@ function backup(data){
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-export default function TabAudio({theme}){
-  const [state,set]=useState(initial), live=useRef(state)
-  const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
+export default function TabAudio({theme,initialView}){
+  const [state,set]=useState(readAudioSnapshot), live=useRef(state)
+  const [view,change]=useState(initialView || 'Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
   const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef(),root=useRef()
@@ -64,7 +76,7 @@ export default function TabAudio({theme}){
   }
   useEffect(()=>{
     function refresh(){if(getConfig().token&&navigator.onLine)send()}
-    function other(e){if(e.key===key){const next=initial();live.current=next;set(next)}}
+    function other(e){if(e.key===key){const next=readAudioSnapshot();live.current=next;set(next)}}
     window.addEventListener('storage',other)
     window.addEventListener('focus',refresh)
     window.addEventListener('online',refresh)
@@ -166,7 +178,7 @@ export default function TabAudio({theme}){
   if(state.blocked)return <p role="alert">Saved data could not be read. Storage has been left untouched.</p>
   const rows=data?.rows||[], of=k=>rows.filter(x=>x.k===k)
   const stages=of('Stages'), total=stages.reduce((n,r)=>n+r.tasks.length,0),done=stages.reduce((n,r)=>n+r.done.length,0)
-  const issues=of('Issues').filter(x=>x.s!=='Resolved')
+  const issues=data ? openIssues(data) : []
   const guides=(data?.docs||[]).map(doc=>({doc,steps:outline(doc).steps})).filter(x=>x.steps.length)
   const guideCards=guides.map(({doc,steps})=>{
     const record=recordFor(data,doc.title),count=countDone(record,steps),next=steps.find(x=>!isDone(record,x))
@@ -179,8 +191,7 @@ export default function TabAudio({theme}){
   // One install plan replaces the separate task list. The old task records stay in the data.
   const master=planned.find(doc=>doc.title===planTitle)
   const sessionCards=full=>planned.map(doc=>{
-    const record=recordFor(data,doc.title),plan=sessionPlan(doc,data.docs),all=plan.flatMap(x=>x.items),count=countDone(record,all)
-    const next=plan.find(x=>countDone(record,x.items)<x.items.length)
+    const {record, plan, all, count, next} = sessionSummary(data, doc)
     return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><ProgressCount done={count} total={all.length} /></div>
       <progress aria-label={doc.title+' progress'} value={count} max={all.length}/>
       {full?<div className="ag-sessions">{plan.map((x,i)=>{const n=countDone(record,x.items)
