@@ -1,7 +1,8 @@
-:root {
+:root {--r:14px;--r-sm:8px}
+:root:not([data-theme=light]) {
   --bg:#0c0f11; --card:#15191c; --card2:#1e2427; --bd:#282e32; --bd2:#394348;
   --t1:#f3f6f6; --t2:#c1cbcd; --t3:#98a6ac; --accent:#60e2b6;
-  --tint:#15352c; --r:14px; --r-sm:8px;
+  --tint:#15352c;
 }
 :root[data-theme=light] {--accent:#006b4f;--tint:#d6f4e8;--t3:#52665f}
 .app {width:min(1120px,94%);margin:auto}
@@ -162,3 +163,113 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .install .au-check.on {background:var(--tint)}
 .install .au-check:hover {background:var(--card2)}
 .install summary:focus-visible,.install button:focus-visible {outline-offset:-3px}
+
+/* Shared controls and surfaces for Inventory and Care */
+:is(.inventory-panel,.care-panel) {--inset:20px;line-height:1.5;overflow-wrap:anywhere}
+:is(.inventory-panel,.care-panel) .notice {padding:14px var(--inset);border:1px solid var(--bd2);border-radius:var(--r);font-size:14px;align-items:center}
+:is(.inventory-panel,.care-panel) .notice.info {background:var(--card);color:var(--t2)}
+:is(.inventory-panel,.care-panel) .notice.info i {color:var(--accent);font-size:18px}
+.care-panel .notice.opt {background:var(--tint);color:var(--accent)}
+.garage-actions,.care-buttons,.care-title {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.garage-actions button,.care-buttons button,.care-add {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  border-radius:9px;min-width:38px;min-height:38px;padding:8px 10px;border:1px solid var(--bd2);
+  background:var(--card2);color:var(--t2);font-size:14px;font-weight:600
+}
+.garage-actions button:hover,.care-buttons button:hover {color:var(--t1);border-color:var(--accent)}
+.garage-actions button.confirming {background:#b02020;color:white}
+.garage-actions button.activate,.care-buttons button:first-child,.care-add {background:var(--accent);color:var(--bg);border-color:transparent}
+.garage-actions i,.care-buttons i {font-size:16px}
+.inventory-panel :is(.chem-chart,.tbl,.chem-card),.care-panel :is(.care-reminder,.season-card,.bw-step,.care-form) {
+  background:var(--card);border:1px solid var(--bd);border-radius:var(--r);margin:0 0 12px
+}
+.inventory-panel .slbl {margin:24px 0 12px;font-size:19px;color:var(--t1);letter-spacing:-.02em;text-transform:none}
+.inventory-panel .slbl::before {content:"";width:4px;height:18px;border-radius:4px;background:var(--accent)}
+.inventory-panel .slbl::after {display:none}
+.inventory-panel :is(.cc-head,.cc-row) {grid-template-columns:1fr 1.8fr 2.3fr 1fr;align-items:center}
+.inventory-panel :is(.cc-cell,.td,.changelog-entry) {font-size:15px;letter-spacing:0;padding:13px 16px}
+.inventory-panel :is(.cc-cell,.td) {min-width:0}
+.inventory-panel .cc-brand {background:none;color:var(--t2);font-weight:500}
+.inventory-panel .cc-name,.inventory-panel .td:first-child {font-weight:600}
+.inventory-panel .cc-ratio {color:var(--accent);background:none;border:none;text-align:left;text-underline-offset:4px}
+.inventory-panel :is(.cc-head,.tr.th) {background:var(--tint)}
+.inventory-panel .cc-head .cc-cell,.inventory-panel .tr.th .td {font-size:14px;letter-spacing:0;text-transform:none;color:var(--accent);font-weight:600;padding:12px 16px}
+.inventory-panel .cc-legend {font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
+.inventory-panel .cc-pill,.care-status,.care-panel .tag {font-size:12px;font-weight:600;border:0;border-radius:6px;padding:4px 8px;letter-spacing:0;text-transform:none;background:var(--card2);color:var(--t2)}
+.inventory-panel .cc-pm,.care-status.ok,.care-panel .tag.tc {color:var(--accent);background:var(--tint)}
+.inventory-panel .cc-pill {padding:1px 6px}
+.inventory-panel .chem-hd {background:none;padding:16px var(--inset);gap:12px;flex-wrap:wrap}
+.inventory-panel .chem-cat,.inventory-panel .dil-ctx {color:var(--t3);font-size:14px;letter-spacing:0;text-transform:none;font-weight:500}
+.inventory-panel .chem-bd {padding:16px var(--inset)}
+.inventory-panel .dil {border-radius:10px;padding:14px 16px;margin:8px 0}
+.inventory-panel .dil-ratio,.inventory-panel .calc-link {color:var(--accent)}
+.inventory-panel :is(.calc-link,.chem-shelf,.chem-tool,.dil-note,.dil-amt) {font-size:14px;line-height:1.5}
+.inventory-panel .tc3 {grid-template-columns:1.4fr .48fr 1.8fr 116px;align-items:center}
+.inventory-panel .tbl>div+div {border-top:1px solid var(--bd)}
+.inventory-panel .tbl .tr {border-bottom:0}
+.inventory-panel .tool-qty {color:var(--accent);font-weight:600}
+.inventory-panel .changelog-entry {padding-inline:0}
+
+/* Care */
+.care-panel :is(.care-reminder,.season-card,.bw-step,.care-form) {padding:var(--inset)}
+.care-panel h3,.care-panel .season-hdr,.care-panel .bw-step-t,.inventory-panel .chem-nm {
+  font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.02em;color:var(--t1);text-transform:none
+}
+.care-panel :is(.season-list li,.bw-step-d),.inventory-panel .chem-used,.care-reminder p {font-size:15px;line-height:1.55;color:var(--t2)}
+.care-reminder {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+.care-reminder .garage-actions {align-self:start;grid-column:2;grid-row:1 / span 2}
+.care-reminder p,.care-buttons {grid-column:1/-1}
+.care-reminder .care-interval {grid-column:1;color:var(--t3);font-size:14px}
+.care-buttons {margin-top:9px}
+.care-status.soon {color:var(--amber);background:var(--amber-bg)}
+.care-status.overdue {color:#ff958d;background:#401e20}
+:root[data-theme=light] .care-status.overdue {color:#a01a1a;background:#ffe9e5}
+.care-add {margin:0 0 16px;padding:11px 16px}
+.care-form {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.care-form h3,.care-form button {grid-column:1/-1;justify-self:start;margin:0}
+.care-form label {display:block;color:var(--t2);font-size:14px;margin-bottom:6px}
+.care-form input {display:block;width:100%;min-width:0;border-radius:9px;border:1px solid var(--bd2);color:var(--t1);background:var(--card2);padding:10px;font-size:16px}
+.care-form button:disabled {opacity:.5;cursor:default}
+.care-panel .bw-step {display:grid;grid-template-columns:34px 1fr;column-gap:14px}
+.care-panel .bw-step-t {display:contents}
+.bw-step-t span {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--accent);font-size:15px;grid-row:1/4}
+.care-panel .bw-step-d,.care-panel .tags {grid-column:2;margin-top:6px}
+.care-panel .season-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.care-panel .season-card {margin:0}
+.care-panel .season-list li::marker {color:var(--accent)}
+.care-panel .season-hdr {border-bottom:1px solid var(--bd);padding-bottom:12px}
+@media(max-width:760px) {
+  :is(.inventory-panel,.care-panel) {--inset:14px}
+  .care-panel .season-grid,.care-form {grid-template-columns:minmax(0,1fr)}
+  .garage-actions button,.care-buttons button {min-height:42px;min-width:42px}
+  .inventory-panel :is(.cc-head,.cc-row) {grid-template-columns:minmax(0,1fr) minmax(74px,28%)}
+  .inventory-panel .cc-head .cc-cell,.inventory-panel .cc-cell {padding:10px 12px}
+  .inventory-panel .cc-head .cc-cell:first-child,.inventory-panel .cc-head .cc-use {display:none}
+  .inventory-panel .cc-brand,.inventory-panel .cc-use {grid-column:1;display:block;font-size:13px;color:var(--t3);padding-block:0}
+  .inventory-panel .cc-brand:empty,.inventory-panel .cc-use:empty {display:none}
+  .inventory-panel .cc-row {padding-block:10px}
+  .inventory-panel .cc-row .cc-name {grid-column:1;padding-block:2px}
+  .inventory-panel .cc-row .cc-ratio {grid-column:2;grid-row:1/4;text-align:right;min-height:44px}
+  .inventory-panel .cc-head .cc-ratio {text-align:right}
+  .inventory-panel .tr.th {display:none}
+  .inventory-panel .tc3 {grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:14px}
+  .inventory-panel .td {padding:0}
+  .inventory-panel .td:nth-child(3) {grid-column:1/-1;font-size:14px}
+  .inventory-panel .tool-qty {grid-column:1;grid-row:2;font-size:13px}
+  .inventory-panel .tool-qty::before {content:"Qty · "}
+  .inventory-panel .td.garage-actions {grid-column:2;grid-row:1/3}
+  .care-buttons button {flex:1 1 auto}
+  .care-panel .bw-step {column-gap:10px}
+}
+
+.inventory-panel .calc-modal {background:var(--card);border-color:var(--bd2);color:var(--t1)}
+.inventory-panel .calc-modal :is(button,input,.calc-unit-toggle) {background:var(--card2);border-color:var(--bd2);color:var(--t1);min-height:40px;font-size:14px}
+.inventory-panel .calc-modal input {font-size:16px}
+.inventory-panel .calc-modal .active {background:var(--accent);border-color:transparent;color:var(--bg)}
+.inventory-panel .calc-chem-name {font-size:17px;color:var(--t1);font-weight:600}
+.inventory-panel :is(.calc-section-label,.calc-result-label,.calc-preset-main,.calc-chem-ctx,.calc-hint,.calc-mix-legend) {text-transform:none;letter-spacing:0;font-size:14px;color:var(--t2)}
+.inventory-panel .calc-preset-main {font-weight:600;color:inherit}
+.inventory-panel .calc-preset-sub {font-size:12px;color:var(--t3)}
+.inventory-panel .calc-preset.active .calc-preset-sub {color:inherit}
+.inventory-panel :is(.calc-chem-ratio,.calc-result-value) {color:var(--accent)}
+.inventory-panel .calc-result:not(.calc-result-warn) {background:var(--tint);border-color:var(--bd)}
