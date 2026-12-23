@@ -261,7 +261,7 @@ export default function App() {
           </div>
         </div>
       </div>
-      <header className={`garage garage-${activeTab}${activeTab === 'wash' && activeSub === 'steps' ? ' garage-home' : ''}`}>
+      <header className="garage">
         <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
         <h1>{{wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
       </header>

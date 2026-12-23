@@ -4,6 +4,8 @@
   --t1:#f3f6f6; --t2:#c1cbcd; --t3:#98a6ac;
 }
 :root[data-theme=light] {--t3:#52665f}
+/* Keep the banner aligned when switching between short and scrolling tabs. */
+body {scrollbar-gutter:stable}
 .app {width:min(1120px,94%);margin:auto}
 .app .hdr {padding-inline:4px;background:none;border:0}
 .hdr-top {padding:18px 0;gap:12px}
@@ -29,13 +31,11 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 }
 .garage {
   border-radius:20px;position:relative;isolation:isolate;overflow:hidden;
-  padding:22px 4%;background:#0c1012;color:white;min-height:136px;
+  padding:22px 4%;background:#0c1012;color:white;min-height:164px;
   display:flex;flex-direction:column;justify-content:center;box-shadow:inset 0 0 0 1px #ffffff17
 }
 .garage::before {content:"";position:absolute;inset:0 0 0 32%;z-index:-1;
   background:linear-gradient(90deg,#0c1012 1%,transparent 31%,transparent 78%,#0c1012 89%),url('./m3.webp') 60% 48%/auto 135% no-repeat}
-.garage-home,.app:has(.ag[data-page=Overview]) .garage {min-height:218px}
-.garage-home::before,.app:has(.ag[data-page=Overview]) .garage::before {background-size:100% 100%,auto 134%}
 .model {font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--mint)}
 .garage h1 {
   font-size:clamp(26px,3.3vw,38px);
@@ -109,21 +109,18 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 @media(max-width:920px) {
   .bnav-btn {font-size:12px;padding-inline:0;min-width:0}
   .app {padding-bottom:calc(75px + env(safe-area-inset-bottom))}
-  .garage::before {left:29%;right:-17%;background-size:100% 100%,auto 100%}
+  .garage::before {left:auto;width:min(60%,420px);background-size:100% 100%,auto 114%;background-position:center,center 48%}
   .garage {min-height:122px}
   .model {font-size:12px;letter-spacing:1px}
   .mbtn {font-size:12px;padding:10px}
 }
 @media(max-width:620px) {
   .hdr-top {padding:11px 0}
-  .garage {padding:18px 14px 12px;min-height:94px;justify-content:center;border-radius:14px}
-  /* Title, then the car, then the wash buttons: nothing sits on the picture. */
-  .garage-home,.app:has(.ag[data-page=Overview]) .garage {min-height:162px;justify-content:flex-start;padding-top:12px}
-  .garage::before {inset:0 -16% 0 44%;height:auto;background-size:100% 100%,auto 94%;opacity:.7}
-  .garage:not(.garage-home) .model {letter-spacing:.5px;font-size:11px;position:relative;text-shadow:0 1px 4px #000}
-  .garage-home::before,.app:has(.ag[data-page=Overview]) .garage::before {inset:60px 0 auto;height:100px;background:url('./m3.webp') 52% 42%/min(150%,560px) auto no-repeat;
-    -webkit-mask:linear-gradient(transparent,#000 14%,#000 84%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;
-    mask:linear-gradient(transparent,#000 14%,#000 84%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+  /* Keep the car below the title on narrow screens. */
+  .garage {padding:12px 14px 102px;min-height:162px;justify-content:flex-start;border-radius:14px}
+  .garage::before {inset:auto 0 2px;width:min(100%,400px);margin:auto;height:100px;background:url('./m3.webp') 50% 48%/auto 124% no-repeat;
+    -webkit-mask:linear-gradient(transparent,#000 7%,#000 93%,transparent),linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);-webkit-mask-composite:source-in;
+    mask:linear-gradient(transparent,#000 7%,#000 93%,transparent),linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-composite:intersect}
   .model {font-size:12px;text-shadow:0 1px 4px black}
   .garage h1 {margin-top:4px}
   .mode-row {margin-top:12px;width:100%;background:var(--card);padding:3px}
