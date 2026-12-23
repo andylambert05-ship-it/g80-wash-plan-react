@@ -12,13 +12,13 @@ export const PHASE_COLORS = {
   'Pre-treatment': '#cc1e1e',
   'Prewash': '#9b4fd4',
   '2-Bucket Method Wash': '#c8860a',
-  'Dry & Protect': '#1a9e62',
+  'Dry & Protect': 'var(--accent)',
   'Finish': '#666680',
 }
 
 export const SEASON_COLORS = {
   'Winter (Nov-Mar)': '#0066b1',
-  'Spring (Mar-May)': '#1a9e62',
+  'Spring (Mar-May)': 'var(--accent)',
   'Summer (Jun-Sep)': '#c8860a',
   'Fall (Sep-Nov)': '#cc1e1e',
 }

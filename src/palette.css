@@ -1,0 +1,14 @@
+/* Shared by the main app and the isolated Audio reference viewer. */
+:root {
+  --mint: #60e2b6;
+  --pine: #006b4f;
+  --accent: var(--mint);
+  --tint: #15352c;
+  --on-accent: #0c0f11;
+  accent-color: var(--accent);
+}
+:root[data-theme=light] {
+  --accent: var(--pine);
+  --tint: #d6f4e8;
+  --on-accent: #fff;
+}

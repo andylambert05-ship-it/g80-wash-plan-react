@@ -1,10 +1,9 @@
 :root {--r:14px;--r-sm:8px}
 :root:not([data-theme=light]) {
   --bg:#0c0f11; --card:#15191c; --card2:#1e2427; --bd:#282e32; --bd2:#394348;
-  --t1:#f3f6f6; --t2:#c1cbcd; --t3:#98a6ac; --accent:#60e2b6;
-  --tint:#15352c;
+  --t1:#f3f6f6; --t2:#c1cbcd; --t3:#98a6ac;
 }
-:root[data-theme=light] {--accent:#006b4f;--tint:#d6f4e8;--t3:#52665f}
+:root[data-theme=light] {--t3:#52665f}
 .app {width:min(1120px,94%);margin:auto}
 .app .hdr {padding-inline:4px;background:none;border:0}
 .hdr-top {padding:18px 0;gap:12px}
@@ -35,7 +34,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 }
 .garage::before {content:"";position:absolute;inset:0 -8% 0 30%;z-index:-1;
   background:linear-gradient(90deg,#0c1012,transparent 26%),url('./m3.webp') center/cover no-repeat}
-.model {font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7fe8c4}
+.model {font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--mint)}
 .garage h1 {
   font-size:clamp(28px,3.55vw,44px);
   font-weight:400;
@@ -51,7 +50,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 }
 .mode-row,.filters {display:flex;width:fit-content;padding:4px;gap:4px;border-radius:12px;background:#191f22;border:1px solid #ffffff19;margin-top:24px}
 .mbtn,.filters button,.sections button {border-radius:8px;border:none;padding:11px 16px;color:#bfc8cb;background:none}
-.mbtn.normal,.mbtn.maint,.actions .focus-btn,.filters [aria-pressed=true],.sections [aria-pressed=true] {background:#61e2b5!important;color:#06251c!important;border-color:transparent}
+.mbtn.normal,.mbtn.maint,.actions .focus-btn,.filters [aria-pressed=true],.sections [aria-pressed=true] {background:var(--accent)!important;color:var(--on-accent)!important;border-color:transparent}
 .mbtn i,.actions i {font-size:16px!important}
 .subnav {background:none;padding:0;gap:30px;margin:6px 0 0}
 .subnav-btn {padding:17px 4px 15px}
