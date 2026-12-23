@@ -2,7 +2,7 @@ import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
 import LibraryDocument from './LibraryDocument'
 import {useState,useEffect,useRef} from 'react'
-import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs} from '../utils/audio'
+import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow} from '../utils/audio'
 import {outline} from '../utils/outline'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
@@ -81,6 +81,15 @@ export default function TabAudio({theme}){
     }
     const {source,...record}=row
     if(save({...live.current,dirty:true,data:edit(live.current.data,record,action)}))open(null)
+  }
+  function remove(){
+    const current=live.current.data.rows.find(x=>x.id===form.id)
+    if(!current||JSON.stringify(current)!==form.source){
+      tell('Record changed on another device. Reopen the record before deleting.');open(null);return
+    }
+    if(!confirm('Delete "'+current.t+'"? A copy stays in History.'))return
+    try{if(update(removeRow(live.current.data,current)))open(null)}
+    catch(e){open(null);tell(e.message)}
   }
   async function load(e){
     const file=e.target.files[0];e.target.value=''
@@ -167,7 +176,7 @@ export default function TabAudio({theme}){
     </>}
     {view==='History'&&data.log.map((x,i)=><article key={i}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View paths</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
-      {x.after&&<details><summary>View changes</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
+      {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
       {r.tasks?.map((t,k)=><span key={k}><br/>{r.done.includes(k)?'✓':'○'} {t}</span>)}</p>)}</details>}</article>)}
     {form&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>open(null)}>
       {form.paths?<form onSubmit={e=>{e.preventDefault();savePaths()}}>
@@ -180,7 +189,7 @@ export default function TabAudio({theme}){
         {['t','q','s','n'].map((k,i)=>{if(form.tasks && k==='s')return null;const props={value:form[k],onChange:e=>open({...form,[k]:e.target.value})}
           return <label key={k}>{['Name','Quantity / reference','Status','Notes'][i]}
             {k==='n'?<textarea rows={7} {...props}/>:k==='s'?<select {...props}><option value="">Unset</option>{labels.map(v=><option key={v}>{v}</option>)}</select>:<input required={!i} {...props}/>}</label>})}
-        <div className="ag-row"><button type="button" onClick={()=>open(null)}>Cancel</button><button className="ag-primary" disabled={!form.t.trim()}>Save changes</button></div>
+        <div className="ag-row">{form.source&&!form.tasks&&<button type="button" className="ag-delete" onClick={remove}>Delete</button>}<button type="button" onClick={()=>open(null)}>Cancel</button><button className="ag-primary" disabled={!form.t.trim()}>Save changes</button></div>
       </form>}</dialog>}
   </section>
 }
