@@ -1,3 +1,4 @@
+import { useVisitState } from './Visit'
 import { useEffect, useRef } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -8,14 +9,32 @@ import { isDone, countDone, recordFor } from '../utils/audio'
 
 const Text = ({children}) => <Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>{children}</Markdown>
 
-export default function SessionGuide({doc, docs, record, session, section, onSession, onCheck, onNotes, checks, onOpen}) {
+export default function SessionGuide({working, setWorking, doc, docs, record, session, section, onSession, onCheck, onNotes, checks, onOpen}) {
   const bar = useRef(null)
+  const groups = useRef([])
+  const [folds, setFolds] = useVisitState('sessionFolds', {})
+  function disclosure(key, fallback) {
+    const id = JSON.stringify([doc.title, session, key])
+    return {open: folds[id] ?? fallback, onToggle: e => {
+      const expanded = e.currentTarget.open
+      if (expanded !== (folds[id] ?? fallback)) setFolds(old => ({...old,[id]:expanded}))
+    }}
+  }
   const plan = sessionPlan(doc, docs), at = plan.findIndex(x => x.title === session), current = plan[at]
   // Opened from a session button: start at the session, not at the library buttons above it.
   useEffect(() => { if (session) bar.current?.scrollIntoView({block:'start'}) }, [])
   function go(i) {
     onSession(plan[i]?.title || '')
     requestAnimationFrame(() => bar.current?.scrollIntoView({block:'start'}))
+  }
+  const next = current?.parts.findIndex(part=>part.item && !isDone(record,part.item)) ?? -1
+  function jumpToNext() {
+    const group = groups.current[next]
+    if (!group) return
+    const steps = group.querySelector('details.work-steps')
+    if (steps) steps.open = true
+    group.focus({preventScroll:true})
+    group.scrollIntoView({block:'start'})
   }
   const noteKey = current && doc.title+' · '+shortTitle(current.title)
   const notebook = onNotes && <article><h3>Project notebook</h3><p>Shared by every session. Use it for the channel map, cable lengths and anything needed later.</p>
@@ -31,18 +50,22 @@ export default function SessionGuide({doc, docs, record, session, section, onSes
         <button aria-label="Next session" disabled={at===plan.length-1} onClick={()=>go(at+1)}>›</button>
       </div>
       {current && <div className="ag-current"><strong>{current.title}</strong><span>{countDone(record,current.items)} / {current.items.length}</span></div>}
+      {current && onNotes && <div className="work-actions">
+        <button aria-pressed={working} onClick={()=>setWorking(v=>!v)}>{working ? 'Exit install mode' : 'Install mode'}</button>
+        {working && (next >= 0 ? <button className="ag-primary" onClick={jumpToNext}>Next unchecked</button> : <span role="status">{current.items.length ? 'Session complete' : 'Reference only'}</span>)}
+      </div>}
       {current && <progress aria-label={current.title+' progress'} value={countDone(record,current.items)} max={current.items.length}/>}
     </div>
-    {!current ? <><LibraryDocument key={doc.title} doc={doc} section={section}/>{notebook}</> : <div className="ag-session">
+    {!current ? <><LibraryDocument key={doc.title} doc={doc} section={section}/>{notebook}</> : <div className={working && onNotes ? "ag-session working" : "ag-session"}>
       {current.note && <p className="ag-note">{current.note}</p>}
       {current.parts.map((part,i) => {
         const done = part.item && isDone(record,part.item)
-        return <Figures.Provider key={i} value={part.source?.figures}><article>
+        return <Figures.Provider key={i} value={part.source?.figures}><article tabIndex={-1} ref={el=>{groups.current[i]=el}}>
           {part.item ? <label className="ag-group"><input type="checkbox" checked={done} onChange={e=>onCheck(part.item,e.target.checked)}/><h3>{part.title}</h3></label> : <h3>{part.title}</h3>}
           {part.note && <p className="ag-note">{part.note}</p>}
-          {part.intro && <details><summary>Tools and parts</summary><div className="garage-doc"><Text>{part.intro}</Text></div></details>}
+          {part.intro && <details {...disclosure("supplies"+i,false)}><summary>Tools and parts</summary><div className="garage-doc"><Text>{part.intro}</Text></div></details>}
           {part.tables && !done && <div className="garage-doc"><Text>{part.tables}</Text></div>}
-          {part.item && <details key={String(done)} open={!done}><summary>{part.steps.length} step{part.steps.length===1?'':'s'}</summary>
+          {part.item && <details className="work-steps" key={String(done)} {...disclosure([part.item.key,part.item.mark,done],!done)}><summary>{part.steps.length} step{part.steps.length===1?'':'s'}</summary>
             {part.tables && done && <div className="garage-doc"><Text>{part.tables}</Text></div>}
             {part.lead && <div className="garage-doc"><Text>{part.lead}</Text></div>}
             <ol>{part.steps.map(x => <li key={x.n} value={x.n}><Text>{x.text}</Text></li>)}</ol>

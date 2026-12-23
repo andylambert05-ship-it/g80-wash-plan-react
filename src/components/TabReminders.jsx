@@ -1,3 +1,4 @@
+import { Empty } from './Visit'
 import Modal from './Modal'
 import { mergeReminders } from '../utils/records'
 import { useState } from 'react'
@@ -229,6 +230,7 @@ export default function TabReminders({ data }) {
         </div>
       )}
 
+      {!sorted.length && !showForm && <Empty>No reminders yet. Add a reminder to start tracking care dates.</Empty>}
       {/* Reminder cards */}
       {sorted.map(reminder => {
         const { status, label } = statusInfo(reminder)

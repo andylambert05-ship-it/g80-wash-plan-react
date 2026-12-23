@@ -1,3 +1,4 @@
+import { useVisitState } from './Visit'
 import ProgressCount from './ProgressCount'
 import { useState } from 'react'
 import StepCard, { PhaseHeader, ExpandToggle } from './StepCard'
@@ -7,7 +8,7 @@ import { getVisibleSteps } from '../constants'
 import { useWakeLock } from '../hooks/useWakeLock'
 
 export default function TabSteps({ data, mode, done, activeId, onToggle, onReset, onStartTimer }) {
-  const [expandAll, setExpandAll] = useState(false)
+  const [expandAll, setExpandAll] = useVisitState('expandAll',false)
   const [focusOpen, setFocusOpen] = useState(false)
   const steps = getVisibleSteps(data, mode)
 

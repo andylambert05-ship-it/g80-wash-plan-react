@@ -27,3 +27,37 @@
   .app .inv-fields :is(select,input) {width:100%;padding-inline:6px}
 }
 @media print {.inv-controls,.chat-bubble {display:none!important}}
+
+.ag .ag-float .chat-bubble.ag-primary.minimized {
+  position:fixed;
+  right:calc(18px + env(safe-area-inset-right,0px));
+  bottom:calc(14px + max(var(--ask-clearance,0px),env(safe-area-inset-bottom,0px)));
+  box-shadow:0 3px 16px #0005,0 0 0 2px var(--bg);
+}
+.ag:has(.chat-bubble.minimized) {padding-bottom:82px}
+.ag .ag-win header button[aria-label="Minimize chat"] {display:grid;place-items:center;min-width:44px}
+
+.garage-feedback,.app .garage-empty {display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;margin:12px 0;border:1px solid var(--bd2);border-radius:12px;
+  background:var(--card2);color:var(--t1);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.garage-feedback[role=alert] {border-left:4px solid var(--amber)}
+.garage-feedback[role=status] {border-left:4px solid var(--accent)}
+.garage-feedback button {min-width:44px;min-height:44px}
+.ag .ag-sources strong {flex-basis:100%;font-size:14px}
+.ag .ag-sources button,.ag .ask-prompts button {text-align:left;color:var(--accent);font-size:15px}
+.ag .start-work {width:100%;margin-top:14px;min-height:52px}
+.work-actions {display:flex;gap:8px;margin-top:8px;align-items:center}
+.ag .work-actions button {flex:1;min-width:0;font-size:16px;min-height:48px;padding:8px;line-height:1.2}
+.ag .working {font-size:18px;line-height:1.55}
+.ag .working article {scroll-margin-top:calc(260px + env(safe-area-inset-top,0px))}
+.ag .working .ag-group {min-height:58px;gap:14px}
+.ag .working .ag-group input {flex:none;width:34px;height:34px}
+.ag .working .ag-group h3 {font-size:20px}
+.ag .working :is(button,summary) {min-height:52px;font-size:17px}
+.ag .working li {padding-block:14px}
+.ag .working .ag-group:has(:checked) h3 {color:var(--accent)}
+@media(max-height:580px){.ag .ag-steps:has(.work-actions) {position:static}.ag .working article{scroll-margin-top:78px}}
+@media print {.ag .work-actions,.ag .start-work,.garage-feedback{display:none}}
+
+/* A transformed panel would temporarily anchor the fixed launcher to the entire page. */
+.tab-panel:has(.ag .chat-bubble.minimized) { animation: none; }
