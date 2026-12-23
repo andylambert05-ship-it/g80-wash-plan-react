@@ -58,3 +58,13 @@
   .garage-doc td::before { content:attr(data-label); float:left; margin-left:-53.84%; width:49%; color:var(--t3); font-size:13px; font-weight:500 }
   .garage-doc td:first-child { color:var(--accent) }
 }
+
+.ag-steps { position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg); border-bottom:1px solid var(--bd); padding-block:8px; margin-bottom:12px; scroll-margin-top:0 }
+.ag-steps .ag-row { margin:0; flex-wrap:nowrap }
+.ag-steps select { flex:1 1 auto; min-width:0 }
+.ag-steps button { flex:none; min-width:48px; font-size:22px; line-height:1 }
+.ag-steps button:disabled { opacity:.35 }
+.ag .ag-steps label { border:0; padding:10px 2px 2px; min-height:44px }
+.ag article textarea { width:100%; margin-top:14px; resize:vertical }
+.ag .garage-doc > select { width:100%; margin-top:14px }
+.ag select { appearance:none; -webkit-appearance:none; padding-right:34px; background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 18px center/6px 6px no-repeat,linear-gradient(135deg,currentColor 50%,transparent 50%) right 12px center/6px 6px no-repeat,var(--card2) }

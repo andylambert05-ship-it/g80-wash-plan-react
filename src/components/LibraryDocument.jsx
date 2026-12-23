@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -30,8 +31,18 @@ const elements = {
   img: ({alt}) => <span>{alt}</span>,
 }
 
-export default function LibraryDocument({doc}) {
-  return <article className="garage-doc">
+export default function LibraryDocument({doc, section}) {
+  const root = useRef(null)
+  // Same rule as the renderer: "## " at the start of a line, outside code fences.
+  const heads = useMemo(() => doc.text.replace(/^```[\s\S]*?^```/gm,'').match(/^## .+$/gm)?.map(x=>x.slice(3).trim()) || [], [doc.text])
+  const jump = i => root.current?.querySelectorAll('h3')[i]?.scrollIntoView({block:'start'})
+  useEffect(() => {
+    const i = section ? heads.findIndex(h => h.startsWith(section+'.')) : -1
+    if (i >= 0) jump(i)
+  }, [doc.title, section]) // only when a record asks for a section
+  return <article className="garage-doc" ref={root}>
+    {heads.length>4 && <select aria-label="Jump to section" value="" onChange={e=>jump(Number(e.target.value))}>
+      <option value="" disabled>Jump to section…</option>{heads.map((h,i)=><option key={i} value={i}>{h}</option>)}</select>}
     {!/^#\s/.test(doc.text.trimStart()) && <h2>{doc.title}</h2>}
     <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[mobileLabels]} components={elements} skipHtml>
       {doc.text}

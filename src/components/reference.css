@@ -2,8 +2,9 @@
 body, body *:not(svg *) {
   font-family:"Avenir Next", Avenir, system-ui, sans-serif!important;
   font-style:normal!important;
-  overflow-wrap:anywhere;
+  overflow-wrap:break-word;
 }
+.tc b,.pc b {white-space:nowrap;flex:none}
 svg text {font-family:"Avenir Next", Avenir, system-ui, sans-serif!important}
 @media screen {
   :root[data-theme=dark] {color-scheme:dark}
@@ -19,6 +20,9 @@ svg text {font-family:"Avenir Next", Avenir, system-ui, sans-serif!important}
   [data-theme=dark] :is(article,label,th,td) {border-color:#394348}
   .wide {background:#fff;border-radius:8px;overflow-x:auto}
   .note {color:#663900}
+  .top {background:none;color:inherit;border-bottom:1px solid var(--rule)}
+  .bar {background:var(--tint);color:inherit}
+  [data-off] {display:none!important}
   table {display:block;overflow-x:auto}
   .toc {flex-wrap:wrap}
   .toc a {min-width:36px;min-height:36px}

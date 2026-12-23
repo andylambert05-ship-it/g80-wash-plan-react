@@ -10,6 +10,8 @@
 //
 // Export names were kept stable during that migration so no component changed.
 
+import { localDay } from './records.js'
+
 const API = 'https://m3care-anthropic-proxy.andy-lambert05.workers.dev/api/plan'
 const TOKEN_KEY = 'gwp_plan_token'
 const CACHE_PLAN_KEY = 'gwp_plan_cache'   // last-good server copy { content, sha, ts }
@@ -233,7 +235,7 @@ export async function bulkSetUpgradesDone(config, idDoneMap, idEditMap = {}) {
       if (!(u.id in idDoneMap)) return u
       if (u.done === idDoneMap[u.id]) return u
       changed++
-      return { ...u, done: idDoneMap[u.id], completedDate: idDoneMap[u.id] ? new Date().toISOString().slice(0, 10) : null }
+      return { ...u, done: idDoneMap[u.id], completedDate: idDoneMap[u.id] ? localDay() : null }
     })
     if (changed + Object.keys(idEditMap).length === 0) return false
   })

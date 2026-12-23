@@ -1,6 +1,7 @@
-name: Worker tests
+name: Tests
 
-# Runs the Worker suite in the real workerd runtime with a local D1.
+# App: unit tests and a production build.
+# Worker: the suite in the real workerd runtime with a local D1.
 # deploy.yml waits on this, so a red test blocks the deploy rather than
 # landing red next to a green one.
 
@@ -17,6 +18,18 @@ permissions:
   contents: read
 
 jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   test:
     runs-on: ubuntu-latest
     defaults:

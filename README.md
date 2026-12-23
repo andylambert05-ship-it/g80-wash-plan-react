@@ -1,16 +1,44 @@
-# React + Vite
+# G80 Garage
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Care, upgrades and audio install app for a G80 M3 Competition xDrive. React + Vite, installable to the home screen, works offline.
 
-Currently, two official plugins are available:
+Live: https://andylambert05-ship-it.github.io/g80-wash-plan-react/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Where things live
 
-## React Compiler
+| What | Where | Public? |
+|---|---|---|
+| App code | This repo. Merging to `main` deploys to GitHub Pages | Yes |
+| Wash plan, upgrades, chemicals, tools | Cloudflare D1, `/api/plan`. Weekly copy in `backups/` | Yes, anyone can read |
+| Audio build: parts, tasks, documents, ticks, notes | Each device, synced to D1 at `/api/audio` | No, needs the plan token |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Never commit audio backups or document packs.** This repo is public. `.gitignore` blocks the usual file names.
 
-## Expanding the ESLint configuration
+`public/wash-plan.json`, `wash-plan.json` and `public/audio-build.json` are old copies the app no longer reads.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Work on it
+
+```bash
+npm ci
+npm run dev                       # local app
+npm test                          # app tests
+npm run build                     # production build
+(cd worker && npm ci && npm test) # Worker tests
+```
+
+Open a pull request: both test suites run there and again before every deploy. The Worker is deployed separately. See `worker/README.md`.
+
+## Audio documents
+
+Audio > Overview > **Import backup** accepts two kinds of file:
+
+- `garage-1`: a full backup. It replaces the audio records on that device.
+- `garage-docs-1`: a document pack. It adds or updates reference documents by title and leaves tasks, stock, ticks and notes alone.
+
+```json
+{ "format": "garage-docs-1", "release": "Rev F2", "docs": [{ "title": "Parts list", "type": "text", "text": "# ..." }] }
+```
+
+`type` is `text` (Markdown) or `html`. In an HTML document, `<section class="step" id="step-1">` with an `<h2>` becomes a tracked step, each checkbox inside a `<label>` becomes a saved check, and a `<textarea>` becomes a saved notes box. If a step's title changes, its tick clears so you check it again.
+
+More detail: `TECH_STACK.md`.
