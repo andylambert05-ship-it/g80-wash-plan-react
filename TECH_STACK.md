@@ -31,7 +31,7 @@ worker/               Worker, D1 schema and tests
 
 **Plan.** Read and written whole through `/api/plan`. Edits made offline queue in `gwp_plan_pending` and are sent when back online.
 
-**Audio.** Kept in `localStorage` under `g80.private.audio.v1` as `{ data, dirty, rev }`. Each save sends the revision it started from. If another device saved first, the server answers 409 and nothing is overwritten. The Worker keeps every revision.
+**Audio.** Kept in `localStorage` under `g80.private.audio.v1` as `{ data, dirty, rev, base }`. Each save sends the revision it started from. If another device saved first, the server answers 409 and nothing is overwritten. The app then fetches the cloud copy, uses `base` (a fingerprint of the last shared version) to see which side changed what, combines both and saves again. Notes typed in the same box on both devices are kept one after the other. If both changed the same record, documents or paths, it stops and asks. The Worker keeps every revision.
 
 `data.checks` holds `{ [document title]: { done: { [key]: label }, notes } }`.
 

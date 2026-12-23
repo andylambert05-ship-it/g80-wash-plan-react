@@ -120,19 +120,82 @@ export function applyDocs(d,pack) {
     log:[{at:new Date().toISOString(),message:'Updated documents · '+pack.docs.map(x=>x.title).join(', ')+(retired.length?' · Retired '+retired.join(', '):'')},...log,...d.log]})
 }
 
-export async function sync(state,token,download=false) {
-  const put=state.dirty&&!download
-  const headers={Authorization:'Bearer '+token}
-  if(put) Object.assign(headers,{'Content-Type':'application/json','If-Match':String(state.rev)})
-  const res=await fetch(endpoint,{method:put?'PUT':'GET',cache:'no-store',headers,
-    body:put?JSON.stringify(state.data):undefined,signal:AbortSignal.timeout(15000)})
-  if(res.status===409) throw Error('Another device saved changes. Export your local copy before loading the cloud version.')
+// ── Two devices ──────────────────────────────────────────────────────────────
+// base = what this device last had in common with the cloud. It shows which side
+// changed what, so edits to different things on two devices can both be kept.
+function hash(t) {
+  let h=5381
+  for(let i=0;i<t.length;i++) h=((h*33)^t.charCodeAt(i))>>>0
+  return t.length+'.'+h.toString(36)
+}
+export const baseOf = d => ({checks:d.checks||{},rows:Object.fromEntries(d.rows.map(r=>[r.id,hash(JSON.stringify(r))])),
+  docs:hash(JSON.stringify([d.docs,d.release])),paths:hash(JSON.stringify([d.paths,d.reviewPaths]))})
+
+// The cloud copy plus this device's changes. null = both changed the same record, documents or paths.
+export function merge(base,mine,cloud) {
+  if(!base) return null
+  const a=baseOf(mine), b=baseOf(cloud)
+  const pick=k=>a[k]===b[k]||a[k]===base[k]?cloud:b[k]===base[k]?mine:null
+  const docs=pick('docs'), paths=pick('paths')
+  if(!docs||!paths) return null
+  const mineRows=new Map(mine.rows.map(r=>[r.id,r])), rows=[]
+  const rowOf=(id,theirs)=>{
+    if(a.rows[id]===b.rows[id]||a.rows[id]===base.rows[id]) return theirs
+    return b.rows[id]===base.rows[id]?mineRows.get(id):null
+  }
+  for(const r of cloud.rows){
+    const x=rowOf(r.id,r)
+    if(x===null) return null
+    if(x) rows.push(x)
+  }
+  for(const r of [...mine.rows].reverse()) if(!b.rows[r.id]){
+    if(!base.rows[r.id]) rows.unshift(r)              // added here
+    else if(a.rows[r.id]!==base.rows[r.id]) return null // edited here, deleted there
+  }
+  const checks={}
+  for(const t of new Set([...Object.keys(cloud.checks||{}),...Object.keys(mine.checks||{})])){
+    const o=recordFor(base,t), m=recordFor(mine,t), c=recordFor(cloud,t), done={...c.done}
+    for(const k of new Set([...Object.keys(o.done),...Object.keys(m.done)])) if(m.done[k]!==o.done[k]){
+      if(m.done[k]===undefined) delete done[k]
+      else done[k]=m.done[k]
+    }
+    const notes=m.notes===o.notes||m.notes===c.notes?c.notes:c.notes===o.notes?m.notes
+      :c.notes.includes(m.notes)?c.notes:m.notes.includes(c.notes)?m.notes
+      :c.notes+'\n\n[Written on another device at the same time]\n'+m.notes
+    checks[t]={...c,done,notes}
+  }
+  const seen=new Set(cloud.log.map(x=>JSON.stringify(x)))
+  const log=[...mine.log.filter(x=>!seen.has(JSON.stringify(x))),...cloud.log].sort((x,y)=>x.at<y.at?1:x.at>y.at?-1:0)
+  return validate({...cloud,rows,checks,log,docs:docs.docs,release:docs.release,
+    ...(paths.paths&&{paths:paths.paths}),reviewPaths:paths.reviewPaths})
+}
+
+async function call(token,options={}) {
+  const res=await fetch(endpoint,{cache:'no-store',...options,headers:{Authorization:'Bearer '+token,...options.headers},signal:AbortSignal.timeout(15000)})
   if(res.status===401) throw Error('Check the plan token in More → Settings.')
-  if(!res.ok) throw Error('Audio sync unavailable ('+res.status+').')
-  const {rev,data}=await res.json()
-  if(!Number.isSafeInteger(rev)||rev<0) throw Error('Invalid sync response.')
-  if(!put&&!rev) throw Error('Cloud storage is empty. Import your private backup first.')
-  return {dirty:false,rev,data:put?state.data:validate(data)}
+  if(!res.ok&&res.status!==409) throw Error('Audio sync unavailable ('+res.status+').')
+  const body=res.ok?await res.json():{}
+  if(res.ok&&(!Number.isSafeInteger(body.rev)||body.rev<0)) throw Error('Invalid sync response.')
+  return {conflict:res.status===409,...body}
+}
+export async function sync(state,token,download=false) {
+  const put=(data,rev)=>call(token,{method:'PUT',headers:{'Content-Type':'application/json','If-Match':String(rev)},body:JSON.stringify(data)})
+  if(state.dirty&&!download){
+    let data=state.data, rev=state.rev
+    for(let tries=0;tries<3;tries++){
+      const saved=await put(data,rev)
+      if(!saved.conflict) return {dirty:false,rev:saved.rev,data,base:baseOf(data),...(tries&&{merged:true})}
+      const cloud=await call(token)
+      const joined=cloud.data&&merge(state.base,state.data,validate(cloud.data))
+      if(!joined) break
+      data=joined;rev=cloud.rev
+    }
+    throw Error('Another device changed the same record. Export a backup here, then load the cloud copy.')
+  }
+  const cloud=await call(token)
+  if(!cloud.rev) throw Error('Cloud storage is empty. Import your private backup first.')
+  const data=validate(cloud.data)
+  return {dirty:false,rev:cloud.rev,data,base:baseOf(data)}
 }
 
 export function stageProgress(row) {
