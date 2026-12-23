@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useVisitState } from './Visit'
 import { PHASE_ICONS, PHASE_COLORS, fmtTime } from '../constants'
 
 export function PhaseHeader({ phase }) {
@@ -29,7 +29,7 @@ export function resolveChemLabel(chem, chemicals) {
 // Tap card body      -> expand/collapse.
 // Active timer step  -> auto-expands. `forceExpand` prop expands all.
 export default function StepCard({ step, index, isDone, isActive, onToggle, onStartTimer, chemicals, forceExpand }) {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useVisitState('step:'+step.id,false)
   const isExpanded = (forceExpand || expanded || isActive) && !isDone
   const cls = ['step', step.isMaint ? 'maint' : step.optional ? 'optional' : 'normal', isDone ? 'done' : '', isActive ? 'active-timer' : ''].join(' ')
 

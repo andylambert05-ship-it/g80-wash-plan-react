@@ -1,3 +1,4 @@
+import { useVisitState, Feedback, Empty } from './Visit'
 import { useInventory, StatusPicker } from './InventoryControls'
 import ProgressCount from './ProgressCount'
 import ReferenceFrame from './ReferenceFrame'
@@ -44,9 +45,16 @@ function backup(data){
 }
 export default function TabAudio({theme,initialView,hit}){
   const [state,set]=useState(readAudioSnapshot), live=useRef(state)
-  const [view,change]=useState(initialView || 'Overview'), [kind,category]=useState(hit?.kind || 'Audio gear')
+  const direct = !!initialView || !!hit
+  const [view,change] = useVisitState('view',initialView || 'Overview',direct)
+  const [kind,category] = useVisitState('kind',hit?.kind || 'Audio gear',direct)
+  const [installMode,setInstallMode] = useVisitState('installMode',false)
+  const [locations] = useVisitState('locations',new Map(),direct)
+  const [docTitle,read] = useVisitState('doc',hit?.doc || null,direct)
+  const [step,atStep] = useVisitState('step',hit?.step || '',direct)
+  const [back,atBack] = useVisitState('back','',direct)
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(hit?.doc || null),[step,atStep]=useState(hit?.step || ''),[section,atSection]=useState(hit?.section || null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
+  const [section,atSection]=useState(hit?.section || null),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef(),root=useRef()
   const {data,dirty,rev}=state
   const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase())
@@ -90,13 +98,36 @@ export default function TabAudio({theme,initialView,hit}){
     const t=setTimeout(()=>send(),1000)
     return ()=>clearTimeout(t)
   },[state,busy,notice])
+  function switchView(v) {
+    locations.set(view,{docTitle,step,back,kind,search,filter,y:document.body.scrollTop || window.scrollY})
+    const prior = locations.get(v)
+    setSpot(null)
+    go(v,prior?.kind || kind)
+    if (!prior) return
+    read(prior.docTitle); atStep(prior.step); atBack(prior.back)
+    query(prior.search); status(prior.filter)
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (root.current?.dataset.page !== v) return
+      document.body.scrollTop = prior.y
+      if (!document.body.scrollTop) window.scrollTo(0,prior.y)
+    }))
+  }
   function go(v,k=kind){stock.reset();change(v);category(k);query('');status('');read(null);atStep('');atSection(null);inform('')}
   function openDoc(title,{step:next='',section=null}={}){if(doc?.title===planTitle&&title!==planTitle)atBack(step);go('Library');read(title);atStep(next);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
   // What is on screen behind the Ask window: the session and the group of steps, or the guide section.
   function locate(win){
-    if(view!=='Library'||!doc||!root.current)return null
+    if(!root.current)return null
     const line=Math.max(170,win&&innerWidth<=920?win.getBoundingClientRect().top*.55:innerHeight*.35)
     const above=sel=>[...root.current.querySelectorAll(sel)].filter(x=>!x.closest('.ag-win')&&x.getBoundingClientRect().top<=line).at(-1)
+    if (view === 'Inventory' || view === 'Issues' || view === 'Plan') {
+      const label = view === 'Inventory' ? kind : view
+      const row = above('.audio-record')?.querySelector('h3')?.textContent
+      const prompts = view === 'Inventory' ? ['Which items still need checking?', 'What uses this item?']
+        : view === 'Issues' ? ['Which open issues block my next session?', 'What should I verify here?']
+        : ['What decisions are still open?', 'What depends on this decision?']
+      return {label:row || label, text:label+(row ? ' · '+row : ''), prompts}
+    }
+    if (view !== 'Library' || !doc) return null
     if(doc.sessions?.length){
       if(!step)return null
       const group=above('.ag-session article:has(.ag-group)')?.querySelector('h3')?.textContent
@@ -137,7 +168,12 @@ export default function TabAudio({theme,initialView,hit}){
       tell('Record changed on another device. Reopen the record before saving.');open(null);return
     }
     const {source,...record}=row
-    if(save({...live.current,dirty:true,data:edit(live.current.data,record,action)}))open(null)
+    try {
+      if (update(edit(live.current.data,record,action))) {
+        open(null)
+        if (action === 'Saved') inform('Saved on this device · '+record.t)
+      }
+    } catch (error) { tell(error.message) }
   }
   function quickStatus(row, next) {
     const current = live.current.data.rows.find(x=>x.id===row.id)
@@ -154,7 +190,7 @@ export default function TabAudio({theme,initialView,hit}){
       tell('Record changed on another device. Reopen the record before deleting.');open(null);return
     }
     if(!confirm('Delete "'+current.t+'"? A copy stays in History.'))return
-    try{if(update(removeRow(live.current.data,current)))open(null)}
+    try{if(update(removeRow(live.current.data,current))){open(null);inform('Deleted '+current.t+' · Copy kept in History')}}
     catch(e){open(null);tell(e.message)}
   }
   function importPack(pack){
@@ -205,6 +241,10 @@ export default function TabAudio({theme,initialView,hit}){
     const {record, plan, all, count, next} = sessionSummary(data, doc)
     return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><ProgressCount done={count} total={all.length} /></div>
       <progress aria-label={doc.title+' progress'} value={count} max={all.length}/>
+      {full && doc===master && plan.length>0 && <button className="ag-primary start-work" onClick={()=>{
+        setInstallMode(true)
+        openDoc(doc.title,{step:(next || plan[0]).title})
+      }}>Installation mode</button>}
       {full?<div className="ag-sessions">{plan.map((x,i)=>{const n=countDone(record,x.items)
         return <Fragment key={x.title}>{x.group&&x.group!==plan[i-1]?.group&&<h3>{x.group}</h3>}
           <button onClick={()=>openDoc(doc.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button></Fragment>})}</div>
@@ -223,15 +263,15 @@ export default function TabAudio({theme,initialView,hit}){
     {dirty&&location.protocol!=='file:'&&<button disabled={busy} onClick={()=>{if(confirm('Discard local edits and load the saved cloud copy?'))send(true)}}>Load cloud copy</button>}
   </div>
   return <Theme.Provider value={theme}><section className="ag" data-page={view} ref={root}>
-    {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>{setSpot(null);go(v)}}>{v}</button>)}</nav>}
+    {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>switchView(v)}>{v}</button>)}</nav>}
     <div className="audio-toolbar">
       <div className="ag-meta"><span>{data?.release||'Private workspace'}</span>
     <span role="status">{busy?'Syncing…':location.protocol==='file:'||!getConfig().token?'Local only':dirty?'Saved locally · pending sync':rev?'Synced · v'+rev:'Connect to load'}</span></div>
     {data&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={f=>{conversation=f(conversation);setChat(conversation)}} sync={async()=>{await send();return !live.current.dirty}}
       open={asking} onToggle={askOpen} locate={locate} onOpen={follow} back={spot?.label} onBack={returnTo}/>}
     </div>
-    {notice&&<p role="alert">{notice}</p>}
-    {info&&<p className="ag-note ag-info" role="status">{info}</p>}
+    <Feedback error onDismiss={()=>tell('')}>{notice}</Feedback>
+    <Feedback onDismiss={()=>inform('')}>{info}</Feedback>
     {data&&packWaiting(data,offer)&&<article className="ag-offer"><h2>Guide update ready</h2>
       <p><strong>{offer.release}</strong>{offer.summary&&<><br/>{offer.summary}</>}</p>
       <p className="ag-fine">Your ticks and notes stay. A step that changed is unticked so you can check it again.</p>
@@ -261,7 +301,7 @@ export default function TabAudio({theme,initialView,hit}){
       <div className="ag-row">{view!=='Inventory' && <input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>}
       {group!=='Stages'&&<>{view!=='Inventory' && <select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>}
       <button className="add-action" onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}><i className="ti ti-plus" aria-hidden="true" /> Add {({'Audio gear':'gear', Parts:'part', Tools:'tool', Issues:'issue', Plan:'decision'})[group]}</button></>}</div>
-      {view!=='Inventory'&&!list.length&&<p>No matching records.</p>}
+      {view!=='Inventory'&&!list.length&&<Empty>{search || filter ? 'No matches. Clear the search or change the status.' : group==='Issues' ? 'No issues logged. Use Add issue to track a problem.' : 'No records yet.'}</Empty>}
       {list.map(x=><article className="audio-record" data-result={x.id} key={x.id}><div className="ag-row"><h3>{x.t}</h3>
         {view==='Inventory' ? <StatusPicker name={x.t} value={x.s} choices={labels} change={next=>quickStatus(x,next)} />
           : x.s && <span className="stock-badge" data-status={x.s}>{x.s}</span>}
@@ -280,10 +320,11 @@ export default function TabAudio({theme,initialView,hit}){
       {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
         record={recordFor(data,doc.title)} step={step} onStep={atStep}
         onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
-        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
+        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide working={doc===master && installMode} setWorking={setInstallMode} key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
         onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
         checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+shortTitle(back):'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </>}
+    {view==='History'&&!data.log.length&&<Empty>Changes to your audio build will appear here.</Empty>}
     {view==='History'&&data.log.map((x,i)=><article key={i} data-result={x.at}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View changes</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
       {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}

@@ -1,3 +1,4 @@
+import { useVisitState } from './Visit'
 import { useInventory, StatusPicker } from './InventoryControls'
 import Modal from './Modal'
 import ProgressCount from './ProgressCount'
@@ -172,7 +173,7 @@ export function TabTools({ data }) {
 
 // ── Interior ─────────────────────────────────────────────────────────────────
 export function TabInterior({ data, intDone, onToggle, onReset, onStartTimer, chemicals }) {
-  const [expandAll, setExpandAll] = useState(false)
+  const [expandAll, setExpandAll] = useVisitState('expandAll',false)
   const steps = data.interiorDetail.steps
   const n = steps.filter(s => intDone.has(s.id)).length
   const t = steps.length
@@ -237,7 +238,7 @@ export function TabInterior({ data, intDone, onToggle, onReset, onStartTimer, ch
 
 // ── Engine Bay ───────────────────────────────────────────────────────────────
 export function TabEngine({ data, engDone, onToggle, onReset, chemicals }) {
-  const [expandAll, setExpandAll] = useState(false)
+  const [expandAll, setExpandAll] = useVisitState('expandAll',false)
   const steps = data.engineBay.steps
   const n = steps.filter(s => engDone.has(s.id)).length
   const t = steps.length

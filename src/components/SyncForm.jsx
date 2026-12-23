@@ -10,14 +10,14 @@ export function SyncStatus({ status }) {
     success: { color: 'var(--accent)', bg: 'var(--tint)', bd: 'var(--accent)', icon: 'ti-circle-check', text: 'Saved.' },
     queued: { color: '#c8860a', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-cloud-off', text: 'No connection — saved locally, will sync automatically.' },
     error: { color: '#cc1e1e', bg: 'var(--red-bg)', bd: 'var(--red-bd)', icon: 'ti-alert-circle', text: null },
-    notoken: { color: '#c8860a', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-alert-triangle', text: 'No plan token configured. Go to Settings tab to set up.' },
+    notoken: { color: '#c8860a', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-alert-triangle', text: 'Add your plan token in More → Settings to save changes.' },
   }
   const s = map[status.type]
   if (!s) return null
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 12px', background: s.bg, border: `1px solid ${s.bd}`, marginTop: 10 }}>
+    <div className="garage-feedback" role={['error','notoken'].includes(status.type) ? 'alert' : 'status'}>
       <i className={`ti ${s.icon}${s.spin ? ' spin' : ''}`} style={{ color: s.color, fontSize: 14, flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
-      <div style={{ fontSize: 12, color: s.color, fontWeight: 400 }}>{s.text || status.message}</div>
+      <div style={{ fontSize: 14 }}>{s.text || status.message || 'Could not save. Check the connection and retry.'}</div>
     </div>
   )
 }

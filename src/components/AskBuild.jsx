@@ -1,3 +1,4 @@
+import { useVisitState } from './Visit'
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -11,7 +12,8 @@ const Text = ({children}) => <div className="garage-doc"><Markdown remarkPlugins
 
 // A window over the page. The page behind it stays usable, and sources open inside it.
 export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locate, open, onToggle, back, onBack}) {
-  const [text, setText] = useState(''), [asking, setAsking] = useState(''), [error, setError] = useState('')
+  const [launched, setLaunched] = useVisitState('asked',false)
+  const [text, setText] = useVisitState('askDraft',''), [asking, setAsking] = useState(''), [error, setError] = useState('')
   const [source, setSource] = useState(null), [tall, setTall] = useState(false), [place, setPlace] = useState(null), [skip, setSkip] = useState(''), [fresh, setFresh] = useState(false)
   const win = useRef(null), body = useRef(null), last = useRef(null), box = useRef(null), button = useRef(null)
   const alive = useRef(true), shown = useRef(open), kept = useRef(0), find = useRef(locate)
@@ -32,6 +34,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
   useEffect(() => { if (body.current) body.current.scrollTop = source ? 0 : kept.current }, [source])
   useEffect(() => {
     if (!open) return
+    if (fresh && !source) toLatest()
     setFresh(false)
     if (matchMedia('(pointer:fine)').matches) box.current?.focus({preventScroll:true})
     let frame = 0
@@ -54,6 +57,23 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
       view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit)
     }
   }, [open])
+  // Keep the minimized launcher above the phone navigation and any running wash timer.
+  useEffect(() => {
+    if (open || !launched) return
+    const launcher = button.current
+    const nav = document.querySelector('.bottom-nav')
+    const timer = document.querySelector('.float-timer')
+    function position() {
+      const clearance = Math.max(0, ...[nav,timer].filter(el => el?.isConnected &&
+        getComputedStyle(el).position === 'fixed').map(el => innerHeight - el.getBoundingClientRect().top))
+      launcher.style.setProperty('--ask-clearance', clearance+'px')
+    }
+    const sizes = new ResizeObserver(position)
+    for (const el of [nav,timer]) if (el) sizes.observe(el)
+    position()
+    window.addEventListener('resize', position)
+    return () => { sizes.disconnect(); window.removeEventListener('resize', position) }
+  }, [open, launched])
   function close() { onToggle(false); requestAnimationFrame(() => button.current?.focus({preventScroll:true})) }
   async function submit(question) {
     question = question.trim()
@@ -82,11 +102,12 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
     kept.current = body.current?.scrollTop || 0
     setSource({...s, text, figures:doc.figures})
   }
+  const suggestions = about?.prompts || (about ? here : examples)
   return <>
     {!open && <div className="ag-float">
       {back && <button onClick={onBack}>← Back to {back}</button>}
-      <button ref={button} className={'ag-primary chat-bubble'+(fresh ? ' has-answer' : '')}
-        aria-haspopup="dialog" aria-busy={!!busy} onClick={() => onToggle(true)}
+      <button ref={button} className={'ag-primary chat-bubble'+(launched ? ' minimized' : '')+(fresh ? ' has-answer' : '')}
+        aria-haspopup="dialog" aria-busy={!!busy} onClick={() => { setLaunched(true); onToggle(true) }}
         aria-label={busy ? 'Ask · Reading' : fresh ? 'Ask · Answer ready' : 'Ask about your build'}
         title={busy ? 'Reading…' : fresh ? 'Answer ready' : 'Ask about your build'}>
         <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="currentColor">
@@ -102,7 +123,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
         <span/>
         {!source && chat.length > 0 && <button disabled={busy} onClick={() => { onChat(() => []); setError('') }}>New</button>}
         <button className="ag-size" onClick={() => setTall(!tall)}>{tall ? 'Smaller' : 'Bigger'}</button>
-        <button aria-label="Close" onClick={close}>✕</button>
+        <button aria-label="Minimize chat" title="Minimize chat" onClick={close}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
       </header>
       <div className="ag-win-body" ref={body} tabIndex={-1}>
         {source ? <Figures.Provider value={source.figures}><Text>{source.text}</Text>
@@ -110,7 +131,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
         : <>
           {!chat.length && !busy && <>
             <p>Ask about your guides, parts, plan and notes. Claude cannot change anything.</p>
-            <div className="ag-row">{(about ? here : examples).map(x => <button key={x} onClick={() => submit(x)}>{x}</button>)}</div></>}
+            <div className="ag-row">{suggestions.map(x => <button key={x} onClick={() => {setText(x);box.current?.focus({preventScroll:true})}}>{x}</button>)}</div></>}
           {chat.map((x,i) => {
             const {text, sources, missing} = readAnswer(x.answer, data)
             return <section key={i} ref={i===chat.length-1 && !busy ? last : null}><h3>{x.question}</h3>
@@ -119,8 +140,11 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
               {x.cut && <p className="ag-note">This answer was cut short. Ask for one part of it.</p>}
               {x.stale && <p className="ag-note">Your latest changes had not synced, so they are not in this answer.</p>}
               {(!sources.length || missing > 0) && <p className="ag-note">{sources.length ? 'One of its sources could not be found. Check the ones below.' : 'No source given. Check your guides before you rely on this.'}</p>}
-              {sources.length > 0 && <div className="ag-row ag-sources">{sources.map(s => <button key={s.label} onClick={() => pick(s)}>{s.label}{s.section ? '' : ' ↗'}</button>)}</div>}
+              {sources.length > 0 && <div className="ag-row ag-sources" role="group" aria-label="Answer sources"><strong>Sources</strong>{sources.map(s => <button key={s.label} title={s.section ? "Preview this section" : "Open in Audio"} onClick={() => pick(s)}>{s.label}{s.section ? '' : ' ↗'}</button>)}</div>}
             </section>})}
+          {!!chat.length && about && !busy && <details className="ask-prompts"><summary>Questions about {about.label}</summary>
+            <div className="ag-row">{suggestions.map(x=><button key={x} onClick={()=>{setText(x);box.current?.focus({preventScroll:true})}}>{x}</button>)}</div>
+          </details>}
           {busy && <section ref={last}><h3>{asking}</h3><p role="status">Reading your build…</p></section>}
         </>}
       </div>
