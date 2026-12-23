@@ -21,7 +21,11 @@ function loadJSON(key) {
   try { return JSON.parse(localStorage.getItem(key) || 'null') } catch { return null }
 }
 function saveJSON(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)) } catch {}
+  try {
+    const raw = JSON.stringify(val)
+    localStorage.setItem(key, raw)
+    return localStorage.getItem(key) === raw
+  } catch { return false }
 }
 
 // ── Config ───────────────────────────────────────────────────────────────────
@@ -67,10 +71,19 @@ export async function testConnection(token) {
 // when connectivity returns.
 
 let lastReadFailed = false
+let cacheFailed = false
+let blockedCopy = null
+function hasConflict(pending) {
+  return !!pending && (pending.conflict || (blockedCopy && unchanged(blockedCopy)))
+}
+function cachePlan(content, sha) {
+  cacheFailed = !saveJSON(CACHE_PLAN_KEY, {content, sha, ts:Date.now()})
+  reportWash(false)
+}
 export function washDeviceState() {
   const pending = loadJSON(PENDING_KEY), cache = loadJSON(CACHE_PLAN_KEY)
   const plan = pending?.data || cache?.content
-  return {available: !!plan?.washSteps && Array.isArray(plan.chemicals), pending:pending?.ops || 0,
+  return {conflict:!!hasConflict(pending), cacheFailed, available: !cacheFailed && !!plan?.washSteps && Array.isArray(plan.chemicals), pending:pending?.ops || 0,
     last:cache?.ts, failed:lastReadFailed}
 }
 function reportWash(failed) {
@@ -78,34 +91,46 @@ function reportWash(failed) {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('garage-wash-status'))
 }
 
-export async function fetchFile() {
-  // Unsynced local edits are the newest truth — serve them so the UI doesn't
-  // flicker back to the stale server copy while offline.
+// One transaction at a time across tabs where Web Locks are available.
+let tail = Promise.resolve()
+function exclusive(task) {
+  if (globalThis.navigator?.locks?.request) return navigator.locks.request(PENDING_KEY, task)
+  const next = tail.then(task)
+  tail = next.catch(() => {})
+  return next
+}
+
+async function remotePlan() {
+  const res = await fetch(API, {cache:'no-store'})
+  if (!res.ok) throw new Error('Plan read failed ('+res.status+')')
+  const {data,updated_at:sha} = await res.json()
+  if (!data || !sha) throw new Error('Missing plan or revision')
+  return {content:data, sha}
+}
+
+async function readPlan() {
   const pending = loadJSON(PENDING_KEY)
+  if (pending) return {content:pending.data, sha:pending.sha, offline:true}
   try {
-    const res = await fetch(API, { cache: 'no-store' })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err.error || `Plan read failed (${res.status})`)
-    }
-    const body = await res.json()
-    if (pending) {
-      reportWash(false)
-      // Network is back — kick off a flush, but keep showing local edits until it lands.
-      flushPending()
-      return { content: pending.data, sha: body.updated_at, offline: true }
-    }
-    saveJSON(CACHE_PLAN_KEY, { content: body.data, sha: body.updated_at, ts: Date.now() })
-    reportWash(false)
-    // `sha` keeps the old call shape; it carries updated_at for optimistic writes.
-    return { content: body.data, sha: body.updated_at }
+    const plan = await remotePlan()
+    cachePlan(plan.content, plan.sha)
+    return plan
   } catch (e) {
     reportWash(true)
-    if (pending) return { content: pending.data, sha: null, offline: true }
     const cached = loadJSON(CACHE_PLAN_KEY)
-    if (cached) return { content: cached.content, sha: cached.sha, offline: true }
-    throw e
+    if (!cached) throw e
+    return {content:cached.content, sha:cached.sha, offline:true}
   }
+}
+
+export function fetchFile() {
+  return exclusive(async () => {
+    if (getPendingOps() && await flushLocked()) {
+      const cache = loadJSON(CACHE_PLAN_KEY)
+      if (cache) return {content:cache.content, sha:cache.sha}
+    }
+    return readPlan()
+  })
 }
 
 async function writeFile(config, content, sha) {
@@ -117,7 +142,7 @@ async function writeFile(config, content, sha) {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
-        ...(sha ? { 'If-Match': sha } : {}),
+        'If-Match': sha,
       },
       body: JSON.stringify({ data: content }),
     })
@@ -125,13 +150,15 @@ async function writeFile(config, content, sha) {
     // fetch() itself threw — no connectivity. Flag it so mutate() can queue
     // instead of surfacing an error. Server rejections (4xx/5xx) fall through
     // below and still throw normally.
-    const err = new Error('No connection — change saved locally')
+    const err = new Error('No connection')
     err.network = true
     throw err
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.error || `Plan write failed (${res.status})`)
+    const failure = new Error(err.error || `Plan write failed (${res.status})`)
+    failure.status = res.status
+    throw failure
   }
   return res.json()
 }
@@ -146,69 +173,110 @@ function notifyPending() {
   try { window.dispatchEvent(new CustomEvent('plan-pending', { detail: { ops: getPendingOps() } })) } catch {}
 }
 
-function queuePending(data) {
-  const prev = loadJSON(PENDING_KEY)
-  saveJSON(PENDING_KEY, { data, ops: (prev?.ops || 0) + 1, ts: Date.now() })
+function publish(data) {
   notifyPending()
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('plan-saved', {detail:data}))
 }
 
-let flushing = false
-export async function flushPending() {
-  if (flushing) return false
+function queuePending(data, sha, previous) {
+  const entry = {data, sha, ops:(previous?.ops || 0)+1, ts:Date.now(), id:crypto.randomUUID()}
+  if (!saveJSON(PENDING_KEY, entry)) {
+    throw new Error('Change not saved. Free device storage or reconnect and try again.')
+  }
+  publish(data)
+  return 'queued'
+}
+
+function unchanged(pending) {
+  return JSON.stringify(loadJSON(PENDING_KEY)) === JSON.stringify(pending)
+}
+
+function conflict(pending) {
+  if (unchanged(pending)) {
+    blockedCopy = pending
+    saveJSON(PENDING_KEY, {...pending, conflict:true})
+  }
+  notifyPending()
+  return false
+}
+
+function finish(pending, data, sha) {
+  if (!unchanged(pending)) return false
+  cachePlan(data, sha)
+  if (pending) {
+    if (cacheFailed) return false
+    localStorage.removeItem(PENDING_KEY)
+    if (loadJSON(PENDING_KEY)) return false
+  }
+  blockedCopy = null
+  publish(data)
+  return true
+}
+
+async function flushLocked() {
   const pending = loadJSON(PENDING_KEY)
-  if (!pending) return false
-  const { token } = getConfig()
-  if (!token) return false
-  flushing = true
+  if (!pending || !getConfig().token || hasConflict(pending)) return false
   try {
-    // No If-Match: the queued document is the newest truth for a single-user
-    // app, and the sha it was built on is long stale by now.
-    await writeFile({ token }, pending.data, null)
-    try { localStorage.removeItem(PENDING_KEY) } catch {}
-    saveJSON(CACHE_PLAN_KEY, { content: pending.data, sha: null, ts: Date.now() })
-    reportWash(false)
-    notifyPending()
-    try { window.dispatchEvent(new CustomEvent('plan-saved', { detail: pending.data })) } catch {}
-    return true
-  } catch {
+    // A previous PUT may have succeeded without its response reaching this device.
+    const remote = await remotePlan()
+    if (!unchanged(pending)) return false
+    if (JSON.stringify(remote.content) === JSON.stringify(pending.data))
+      return finish(pending, pending.data, remote.sha)
+    if (!pending.sha || pending.sha !== remote.sha) return conflict(pending)
+    const saved = await writeFile(getConfig(), pending.data, pending.sha)
+    return finish(pending, pending.data, saved.updated_at)
+  } catch (error) {
+    if (error.status === 412) return conflict(pending)
+    reportWash(true)
     return false
-  } finally {
-    flushing = false
   }
 }
 
-// Flush automatically the moment connectivity returns.
+export function flushPending() {
+  return exclusive(flushLocked)
+}
+
+// Only switch to the server copy after the user backs up this exact revision.
+export function pendingBackup() {
+  return loadJSON(PENDING_KEY)
+}
+
+export function useServerCopy(backup) {
+  return exclusive(async () => {
+    if (!hasConflict(backup) || !unchanged(backup)) return false
+    const remote = await remotePlan()
+    return finish(backup, remote.content, remote.sha)
+  })
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => { flushPending() })
 }
 
-// read -> mutate -> write. `fn` edits in place or returns a replacement;
-// returning false/null means "nothing to do".
-// Returns true on a synced write, 'queued' when saved locally for later sync.
-async function mutate(config, fn) {
-  const { content, sha, offline } = await fetchFile()
-  const result = await fn(content)
-  if (result === false || result === null) return false
-  const final = (result && typeof result === 'object') ? result : content
-  let queued = false
-  try {
-    await writeFile(config, final, offline ? null : sha)
-    // Write landed — anything previously queued is superseded by `final`,
-    // which was built on top of it.
-    try { localStorage.removeItem(PENDING_KEY) } catch {}
-    notifyPending()
-    saveJSON(CACHE_PLAN_KEY, { content: final, sha: null, ts: Date.now() })
-    reportWash(false)
-  } catch (e) {
-    if (!e.network) throw e // real server rejection (auth, validation) — surface it
-    queuePending(final)
-    queued = true
-  }
-  // Every mutation funnels through here, so this one event keeps the UI in sync
-  // with the database for all of them. The new document is carried in `detail`,
-  // so listeners update instantly with no extra round trip.
-  try { window.dispatchEvent(new CustomEvent('plan-saved', { detail: final })) } catch {}
-  return queued ? 'queued' : true
+function mutate(config, fn) {
+  return exclusive(async () => {
+    const pending = loadJSON(PENDING_KEY)
+    if (hasConflict(pending)) throw new Error('Resolve the wash sync conflict in Offline access first.')
+    const {content, sha} = await readPlan()
+    if (!sha) throw new Error('No saved revision. Reconnect and refresh before editing.')
+    const result = await fn(content)
+    if (result === false || result === null) return false
+    const final = result && typeof result === 'object' ? result : content
+    if (!unchanged(pending)) throw new Error('Plan changed in another tab. Refresh and retry.')
+    if (pending) {
+      queuePending(final, sha, pending)
+      return await flushLocked() || 'queued'
+    }
+    try {
+      const saved = await writeFile(config, final, sha)
+      if (!finish(null, final, saved.updated_at)) throw new Error('Another tab has pending changes. Refresh to review.')
+      return true
+    } catch (e) {
+      if (!e.network) throw e
+      if (!unchanged(null)) throw new Error('Another tab has pending changes. Refresh and retry.')
+      return queuePending(final, sha, null)
+    }
+  })
 }
 
 // ── Upgrades ─────────────────────────────────────────────────────────────────

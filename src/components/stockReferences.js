@@ -35,7 +35,14 @@ export function supplyRecords(rows, intro) {
 // such as T25 is not sufficient evidence of an inventory reference.
 export function guideCodes(text, kind = '') {
   const matches = []
-  const add = (code, start) => matches.push({code,start,end:start+code.length})
+  const add = (code, start) => {
+    if (kind !== 'Code' && /^T\d/.test(code)) {
+      const context = text.slice(0,start).split(/[;\n|]/).pop()
+      if (/\btorx\b[^(),;]{0,40}\(?[\dT, /]*$/i.test(context) ||
+          /^\s*\)?\s*torx\b/i.test(text.slice(start+code.length))) return
+    }
+    matches.push({code,start,end:start+code.length})
+  }
   if (kind === 'Code' && /^[A-Z]{1,3}\d*[A-Z]?$/.test(text.trim())) {
     add(text.trim(),text.indexOf(text.trim()))
     return matches

@@ -143,6 +143,13 @@ describe('PUT /api/plan — safety guards', () => {
     expect(res.status).toBe(412)
   })
 
+  it('allows only one writer to commit a shared revision', async () => {
+    const cur = await (await SELF.fetch(URL_PLAN)).json()
+    const headers = {...auth, 'If-Match':cur.updated_at}
+    const results = await Promise.all([put({data:basePlan()},headers),put({data:basePlan()},headers)])
+    expect(results.map(r=>r.status).sort()).toEqual([200,412])
+  })
+
   it('accepts a current If-Match', async () => {
     const cur = await (await SELF.fetch(URL_PLAN)).json()
     const res = await put({ data: basePlan() }, { ...auth, 'If-Match': cur.updated_at })

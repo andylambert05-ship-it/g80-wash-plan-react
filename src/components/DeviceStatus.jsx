@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { flushPending, washDeviceState } from '../utils/PlanStore'
+import { flushPending, pendingBackup, useServerCopy, washDeviceState } from '../utils/PlanStore'
 import { key, validate } from '../utils/audio'
-import { checkShell, deviceSummary } from '../utils/deviceStatus'
+import { checkShell, deviceSummary, guideCoverage } from '../utils/deviceStatus'
 import './deviceStatus.css'
 
 function audioDeviceState() {
@@ -9,7 +9,7 @@ function audioDeviceState() {
     const saved = JSON.parse(localStorage.getItem(key))
     if (!saved) return {guides:0}
     const data = validate(saved.data)
-    return {guides:data.docs.filter(d=>d.text.trim()).length, pending:!!saved.dirty, last:saved.syncedAt}
+    return {...guideCoverage(data.docs), pending:!!saved.dirty, last:saved.syncedAt}
   } catch { return {guides:0, blocked:true} }
 }
 
@@ -24,6 +24,23 @@ export default function DeviceStatus({openAudio}) {
   const [audio,setAudio] = useState(audioDeviceState)
   const [failed,setFailed] = useState(false)
   const [retry,setRetry] = useState('')
+  const [backup,setBackup] = useState(null)
+  function exportLocal() {
+    const copy = pendingBackup()
+    if (!copy || !wash.conflict) return
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(copy.data,null,2)],{type:'application/json'}))
+    link.download = 'garage-local-wash-plan.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+    setBackup(copy)
+  }
+  async function resolveWash() {
+    if (!confirm('Check that your backup downloaded first. Replace local wash edits with the server copy? You will need to reapply your changes manually.')) return
+    const ok = await useServerCopy(backup).catch(()=>false)
+    setBackup(null)
+    setRetry(ok ? '' : 'Could not switch copies. Check storage and connection, then download again.')
+  }
   const panel = useRef(null)
   useEffect(()=>{
     let generation = 0
@@ -59,12 +76,12 @@ export default function DeviceStatus({openAudio}) {
     setWash(washDeviceState())
     setRetry(sent ? '' : 'Still waiting. Check your connection and plan settings.')
   }
-  const state = deviceSummary({online,shell,plan:wash.available,guides:audio.guides,
+  const state = deviceSummary({online,shell,plan:wash.available,guides:audio.guides,complete:audio.complete,
     washPending:wash.pending,audioPending:audio.pending,washError:wash.failed,audioError:failed||audio.blocked})
   return <details className="device-status" ref={panel}>
     <summary>
       <span className={'device-connection'+(online?'':' warning')}>{state.connection}</span>
-      <span role="status">{state.attention || state.cacheLabel}</span>
+      <span role="status">{wash.conflict?'Wash sync conflict':wash.cacheFailed?'Check storage':state.attention || state.cacheLabel}</span>
     </summary>
     <div className="device-body">
       <h2>Offline access</h2>
@@ -73,21 +90,25 @@ export default function DeviceStatus({openAudio}) {
       <dl>
         <div><dt>App files</dt><dd>{shell===null?'Checking…':shell?'Cached':'Not verified'}</dd></div>
         <div><dt>Wash plan</dt><dd>{wash.available?'Saved':'Unavailable'}</dd></div>
-        <div><dt>Audio guides</dt><dd>{audio.blocked?'Storage unavailable':audio.guides?audio.guides+' saved':'None saved'}</dd></div>
+        <div><dt>Audio guides</dt><dd>{audio.blocked?'Storage unavailable':audio.guides?audio.guides+' of '+audio.total+' saved':'None saved'}</dd></div>
       </dl>
       <h2>Last successful sync</h2>
       <dl>
         <div><dt>Wash plan</dt><dd>{lastSync(wash.last)}</dd></div>
         <div><dt>Audio build</dt><dd>{lastSync(audio.last)}</dd></div>
       </dl>
-      {wash.failed && <p>Wash refresh failed. Showing the saved copy.</p>}
+      {wash.cacheFailed && <p role="alert">Could not update the offline copy. Free device storage and refresh while connected.</p>}
+      {wash.failed && !wash.conflict && <p>Wash refresh failed. Showing the saved copy.</p>}
       {wash.pending>0 && <div><p>{wash.pending} wash {wash.pending===1?'change':'changes'} waiting to sync.</p>
-        <button disabled={!online||retry==='Sending…'} onClick={retryWash}>Retry wash sync</button>
+        {wash.conflict ? <><p role="alert">The server plan changed or the local revision is unknown. Automatic sync is paused. Back up this device’s edits before loading the server copy.</p>
+          <button onClick={exportLocal}>Download local wash plan</button>
+          {backup && <button disabled={!online} onClick={resolveWash}>Load server copy</button>}</> :
+        <button disabled={!online||retry==='Sending…'} onClick={retryWash}>Retry wash sync</button>}
         {retry && <p role="status">{retry}</p>}</div>}
       {failed && <p>Audio save or sync failed. Check Audio for details.</p>}
       {audio.pending && <p>Audio changes are waiting to sync. Open Audio when connected.</p>}
       {!audio.pending&&!wash.pending&&!audio.blocked && <p>No queued changes on this device.</p>}
-      {(!audio.guides||!audio.last||audio.pending||failed) && <button onClick={()=>{panel.current.open=false;openAudio()}}>Open Audio</button>}
+      {(!audio.complete||!audio.last||audio.pending||failed) && <button onClick={()=>{panel.current.open=false;openAudio()}}>Open Audio</button>}
     </div>
   </details>
 }

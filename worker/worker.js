@@ -105,6 +105,9 @@ async function putPlan(request, env) {
   // undetected for 12 saves. Anything growing more than 50% in one write is far
   // more likely to be a bug than a real edit; require ?force=1 to override.
   const current = await env.DB.prepare('SELECT data, updated_at FROM plan WHERE id = 1').first()
+  const ifMatch = request.headers.get('If-Match')
+  if (ifMatch && ifMatch !== current?.updated_at)
+    return json(request, {error:'Plan changed. Refresh and retry.'}, 412)
   if (current) {
     const force = new URL(request.url).searchParams.get('force') === '1'
     if (!force && next.length > current.data.length * 1.5) {
@@ -113,27 +116,18 @@ async function putPlan(request, env) {
                ' to ' + next.length + ' bytes in a single save. Retry with ?force=1 if intended.',
       }, 409)
     }
-    // Optional optimistic concurrency: send If-Match with the updated_at you read.
-    const ifMatch = request.headers.get('If-Match')
-    if (ifMatch && ifMatch !== current.updated_at) {
-      return json(request, { error: 'Conflict: plan changed since you loaded it', updated_at: current.updated_at }, 412)
-    }
   }
 
-  const updatedAt = new Date().toISOString()
-  // UPSERT rather than UPDATE. A bare `UPDATE ... WHERE id = 1` against a database
-  // where row 1 does not yet exist affects zero rows and does NOT error, so the
-  // handler would return {ok:true} having written nothing, and the next GET would
-  // 404. Reachable on a fresh, recreated, or local/staging database.
-  const res = await env.DB.prepare(
-    `INSERT INTO plan (id, data, updated_at) VALUES (1, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`
-  ).bind(next, updatedAt).run()
-
-  // Belt and braces: never report success for a write that touched nothing.
-  if (res?.meta && res.meta.changes === 0) {
-    return json(request, { error: 'Write affected zero rows' }, 500)
-  }
+  // Compare and write in one statement. Two callers can read the same row.
+  const prior = Date.parse(current?.updated_at)
+  const updatedAt = new Date(Math.max(Date.now(), Number.isFinite(prior) ? prior+1 : 0)).toISOString()
+  const res = current
+    ? await env.DB.prepare('UPDATE plan SET data = ?, updated_at = ? WHERE id = 1 AND updated_at = ?')
+        .bind(next, updatedAt, current.updated_at).run()
+    : await env.DB.prepare('INSERT OR IGNORE INTO plan (id, data, updated_at) VALUES (1, ?, ?)')
+        .bind(next, updatedAt).run()
+  if (res.meta.changes !== 1)
+    return json(request, {error:'Plan changed. Refresh and retry.'}, 412)
 
   return json(request, { ok: true, updated_at: updatedAt, bytes: next.length })
 }
