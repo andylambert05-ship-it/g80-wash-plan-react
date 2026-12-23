@@ -5,7 +5,7 @@ import { getConfig, addFactoryPart, editFactoryPart, deleteFactoryPart } from '.
 
 const CONDITIONS = ['Mint', 'Excellent', 'Good', 'Fair', 'Damaged']
 const CONDITION_COLORS = {
-  'Mint': '#3e9b3e', 'Excellent': '#3e9b3e', 'Good': '#0066b1',
+  'Mint': 'var(--accent)', 'Excellent': 'var(--accent)', 'Good': '#0066b1',
   'Fair': '#c8860a', 'Damaged': '#cc1e1e'
 }
 

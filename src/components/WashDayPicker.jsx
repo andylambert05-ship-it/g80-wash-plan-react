@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useWeather } from '../hooks/useWeather'
 
 const RATING_COLORS = {
-  good: '#1a9e62',
+  good: 'var(--accent)',
   ok: '#c8860a',
   poor: '#cc1e1e',
 }

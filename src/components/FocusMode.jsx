@@ -88,8 +88,8 @@ export default function FocusMode({ steps, done, onToggle, onStartTimer, chemica
           </div>
         ) : (
           <>
-            <div className="fm-step-n" style={{ borderColor: isDone ? 'var(--green)' : phaseColor }}>
-              {isDone ? <i className="ti ti-check" style={{ color: 'var(--green)' }} aria-hidden="true" /> : i + 1}
+            <div className="fm-step-n" style={{ borderColor: isDone ? 'var(--accent)' : phaseColor }}>
+              {isDone ? <i className="ti ti-check" style={{ color: 'var(--accent)' }} aria-hidden="true" /> : i + 1}
             </div>
             <div className="fm-title">
               {step.title}

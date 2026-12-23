@@ -91,7 +91,7 @@ export default function TabSettings() {
         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
           <button
             onClick={handleSave}
-            style={{ padding: '8px 20px', background: saved ? '#1a9e62' : '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.2s' }}
+            style={{ padding: '8px 20px', background: saved ? 'var(--accent)' : '#0066b1', color: saved ? 'var(--on-accent)' : '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.2s' }}
           >
             {saved ? '✓ Saved' : 'Save settings'}
           </button>
@@ -105,7 +105,7 @@ export default function TabSettings() {
         </div>
 
         {testResult && (
-          <div style={{ marginTop: 12, padding: '8px 12px', background: testResult.ok ? 'var(--green-bg)' : 'var(--red-bg)', border: `1px solid ${testResult.ok ? 'var(--iom-bd)' : 'var(--red-bd)'}`, fontSize: 12, color: testResult.ok ? 'var(--iom)' : '#cc1e1e', fontWeight: 400 }}>
+          <div style={{ marginTop: 12, padding: '8px 12px', background: testResult.ok ? 'var(--tint)' : 'var(--red-bg)', border: `1px solid ${testResult.ok ? 'var(--accent)' : 'var(--red-bd)'}`, fontSize: 12, color: testResult.ok ? 'var(--accent)' : '#cc1e1e', fontWeight: 400 }}>
             {testResult.ok ? '✓ ' : '✗ '}{testResult.message}
           </div>
         )}
@@ -144,7 +144,7 @@ export default function TabSettings() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             onClick={handleSaveLocation}
-            style={{ padding: '8px 20px', background: locSaved ? '#1a9e62' : '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.2s' }}
+            style={{ padding: '8px 20px', background: locSaved ? 'var(--accent)' : '#0066b1', color: locSaved ? 'var(--on-accent)' : '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.2s' }}
           >
             {locSaved ? '✓ Saved' : 'Save location'}
           </button>
