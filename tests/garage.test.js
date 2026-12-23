@@ -330,15 +330,15 @@ test('session readiness counts records once, keeps unknowns visible and scopes i
   assert.equal(result.otherIssues,1)
 })
 
-import {deviceSummary} from '../src/utils/deviceStatus.js'
+import {deviceSummary, guideCoverage, audioStatus} from '../src/utils/deviceStatus.js'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 test('offline access requires app files, a saved plan and local guides, independent of connectivity',()=>{
-  const full={online:false,shell:true,plan:true,guides:3}
+  const full={online:false,shell:true,plan:true,guides:3,complete:true}
   assert.equal(deviceSummary(full).ready,true)
   assert.equal(deviceSummary(full).connection,'Offline')
-  for (const changed of [{shell:false},{shell:null},{plan:false},{guides:0}]) {
+  for (const changed of [{shell:false},{shell:null},{plan:false},{guides:0},{complete:false}]) {
     assert.equal(deviceSummary({...full,online:true,...changed}).ready,false)
   }
 })
@@ -374,4 +374,128 @@ test('the worker rejects missing cached files, previous builds and stale navigat
   missing=null
   stale=true
   assert.equal(await check(script),false)
+})
+
+test('offline coverage needs the install plan and every referenced guide',()=>{
+  const plan={title:'Install plan',text:'Plan',sessions:[{parts:[{doc:'Door'}]}]}
+  const guide={title:'Door',text:'Guide'}
+  assert.equal(guideCoverage([guide]).complete,false)
+  assert.equal(guideCoverage([plan]).complete,false)
+  assert.equal(guideCoverage([plan,{...guide,text:' '}]).complete,false)
+  assert.deepEqual(guideCoverage([plan,guide]),{guides:2,total:2,complete:true})
+})
+
+test('failed audio refresh takes precedence over the prior revision',()=>{
+  assert.match(audioStatus({rev:32,failed:true}),/failed/)
+  assert.equal(audioStatus({rev:32,failed:false}),'Synced · v32')
+})
+
+test('Torx sizes do not link unrelated inventory entries',()=>{
+  assert.deepEqual(guideCodes('Torx driver (T25); Torx (T20, T30); (T25) Torx'),[])
+  assert.deepEqual(guideCodes('Torx driver (T25); iron (T25)').map(x=>x.code),['T25'])
+})
+
+import * as store from '../src/utils/PlanStore.js'
+const queueKey='gwp_plan_pending', cacheKey='gwp_plan_cache'
+function device(t) {
+  const data={washSteps:{},chemicals:[]}
+  const db=new Map([[cacheKey,JSON.stringify({content:data,sha:'v1'})],['gwp_plan_token','test']])
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)
+  }})
+  t.after(()=>{if(original) Object.defineProperty(globalThis,'localStorage',original)
+    else delete globalThis.localStorage})
+  const net=t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('offline')})
+  return {net,db,data}
+}
+const response=body=>({ok:true,json:async()=>body})
+const add=name=>store.addChemical({}, {name})
+
+test('full or read-only storage never reports an offline edit queued',async t=>{
+  device(t)
+  for(const fail of [()=>{throw Error('full')},()=>{}]){
+    localStorage.setItem=fail
+    await assert.rejects(add('one'),/not saved/)
+    assert.equal(store.getPendingOps(),0)
+  }
+})
+
+test('queued edits keep their original version and survive a remote conflict',async t=>{
+  const {net,db,data}=device(t)
+  await Promise.all([add('one'),add('two')])
+  const before=store.pendingBackup()
+  assert.equal(before.sha,'v1')
+  assert.equal(before.ops,2)
+  assert.deepEqual(before.data.chemicals.map(c=>c.name),['one','two'])
+  net.mock.resetCalls()
+  net.mock.mockImplementation(async()=>response({data,updated_at:'v2'}))
+  assert.equal(await store.flushPending(),false)
+  assert.equal(store.washDeviceState().conflict,true)
+  assert.equal(net.mock.calls.some(c=>c.arguments[1].method==='PUT'),false)
+  assert.equal(await store.useServerCopy(before),false)
+  assert.equal(await store.useServerCopy(store.pendingBackup()),true)
+  assert.equal(db.has(queueKey),false)
+})
+
+test('an earlier upload cannot clear a replacement queue entry',async t=>{
+  const {net,db,data}=device(t)
+  await add('one')
+  const next={...store.pendingBackup(),id:'new',ops:2}
+  next.data.chemicals.push({name:'two'})
+  let header
+  net.mock.mockImplementation(async(_,opts)=>{
+    if(!opts.method)return response({data,updated_at:'v1'})
+    header=opts.headers['If-Match']
+    db.set(queueKey,JSON.stringify(next))
+    return response({updated_at:'v2'})
+  })
+  assert.equal(await store.flushPending(),false)
+  assert.equal(header,'v1')
+  assert.deepEqual(store.pendingBackup(),next)
+})
+
+test('a successful retry caches its new revision for the next offline edit',async t=>{
+  const {net,db,data}=device(t)
+  await add('one')
+  net.mock.mockImplementation(async(_,opts)=>opts.method ? response({updated_at:'v2'}) : response({data,updated_at:'v1'}))
+  assert.equal(await store.flushPending(),true)
+  assert.equal(JSON.parse(db.get(cacheKey)).sha,'v2')
+  assert.equal(store.getPendingOps(),0)
+})
+
+test('a race after reading the remote copy retains the queued edit on 412',async t=>{
+  const {net,data}=device(t)
+  await add('one')
+  net.mock.mockImplementation(async(_,opts)=>opts.method ? {ok:false,status:412,json:async()=>({})} : response({data,updated_at:'v1'}))
+  assert.equal(await store.flushPending(),false)
+  assert.equal(store.pendingBackup().conflict,true)
+})
+
+test('an edit during a flush builds on the acknowledged revision',async t=>{
+  const {net,data}=device(t)
+  await add('one')
+  let remote=data, version='v1', second
+  const headers=[]
+  net.mock.mockImplementation(async(_,opts)=>{
+    if(!opts.method)return response({data:remote,updated_at:version})
+    headers.push(opts.headers['If-Match'])
+    if(!second)second=add('two')
+    remote=JSON.parse(opts.body).data
+    version=version==='v1'?'v2':'v3'
+    return response({updated_at:version})
+  })
+  assert.equal(await store.flushPending(),true)
+  assert.equal(await second,true)
+  assert.deepEqual(headers,['v1','v2'])
+  assert.deepEqual(remote.chemicals.map(x=>x.name),['one','two'])
+})
+
+test('legacy queue entries without a base cannot overwrite the cloud',async t=>{
+  const {db,net,data}=device(t)
+  db.set(queueKey,JSON.stringify({ops:1,data:{...data,chemicals:[{name:'old'}]}}))
+  net.mock.mockImplementation(async()=>response({data,updated_at:'v2'}))
+  assert.equal(await store.flushPending(),false)
+  assert.equal(net.mock.calls.length,1)
+  assert.equal(store.washDeviceState().conflict,true)
 })
