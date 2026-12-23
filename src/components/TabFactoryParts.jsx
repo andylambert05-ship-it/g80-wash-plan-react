@@ -71,7 +71,7 @@ export default function TabFactoryParts({ data }) {
 
 function PartCard({ part, onEdit }) {
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--bd)', borderRadius: 12, padding: 12, marginBottom: 6 }}>
+    <div data-result={part.id || part.component} style={{ background: 'var(--card)', border: '1px solid var(--bd)', borderRadius: 12, padding: 12, marginBottom: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 6 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--t1)', lineHeight: 1.3 }}>{part.component}</div>
         <button className="gbtn small" onClick={onEdit} style={{ flexShrink: 0 }}>Edit</button>

@@ -34,7 +34,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
   const cls = ['step', step.isMaint ? 'maint' : step.optional ? 'optional' : 'normal', isDone ? 'done' : '', isActive ? 'active-timer' : ''].join(' ')
 
   return (
-    <div className={cls}>
+    <div className={cls} data-result={step.id}>
       <button aria-pressed={isDone} aria-label={step.title}
         className="step-n step-n-toggle"
         onClick={(e) => { e.stopPropagation(); onToggle(step.id) }}

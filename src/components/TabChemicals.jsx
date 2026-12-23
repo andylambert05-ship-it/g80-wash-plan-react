@@ -239,7 +239,7 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
   if (editing) return <EditChemicalForm chem={chem} onClose={() => setEditing(false)} />
 
   return (
-    <div className="chem-card">
+    <div className="chem-card" data-result={chem.name}>
       <div className="chem-hd">
         <div>
           <div className="chem-nm">{chem.name}</div>

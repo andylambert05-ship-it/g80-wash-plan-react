@@ -234,7 +234,7 @@ export default function TabReminders({ data }) {
         const { status, label } = statusInfo(reminder)
         const since = daysSince(reminder.lastDone)
         return (
-          <article className="care-reminder" key={reminder.id}>
+          <article className="care-reminder" data-result={reminder.id} key={reminder.id}>
             <div className="care-title">
               <h3>{reminder.name}</h3>
               <span className={`care-status ${status}`}>{label}</span>

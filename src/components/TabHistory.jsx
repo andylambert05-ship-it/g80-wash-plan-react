@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 const STORAGE_KEY = 'gwp_history'
 const MAX_ENTRIES = 100
 
-function loadHistory() {
+export function loadHistory() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') } catch { return [] }
 }
 function saveHistory(entries) {
@@ -41,12 +41,13 @@ export function logWash(mode, done, total) {
   return updated
 }
 
-export default function TabHistory({ data, mode, done }) {
+export default function TabHistory({ data, mode, done, fromSearch }) {
   const [history, setHistory] = useState(loadHistory)
   const [confirmDelete, setConfirmDelete] = useState(null)
 
   // Listen for wash complete to auto-log
   useEffect(() => {
+    if (fromSearch) return
     const steps = data?.washSteps?.normal?.filter(s => mode === 'normal' || !s.normalOnly) || []
     const maintOnly = data?.washSteps?.maintOnly || []
     const total = mode === 'normal' ? steps.length : steps.length + maintOnly.length
@@ -156,7 +157,7 @@ export default function TabHistory({ data, mode, done }) {
         const pct = entry.stepsTotal > 0 ? Math.round((entry.stepsDone / entry.stepsTotal) * 100) : 0
         const accentColor = isNormal ? 'var(--accent)' : '#d99a2b'
         return (
-          <div key={entry.id} style={{ background: 'var(--card)', borderRadius: 10, border: '1px solid var(--bd)', marginBottom: 8, position: 'relative', overflow: 'hidden' }}>
+          <div key={entry.id} data-result={entry.id} style={{ background: 'var(--card)', borderRadius: 10, border: '1px solid var(--bd)', marginBottom: 8, position: 'relative', overflow: 'hidden' }}>
             {/* Mode color left spine */}
             <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: accentColor }} />
             <div style={{ padding: '12px 14px 12px 18px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>

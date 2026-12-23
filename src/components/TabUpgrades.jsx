@@ -89,6 +89,12 @@ function loadEdits() {
   try { return JSON.parse(localStorage.getItem('gwp_upgrade_edits') || '{}') } catch { return {} }
 }
 
+export function upgradeRecords(data) {
+  const edits = loadEdits()
+  return [...(data.upgrades?.items || []), ...loadCustomUpgrades()]
+    .filter(i => !edits[i.id]?._deleted).map(i => ({...i, ...edits[i.id]}))
+}
+
 export function upgradeSummary(data) {
   if (!data.upgrades) return null
   const edits = loadEdits()
@@ -99,7 +105,7 @@ export function upgradeSummary(data) {
     next: remaining.length ? (edits[remaining[0].id]?.item || remaining[0].item) : null }
 }
 
-export default function TabUpgrades({ data, initialSection }) {
+export default function TabUpgrades({ data, initialSection, hit }) {
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
   const [filter, setFilter] = useState('All')
@@ -121,7 +127,11 @@ export default function TabUpgrades({ data, initialSection }) {
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null) // id of item being edited
   const [form, setForm] = useState(emptyUpgrade)
-  const [expanded, setExpanded] = useState(loadExpanded)
+  const [expanded, setExpanded] = useState(() => {
+    const saved = loadExpanded()
+    if (!hit?.phase) return saved
+    return { ...saved, [hit.phase]: true, [hit.phase + '||' + (hit.group || '')]: true }
+  })
   const reminderRef = useRef(null)
 
   // One map holds both levels: a phase is keyed by its name, a group inside it
@@ -639,7 +649,7 @@ export default function TabUpgrades({ data, initialSection }) {
                       const isDone = isItemDone(item)
                       const hasUnsavedChange = !!unsaved[item.id]
                       return (
-                        <div key={item.id} className="mod-row"
+                        <div key={item.id} data-result={item.id} className="mod-row"
                           style={{ background: 'var(--card)', border: `1px solid var(--bd)`, padding: '12px 14px', display: 'flex', alignItems: 'flex-start', gap: 12, position: 'relative', overflow: 'hidden' }}>
                           <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 1, background: '#0066b1' }} />
                           {/* Checkbox — toggle done */}

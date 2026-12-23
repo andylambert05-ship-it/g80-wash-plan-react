@@ -20,7 +20,7 @@ function chemKey(chem, i) {
 }
 
 // ── ShortList ────────────────────────────────────────────────────────────────
-const SL_NORMAL = [
+export const SL_NORMAL = [
   { n: 1, t: 'Koch Chemie MWC — wheels', note: 'dwell 2–5 min' },
   { n: 2, t: 'CarPro ReTyre — tire sidewalls', note: 'dwell 30 sec' },
   { n: 3, t: 'AllClean or Surfex HD — wheel wells' },
@@ -37,7 +37,7 @@ const SL_NORMAL = [
   { n: 14, t: "McKee's 37 N-914 — final inspection", note: '60–90ml per 950ml water' },
 ]
 
-const SL_MAINT = [
+export const SL_MAINT = [
   { n: 1, t: 'Koch Chemie MWC — wheels', note: 'dwell 2–5 min' },
   { n: 2, t: 'CarPro ReTyre — tire sidewalls', note: 'dwell 30 sec' },
   { n: 3, t: 'AllClean or Surfex HD — wheel wells & door jambs' },
@@ -65,7 +65,7 @@ export function TabShortList({ mode }) {
       </div>
       <div className="sl-list">
         {list.map(item => (
-          <div key={item.n} className="sl-item">
+          <div key={item.n} className="sl-item" data-result={item.n}>
             <span className="sl-num">{item.n}</span>
             <span className="sl-text">
               {item.t}
@@ -119,7 +119,7 @@ export function TabTools({ data }) {
               <div className="td">Tool</div><div className="td">Qty</div><div className="td">Used for</div><div className="td"></div>
             </div>
             {tools.map(t => (
-              <div key={t.name}>
+              <div key={t.name} data-result={t.name}>
                 <div className="tr tc3">
                   <div className="td">{t.name}</div>
                   <div className="td m tool-qty">{t.qty}</div>
@@ -288,7 +288,7 @@ export function TabBetweenWash({ data }) {
         <span>{data.betweenWash.note}</span>
       </div>
       {data.betweenWash.steps.map((s, idx) => (
-        <div key={s.id} className="bw-step">
+        <div key={s.id} className="bw-step" data-result={s.id}>
           <div className="bw-step-t"><span>{idx + 1}</span>{s.title}</div>
           <div className="bw-step-d">{s.desc}</div>
           {!!(s.tools?.length || s.chems?.length) && (
@@ -322,7 +322,7 @@ export function TabSeasonal({ data }) {
       <div className="season-grid">
       {data.seasonalNotes.seasons.map(s => {
         return (
-          <div key={s.season} className="season-card">
+          <div key={s.season} className="season-card" data-result={s.season}>
             <div className="season-hdr">{s.season}</div>
             <ul className="season-list">
               {s.notes.map((note, i) => <li key={i}>{note}</li>)}
