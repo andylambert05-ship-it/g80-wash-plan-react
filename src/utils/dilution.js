@@ -34,3 +34,19 @@ export function volume(lo, hi = lo) {
   }
   return (lo === hi ? lo : lo + '–' + hi) + ' mL'
 }
+
+// Keep the use, label and calculation tied to a single recipe. Never infer
+// a dilution from a product's general list of surfaces.
+export function recipeFor(product, index) {
+  const entry = product.dilutions?.[index]
+  if (!entry) return null
+  const { context, ratio, amount, note } = entry
+  const type = parseRatio(ratio)?.type
+  return { name: product.name, ctx: context || product.usedOn, ratio, amount, note,
+    action: !type ? 'reference' : type === 'rtu' ? 'ready' : 'calculate' }
+}
+
+export function formatRatio(value = '') {
+  return value.replace(/(\d)\s*ml\b/gi, '$1 mL').replace(/(\d)\s*l\b/gi, '$1 L')
+    .replace(/(\d)%[-–](\d)/g, '$1–$2').replace(/(\d)-(\d)/g, '$1–$2')
+}

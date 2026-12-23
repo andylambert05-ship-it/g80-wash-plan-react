@@ -1,3 +1,4 @@
+import Modal from './Modal'
 import { localDay } from '../utils/records'
 import { useState } from 'react'
 import { SyncStatus } from './SyncForm'
@@ -38,7 +39,7 @@ export default function TabFactoryParts({ data }) {
         <div style={{ fontSize: 13, color: 'var(--t3)', fontWeight: 700 }}>
           {items.length} part{items.length !== 1 ? 's' : ''} tracked
         </div>
-        <button className="gbtn" onClick={() => setShowForm(true)}>
+        <button className="add-action" onClick={() => setShowForm(true)}>
           <i className="ti ti-plus" style={{ fontSize: 12 }} aria-hidden="true" /> Log part
         </button>
       </div>
@@ -154,8 +155,8 @@ function FactoryPartForm({ part, onClose }) {
   )
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, overflowY: 'auto', padding: 16 }}>
-      <div style={{ maxWidth: 600, margin: '0 auto', background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 14, padding: 18 }}>
+    <Modal label="Factory part" onClose={onClose}>
+          <div style={{ maxWidth: 600, margin: '0 auto', background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 14, padding: 18 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)' }}>
             <i className="ti ti-archive" style={{ marginRight: 6, color: 'var(--accent)' }} aria-hidden="true" />
@@ -218,6 +219,6 @@ function FactoryPartForm({ part, onClose }) {
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   )
 }

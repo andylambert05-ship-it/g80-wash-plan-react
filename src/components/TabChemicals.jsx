@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import Modal from './Modal'
+import { useState, useCallback } from 'react'
 import { getBrand, getShortName, CAT_ORDER } from '../constants'
 import { EditChemicalForm, SyncStatus } from './SyncForm'
 import { getConfig, deleteChemical, toggleChemicalStatus, cycleChemicalMode } from '../utils/PlanStore'
 
-import { parseRatio, calcProduct, volume } from '../utils/dilution'
+import { parseRatio, calcProduct, volume, recipeFor, formatRatio } from '../utils/dilution'
 
 // ── Calc Modal ───────────────────────────────────────────────────────────────
 // Container presets — Andy's actual tooling
@@ -16,7 +17,39 @@ const CONTAINER_PRESETS = [
   { label: 'Bucket',     ml: 15000, sub: '4 gal' },
 ]
 
-function CalcModal({ selected, onClose }) {
+function RecipeDialog({ product, onClose }) {
+  const [choice, choose] = useState(product.index)
+  const selected = recipeFor(product, choice)
+  const multiple = product.dilutions.length > 1
+  return (
+    <Modal label={product.name + ' applications'} onClose={onClose} maxWidth={460}>
+      <div className="calc-modal">
+        <div className="calc-header">
+          <div className="calc-chem-name">{product.name}</div>
+          <button onClick={onClose} className="calc-close" aria-label="Close">
+            <i className="ti ti-x" aria-hidden="true" />
+          </button>
+        </div>
+        {!product.dilutions.length && <p>{product.usedOn || "No application recorded."}</p>}
+        {multiple && <label className="recipe-picker">Application
+          <select value={choice ?? ''} onChange={e => choose(Number(e.target.value))}>
+            <option value="" disabled>Choose an application</option>
+            {product.dilutions.map((d, i) =>
+              <option key={i} value={i}>{d.context || 'Application ' + (i+1)} · {formatRatio(d.ratio)}</option>)}
+          </select>
+        </label>}
+        {selected && <>
+          <p className="calc-chem-ctx">{selected.ctx} · <strong className="calc-chem-ratio">{formatRatio(selected.ratio)}</strong></p>
+          {selected.amount && <p>{selected.amount}</p>}
+          {selected.note && <p className="recipe-note">{selected.note}</p>}
+          {selected.action === 'calculate' && <Calculator key={choice} selected={selected} />}
+        </>}
+      </div>
+    </Modal>
+  )
+}
+
+function Calculator({ selected }) {
   const [containerVal, setContainerVal] = useState('')
   const [unit, setUnit] = useState('ml')
   const [manualMode, setManualMode] = useState(false)
@@ -52,25 +85,7 @@ function CalcModal({ selected, onClose }) {
   }
 
   return (
-    <div className="calc-overlay" onClick={onClose}>
-      <div className="calc-modal" onClick={e => e.stopPropagation()}>
-        {/* Header */}
-        <div className="calc-header">
-          <div>
-            {selected ? (
-              <>
-                <div className="calc-chem-name">{selected.name}</div>
-                <div className="calc-chem-ctx">{selected.ctx} · <span className="calc-chem-ratio">{selected.ratio}</span></div>
-              </>
-            ) : (
-              <div className="calc-chem-name">Dilution Calculator</div>
-            )}
-          </div>
-          <button onClick={onClose} className="calc-close" aria-label="Close">
-            <i className="ti ti-x" aria-hidden="true" />
-          </button>
-        </div>
-
+    <>
         {/* Manual ratio toggle */}
         <button onClick={() => setManualMode(m => !m)} className={`calc-manual-toggle${manualMode ? ' active' : ''}`}>
           <i className={`ti ${manualMode ? 'ti-chevron-up' : 'ti-edit'}`} aria-hidden="true" />
@@ -149,8 +164,7 @@ function CalcModal({ selected, onClose }) {
         {!containerMl && parsed && parsed.type !== 'rtu' && (
           <div className="calc-hint">Pick a container or enter custom amount.</div>
         )}
-      </div>
-    </div>
+    </>
   )
 }
 
@@ -166,7 +180,7 @@ function ChemChart({ chemicals, onSelectDil }) {
       <div className="cc-head">
         <div className="cc-cell">Brand</div>
         <div className="cc-cell cc-name">Product</div>
-        <div className="cc-cell cc-use">Areas of use</div>
+        <div className="cc-cell cc-use">Application</div>
         <div className="cc-cell cc-ratio">Dilution</div>
       </div>
       {sorted.map(c => {
@@ -175,8 +189,11 @@ function ChemChart({ chemicals, onSelectDil }) {
         if (showBrand) lastBrand = brand
         const normalOnly = c.modes.length === 1 && c.modes[0] === 'normal'
         const maintOnly = c.modes.length === 1 && c.modes[0] === 'maint'
-        const shortUse = c.usedOn?.split(' — ')[0].split(',')[0].substring(0, 55) || ''
-        const ratio = c.dilutions[0]?.ratio || 'RTU'
+        const single = c.dilutions.length === 1 ? recipeFor(c, 0) : null
+        const ready = c.dilutions.length > 0 && c.dilutions.every((_,i) => recipeFor(c,i).action === 'ready')
+        const use = c.dilutions.length > 1 ? c.dilutions.length + " applications" : single?.ctx || c.usedOn
+        const label = ready || !c.dilutions.length ? 'Details' : single
+          ? (single.action === 'calculate' ? formatRatio(single.ratio) : 'Details') : 'Choose use'
         return (
           <div key={c.name} className="cc-row">
             <div className="cc-cell cc-brand">{showBrand ? brand : ''}</div>
@@ -185,13 +202,12 @@ function ChemChart({ chemicals, onSelectDil }) {
               {maintOnly && <span className="cc-pill cc-pm">D</span>}
               {normalOnly && <span className="cc-pill cc-pn">B</span>}
             </div>
-            <div className="cc-cell cc-use">{shortUse}</div>
-            <button
-              className="cc-cell cc-ratio"
-              onClick={() => onSelectDil({ name: c.name, ctx: c.dilutions[0]?.context || '', ratio })}
-              style={{ cursor: parseRatio(ratio) && parseRatio(ratio).type !== 'rtu' ? 'pointer' : 'default', textDecoration: parseRatio(ratio) && parseRatio(ratio).type !== 'rtu' ? 'underline' : 'none', textDecorationStyle: 'dotted' }}
-              title={parseRatio(ratio) && parseRatio(ratio).type !== 'rtu' ? 'Click to load into calculator' : ''}
-            >{ratio}</button>
+            <div className="cc-cell cc-use">{use}</div>
+            <div className="cc-cell cc-ratio">
+              {ready && <span className="stock-badge">Ready to use</span>}
+              <button aria-label={label+' · '+c.name}
+                onClick={() => onSelectDil({...c, index: single ? 0 : null})}>{label}</button>
+            </div>
           </div>
         )
       })}
@@ -255,22 +271,16 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
       <div className="chem-bd">
         <div className="chem-used">{chem.usedOn}</div>
         {chem.dilutions.map((d, i) => {
-          const calculable = parseRatio(d.ratio) && parseRatio(d.ratio).type !== 'rtu'
+          const calculable = recipeFor(chem, i).action === 'calculate'
           return (
-            <div key={i} className="dil"
-              onClick={() => onSelectDil({ name: chem.name, ctx: d.context, ratio: d.ratio })}
-              style={{ cursor: calculable ? 'pointer' : 'default', transition: 'border-color 0.15s' }}
-              onMouseEnter={e => { if (calculable) e.currentTarget.style.borderColor = 'var(--accent)' }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = '' }}
-              title={calculable ? 'Tap to open calculator' : ''}
-            >
+            <div key={i} className="dil">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div className="dil-ctx">{d.context}</div>
                 {calculable && (
-                  <span className="calc-link">Calculate</span>
+                  <button className="calc-link" onClick={() => onSelectDil({...chem,index:i})}>Calculate</button>
                 )}
               </div>
-              <div className="dil-ratio">{d.ratio}</div>
+              <div className="dil-ratio">{formatRatio(d.ratio)}</div>
               {d.amount && d.amount !== 'No dilution' && <div className="dil-amt">{d.amount}</div>}
               {d.note && <div className="dil-note">{d.note}</div>}
             </div>
@@ -286,7 +296,8 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
 
 // ── Main tab ──────────────────────────────────────────────────────────────────
 export default function TabChemicals({ data, mode }) {
-  const [calcModal, setCalcModal] = useState(null) // { name, ctx, ratio } or null
+  const [calcModal, setCalcModal] = useState(null)
+  const closeCalculator = useCallback(() => setCalcModal(null), [])
   const [localData, setLocalData] = useState(null) // optimistic UI updates
 
   const chemicals = (localData || data).chemicals || []
@@ -336,11 +347,11 @@ export default function TabChemicals({ data, mode }) {
 
   return (
     <div className="panel inventory-panel">
-      {calcModal && <CalcModal selected={calcModal} onClose={() => setCalcModal(null)} />}
+      {calcModal && <RecipeDialog product={calcModal} onClose={closeCalculator} />}
       <div className="chem-content">
         <div className="notice info" style={{ marginBottom: 14 }}>
           <i className="ti ti-info-circle" aria-hidden="true" />
-          <span><strong>{modeLabel}</strong> · Select a dilution ratio to open the calculator.</span>
+          <span><strong>{modeLabel}</strong> · Choose a use or select a ratio to calculate a mix.</span>
         </div>
         <ChemChart chemicals={active} onSelectDil={setCalcModal} />
         <div className="cc-legend">

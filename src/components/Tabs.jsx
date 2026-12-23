@@ -1,3 +1,5 @@
+import Modal from './Modal'
+import ProgressCount from './ProgressCount'
 import StepCard, { ExpandToggle } from './StepCard'
 import ResetButton from './ResetButton'
 import { useState } from 'react'
@@ -103,11 +105,11 @@ export function TabTools({ data }) {
   return (
     <div className="panel inventory-panel">
       {editingTool && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, overflowY: 'auto', padding: 16 }}>
+        <Modal label="Edit tool" onClose={() => setEditingTool(null)}>
           <div style={{ maxWidth: 600, margin: '0 auto' }}>
             <EditToolForm tool={editingTool} data={data} onClose={() => setEditingTool(null)} />
           </div>
-        </div>
+        </Modal>
       )}
       {Object.entries(cats).map(([cat, tools]) => (
         <div key={cat}>
@@ -158,12 +160,12 @@ export function TabInterior({ data, intDone, onToggle, onReset, onStartTimer, ch
     <div className="panel">
       <div className="notice opt">
         <i className="ti ti-info-circle" aria-hidden="true" />
-        <span><strong>Optional — as needed.</strong> {data.interiorDetail.note}</span>
+        <span><strong>Optional — as needed.</strong> {data.interiorDetail.note?.replace(/^Optional\s*[-–—]\s*as needed\.\s*/i, '')}</span>
       </div>
       <div className="prog-wrap">
         <div className="prog-meta">
           <span className="prog-lbl">Progress</span>
-          <span className="prog-ct">{n} / {t}</span>
+          <ProgressCount done={n} total={t} />
         </div>
         <div className="prog-track"><div className="prog-bar" style={{ width: `${pct}%` }} /></div>
       </div>
@@ -224,7 +226,7 @@ export function TabEngine({ data, engDone, onToggle, onReset, chemicals }) {
     <div className="panel">
       <div className="notice opt">
         <i className="ti ti-info-circle" aria-hidden="true" />
-        <span><strong>Optional — standalone session only.</strong> {data.engineBay.note}</span>
+        <span><strong>Optional — standalone session only.</strong> {data.engineBay.note?.replace(/^Optional\s*[-–—]\s*standalone session only\.\s*/i, '')}</span>
       </div>
       {coverBeforeWater && (
         <div className="notice warn" style={{ flexDirection: 'column', gap: 8 }}>
@@ -251,7 +253,7 @@ export function TabEngine({ data, engDone, onToggle, onReset, chemicals }) {
       <div className="prog-wrap">
         <div className="prog-meta">
           <span className="prog-lbl">Engine steps</span>
-          <span className="prog-ct">{n} / {t}</span>
+          <ProgressCount done={n} total={t} />
         </div>
         <div className="prog-track"><div className="prog-bar" style={{ width: `${pct}%` }} /></div>
       </div>

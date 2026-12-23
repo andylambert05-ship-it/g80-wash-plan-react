@@ -1,3 +1,5 @@
+import Modal from './Modal'
+import ProgressCount from './ProgressCount'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import TabFactoryParts from './TabFactoryParts'
 import { getConfig, addUpgrade, bulkSetUpgradesDone } from '../utils/PlanStore'
@@ -423,16 +425,15 @@ export default function TabUpgrades({ data }) {
     <div className="panel upgrades">
       {/* Lightbox */}
       {lightbox && (
-        <div
-          onClick={() => setLightbox(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.92)', zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-        >
+        <Modal label="Upgrade photo" onClose={() => setLightbox(null)} maxWidth={960}>
+          <button className="photo-close" onClick={() => setLightbox(null)}>
           <img src={lightbox.src} alt={lightbox.label} style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', border: '1px solid var(--bd2)' }} />
-          <div style={{ marginTop: 12, fontSize: 13, color: '#aaa', fontWeight: 400 }}>{lightbox.label} &nbsp;·&nbsp; Tap to close</div>
-        </div>
+          <span style={{ marginTop: 12, fontSize: 13, color: '#aaa', fontWeight: 400 }}>{lightbox.label} &nbsp;·&nbsp; Tap to close</span>
+          </button>
+        </Modal>
       )}
       {/* Section toggle: Modifications vs OEM+ factory parts */}
-      <div className="sections" style={{ display: 'flex', gap: 4, background: 'var(--card)', border: '1px solid var(--bd)', padding: 3, marginBottom: 14 }}>
+      <div className="subnav">
         {[
           { id: 'mods', label: 'Modifications', icon: 'ti-tools' },
           { id: 'oem', label: 'OEM+ Parts', icon: 'ti-archive' },
@@ -447,14 +448,7 @@ export default function TabUpgrades({ data }) {
                 setSection(s.id)
                 localStorage.setItem('gwp_upgrades_section', s.id)
               }}
-              style={{
-                flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                padding: '8px 10px', border: 'none', cursor: 'pointer',
-                background: active ? '#0066b1' : 'transparent',
-                color: active ? '#fff' : 'var(--t3)',
-                fontSize: 13, fontWeight: 700,
-                transition: 'all 0.15s',
-              }}
+              className={active ? 'subnav-btn active' : 'subnav-btn'}
             >
               <i className={`ti ${s.icon}`} style={{ fontSize: 12 }} aria-hidden="true" />
               {s.label}
@@ -467,7 +461,7 @@ export default function TabUpgrades({ data }) {
         <TabFactoryParts data={data} />
       ) : (
       <>
-      <div className="notice info" style={{ borderLeftColor: '#0066b1' }}>
+      <div className="notice info">
         <i className="ti ti-car" aria-hidden="true" />
         <span>{data.upgrades.note}</span>
       </div>
@@ -475,7 +469,7 @@ export default function TabUpgrades({ data }) {
       <div className="prog-wrap">
         <div className="prog-meta">
           <span className="prog-lbl">Upgrade progress</span>
-          <span className="prog-ct">{totalDone} of {total} complete · {pct}%</span>
+          <ProgressCount done={totalDone} total={total} />
         </div>
         <div className="prog-track">
           <div className="prog-bar" style={{ width: `${pct}%`, background: '#0066b1' }} />
@@ -502,7 +496,7 @@ export default function TabUpgrades({ data }) {
         </div>
       )}
 
-      <button className="gbtn" onClick={() => { closeDraft(); setShowForm(!showForm) }} style={{ marginBottom: 16 }}>
+      <button className="add-action" onClick={() => { closeDraft(); setShowForm(!showForm) }} style={{ marginBottom: 16 }}>
         <i className={`ti ${showForm ? 'ti-x' : 'ti-plus'}`} aria-hidden="true" /> {showForm ? 'Cancel' : 'Add upgrade'}
       </button>
 
@@ -697,9 +691,8 @@ export default function TabUpgrades({ data }) {
 
       {/* Edit item modal */}
       {editingId && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 200, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: 0 }}
-          onClick={() => closeDraft()}>
-          <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: '12px 12px 0 0', padding: 20, width: '100%', maxWidth: 600, maxHeight: '85vh', overflowY: 'auto' }}
+        <Modal label="Edit upgrade" onClose={closeDraft}>
+          <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 14, padding: 20, width: '100%', maxWidth: 600, maxHeight: '85vh', overflowY: 'auto' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)' }}>Edit Upgrade</div>
@@ -774,7 +767,7 @@ export default function TabUpgrades({ data }) {
               </div>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
