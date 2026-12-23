@@ -100,3 +100,39 @@
 .dash-track {display:block;background:var(--bd2);height:7px;border-radius:6px;overflow:hidden}
 .dash-track span {display:block;height:100%;background:var(--accent);border-radius:inherit}
 @media(prefers-reduced-motion:reduce) {.app .tab-panel,.app .search-destination {animation:none}}
+
+/* Installation workspace */
+.ag .work-actions > .workspace-trigger {color:var(--accent)}
+.ag dialog.session-workspace {padding:0;width:min(94vw,810px);height:min(86dvh,850px);overscroll-behavior:contain;line-height:1.45}
+.ag .session-workspace button {flex:initial;font-size:15px;min-height:44px}
+.workspace-head {position:sticky;top:0;z-index:2;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--bd)}
+.workspace-head>div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.workspace-head>div+div {margin-top:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ag .workspace-head button {padding:6px 3px}
+.ag .workspace-head button[aria-pressed=true] {color:var(--on-accent);background:var(--accent)}
+.ag .workspace-head strong {font-size:16px}
+.ag .workspace-head strong+button {padding-inline:12px;flex:none}
+.workspace-body {padding:16px clamp(14px,3vw,26px) 32px}
+.ag .workspace-body h3 {font-size:20px;margin:0 0 12px}
+.ag .workspace-body h4 {font-size:17px;margin:0 0 12px}
+.ag .workspace-body section {border-top:1px solid var(--bd);padding-block:18px}
+.ag .workspace-body .workspace-step {width:100%;display:flex;gap:14px;align-items:center;line-height:1.35;text-align:left;padding:12px;margin-block:8px}
+.workspace-step span {flex:1}
+.workspace-step strong,.ag button.workspace-link {color:var(--accent)}
+.workspace-step small,.workspace-record small {display:block;color:var(--t2);font-size:14px;font-weight:400;margin-top:4px}
+.ag .workspace-link {margin:10px 8px 0 0;padding-inline:10px}
+.ag .workspace-body input {width:100%;font-size:16px}
+.ag .workspace-body .workspace-record {border-bottom:1px solid var(--bd);padding:5px 0}
+.workspace-record summary span {color:var(--accent);display:inline-block;margin-left:5px;font-size:14px}
+.ag .workspace-body .ag-figure img {min-width:0;width:100%}
+.ag .workspace-body .workspace-zoom .ag-figure img {min-width:960px;width:180%;max-width:none}
+@media(max-width:540px) {
+  .ag .work-actions>button {font-size:14px;padding:6px 3px}
+  .ag .workspace-head {padding:8px}
+  .ag .workspace-head button {font-size:14px;min-width:0}
+  .workspace-head>div+div {gap:3px}
+}
+@media(max-width:440px){.workspace-head>div+div {grid-template-columns:1fr 1fr}}
+.ag-session li .ag-figure {display:block;margin-block:12px}
+.ag-session li .ag-figure img {display:block;max-width:100%;height:auto}
+@media(max-width:360px){.ag .work-actions>.workspace-trigger {font-size:13px;white-space:nowrap}}
