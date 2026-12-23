@@ -126,10 +126,11 @@ test('a guide splits into named lists and notes', () => {
   assert.deepEqual(door.blocks.map(b=>[b.phase,b.items.length,b.lead,b.extra]),[['Remove',2,'',''],['Treat while open',1,'Take care.','**Note:** not a list name.']])
   assert.deepEqual(pillars.blocks.map(b=>[b.sub,b.phase,b.items.length]),[['B-pillar (AIR)','',1],['B-pillar (AIR)','Footwell trim',2]])
 })
-test('each side keeps its own ticks, and changed wording clears only that step', () => {
+test('each side keeps its own ticks, and changed wording clears only that group', () => {
   const plan=sessionPlan(guideDoc()), base={...sample(),docs:[guideDoc()]}
-  assert.deepEqual(plan.map(x=>x.items.length),[3,3])
-  const d=setCheck(base,'Teardown',plan[0].items[1],true), r=recordFor(d,'Teardown')
+  assert.deepEqual(plan.map(x=>x.items.length),[2,2])
+  assert.deepEqual(plan[0].parts.map(p=>p.steps.map(x=>x.n)),[[1,2],[2],[]])
+  const d=setCheck(base,'Teardown',plan[0].items[0],true), r=recordFor(d,'Teardown')
   assert.deepEqual(plan.map(x=>countDone(r,x.items)),[1,0])
   assert.equal(countDone(r,sessionPlan(guideDoc(guideText.replace('2.6 Nm','3 Nm')))[0].items),0)
   assert.equal(countDone(r,sessionPlan(guideDoc(guideText.replace('Unclip','Release')))[0].items),1)

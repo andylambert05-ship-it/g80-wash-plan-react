@@ -47,6 +47,6 @@ A Markdown document can also carry `sessions`, which turns its numbered lists in
 "sessions": [{ "title": "Session 1 · Left front cabin", "parts": [{ "s": "3", "phase": "Remove", "as": "Left" }] }]
 ```
 
-`s` is the section number, `sub` a `###` heading, `phase` the bold line above the list, and `nums` picks steps. If a step's wording changes, only that tick clears.
+`s` is the section number, `sub` a `###` heading, `phase` the bold line above the list, and `nums` picks steps. Each part is one checkbox with its steps listed under it. If a step's wording changes, that part's tick clears.
 
 More detail: `TECH_STACK.md`.

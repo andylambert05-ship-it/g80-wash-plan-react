@@ -73,8 +73,10 @@
 .ag-sessions { display:grid; gap:8px; margin-top:14px }
 .ag-sessions button { display:flex; justify-content:space-between; align-items:center; gap:12px; text-align:left }
 .ag-sessions small { flex:none }
-.ag-session label { align-items:flex-start; cursor:pointer }
-.ag-session label > div { flex:1; min-width:0 }
-.ag-session label p { margin:0; color:inherit; white-space:normal }
-.ag-session .ag-num { flex:none; min-width:1.4em; color:var(--accent); font-weight:700 }
+.ag .ag-group { border:0; padding:0; min-height:44px }
+.ag .ag-group input { width:26px; height:26px }
+.ag-session ol { margin:12px 0 0; padding-left:1.9em; color:var(--t2) }
+.ag-session li { padding:8px 0 8px 4px; border-top:1px solid var(--bd) }
+.ag-session li::marker { color:var(--accent); font-weight:700 }
+.ag-session li p { margin:0; white-space:normal }
 .ag .ag-note { padding:10px 14px; border-left:3px solid var(--amber); background:var(--card2); color:var(--t1); white-space:pre-wrap }

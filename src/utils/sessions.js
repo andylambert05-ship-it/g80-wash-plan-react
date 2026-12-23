@@ -1,8 +1,8 @@
 // Turns a Markdown guide plus a session plan into checklists.
 //
-// The guide stays one document. The plan (doc.sessions) says which steps belong
-// to each day and in what order, so a step done on both sides of the car, or
-// repeated every session, gets its own tick each time:
+// The guide stays one document. The plan (doc.sessions) says which groups of steps
+// belong to each day and in what order. Each group has one tick. A group done on
+// both sides of the car, or repeated every session, gets its own tick each time:
 //   { title, note, parts: [{ s:'3', sub:'B-pillar', phase:'Remove', nums:[1,2], as:'Left', note }] }
 // s = section number, sub = "###" heading, phase = bold line above a list.
 
@@ -61,19 +61,20 @@ export function sessionPlan(doc) {
     const parts = session.parts.map(part => {
       const sec = part.s ? guide.find(x => x.s === part.s) : null
       const block = sec?.blocks.find(b => b.sub.startsWith(part.sub||'') && b.phase.startsWith(part.phase||''))
-      if (!block) return {title:part.title||'', note:part.note||'', intro:'', lead:'', extra:'', items:[]}
+      if (!block) return {title:part.title||'', note:part.note||'', intro:'', lead:'', extra:'', steps:[], item:null}
       const where = [part.as, sec.title, part.phase ? '' : part.sub, part.phase].filter(Boolean).join(' · ')
-      const items = block.items.map((text,i) => ({
-        n:i+1, text,
-        key:[part.as||'', part.s, block.sub, block.phase, i+1].join('|'),
-        label:where+' '+(i+1),
-        mark:where+' '+(i+1)+' #'+hash(plain(text)),
-      })).filter(x => !part.nums || part.nums.includes(x.n))
+      const steps = block.items.map((text,i) => ({n:i+1, text})).filter(x => !part.nums || part.nums.includes(x.n))
+      const label = part.title || where
+      // One tick covers the group. Its mark includes every step, so changed wording clears it.
+      const item = {
+        key:[part.as||'', part.s, block.sub, block.phase, part.nums?.join(',')||'all'].join('|'),
+        label, mark:label+' #'+hash(steps.map(x => plain(x.text)).join('\n')),
+      }
       const intro = shown.has(part.s) ? '' : sec.intro
       shown.add(part.s)
-      return {title:part.title||where, section:sec.title, note:part.note||'', intro, lead:block.lead, extra:block.extra, items}
+      return {title:label, note:part.note||'', intro, lead:block.lead, extra:block.extra, steps, item}
     })
-    return {title:session.title, note:session.note||'', parts, items:parts.flatMap(p => p.items)}
+    return {title:session.title, note:session.note||'', parts, items:parts.flatMap(p => p.item || [])}
   })
   cache.set(doc.title, {doc, value})
   return value

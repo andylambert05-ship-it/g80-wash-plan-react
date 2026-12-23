@@ -28,14 +28,19 @@ export default function SessionGuide({doc, record, session, section, onSession, 
     </div>
     {!current ? <LibraryDocument key={doc.title} doc={doc} section={section}/> : <div className="ag-session">
       {current.note && <p className="ag-note">{current.note}</p>}
-      {current.parts.map((part,i) => <article key={i}>
-        <div className="ag-row"><h3>{part.title}</h3>{part.items.length>0 && <strong>{countDone(record,part.items)} / {part.items.length}</strong>}</div>
-        {part.note && <p className="ag-note">{part.note}</p>}
-        {part.intro && <details><summary>Tools, materials and new parts</summary><div className="garage-doc"><Text>{part.intro}</Text></div></details>}
-        {part.lead && <div className="garage-doc"><Text>{part.lead}</Text></div>}
-        {part.items.map(x => <label key={x.key}><input type="checkbox" checked={isDone(record,x)} onChange={e=>onCheck(x,e.target.checked)}/><span className="ag-num">{x.n}</span><div><Text>{x.text}</Text></div></label>)}
-        {part.extra && <div className="garage-doc"><Text>{part.extra}</Text></div>}
-      </article>)}
+      {current.parts.map((part,i) => {
+        const done = part.item && isDone(record,part.item)
+        return <article key={i}>
+          {part.item ? <label className="ag-group"><input type="checkbox" checked={done} onChange={e=>onCheck(part.item,e.target.checked)}/><h3>{part.title}</h3></label> : <h3>{part.title}</h3>}
+          {!done && part.note && <p className="ag-note">{part.note}</p>}
+          {part.intro && <details><summary>Tools, materials and new parts</summary><div className="garage-doc"><Text>{part.intro}</Text></div></details>}
+          {part.item && <details key={String(done)} open={!done}><summary>{part.steps.length} step{part.steps.length===1?'':'s'}</summary>
+            {part.lead && <div className="garage-doc"><Text>{part.lead}</Text></div>}
+            <ol>{part.steps.map(x => <li key={x.n} value={x.n}><Text>{x.text}</Text></li>)}</ol>
+            {part.extra && <div className="garage-doc"><Text>{part.extra}</Text></div>}
+          </details>}
+        </article>
+      })}
       <div className="ag-row"><button onClick={()=>go(at)}>Back to top</button>{at<plan.length-1 && <button onClick={()=>go(at+1)}>Next session →</button>}</div>
     </div>}
   </>

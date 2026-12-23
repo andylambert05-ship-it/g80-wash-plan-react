@@ -126,7 +126,7 @@ export default function TabAudio({theme}){
   const sessionCards=full=>planned.map(doc=>{
     const record=recordFor(data,doc.title),plan=sessionPlan(doc),all=plan.flatMap(x=>x.items),count=countDone(record,all)
     const next=plan.find(x=>countDone(record,x.items)<x.items.length)
-    return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><strong>{count} / {all.length} steps</strong></div>
+    return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><strong>{count} / {all.length} done</strong></div>
       <progress aria-label={doc.title+' progress'} value={count} max={all.length}/>
       {full?<div className="ag-sessions">{plan.map(x=>{const n=countDone(record,x.items)
         return <button key={x.title} onClick={()=>openDoc(doc.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button>})}</div>
