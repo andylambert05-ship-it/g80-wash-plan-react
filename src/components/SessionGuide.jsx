@@ -5,7 +5,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import LibraryDocument, { Figures, markdownProps } from './LibraryDocument'
 import NotesBox from './NotesBox'
-import { sessionPlan, shortTitle } from '../utils/sessions'
+import { sessionPlan, shortTitle, sessionOptionLabel } from '../utils/sessions'
 import { isDone, countDone, recordFor } from '../utils/audio'
 
 const Text = ({children}) => <Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>{children}</Markdown>
@@ -51,7 +51,7 @@ export default function SessionGuide({rows, working, setWorking, doc, docs, reco
         <button aria-label="Previous session" disabled={at<0} onClick={()=>go(at-1)}>‹</button>
         <select aria-label="Choose session" value={current?.title || ''} onChange={e=>go(plan.findIndex(x=>x.title===e.target.value))}>
           <option value="">{onNotes ? 'Plan overview' : 'Whole guide · read only'}</option>
-          {plan.map(x=>{const n=countDone(record,x.items);return <option key={x.title} value={x.title}>{n===x.items.length?'✓ ':''}{shortTitle(x.title)} · {n}/{x.items.length}</option>})}
+          {plan.map(x=>{const n=countDone(record,x.items);return <option key={x.title} value={x.title}>{sessionOptionLabel(x.title,n,x.items.length)}</option>})}
         </select>
         <button aria-label="Next session" disabled={at===plan.length-1} onClick={()=>go(at+1)}>›</button>
       </div>
