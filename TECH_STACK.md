@@ -18,6 +18,7 @@ src/components/       one file per tab
   ReferenceFrame.jsx  HTML documents: step bar, checks, notes, print
   SessionGuide.jsx    session checklists for a Markdown guide
   LibraryDocument.jsx Markdown documents, jump to section
+  AskBuild.jsx        Questions about the build, answers with source links
   NotesBox.jsx        text box that saves itself
 src/utils/audio.js    audio data rules, ticks, document packs, sync
 src/utils/sessions.js splits a Markdown guide into session checklists

@@ -1,8 +1,11 @@
 import { audio } from './audio.js'
+import { ask } from './ask.js'
 // m3care Worker
 //
-// Two responsibilities:
+// Responsibilities:
 //   GET|PUT  /api/plan   -> the wash/upgrade plan document, stored in D1
+//   GET|PUT  /api/audio  -> private audio build snapshots (audio.js)
+//   POST     /api/ask    -> questions about the audio build, read only (ask.js)
 //   POST     /*          -> Anthropic API proxy (Chemical Lookup), unchanged
 //
 // The plan used to live in public/wash-plan.json and was written via the GitHub
@@ -172,6 +175,7 @@ export default {
     const { pathname } = new URL(request.url)
 
     if (pathname === '/api/audio') return audio(request, env, json)
+    if (pathname === '/api/ask') return ask(request, env, json)
     if (pathname === '/api/plan') {
       if (request.method === 'GET') return getPlan(request, env)
       if (request.method === 'PUT') return putPlan(request, env)

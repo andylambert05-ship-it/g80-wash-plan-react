@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
 import { parseGuide, sessionPlan, findSession, tickReport } from '../src/utils/sessions.js'
+import { readAnswer } from '../src/utils/ask.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
@@ -244,4 +245,14 @@ test('sync joins a conflicting save and sends the result against the newer revis
     assert.deepEqual([sent[1][1].checks.S0.notes,sent[1][1].checks.S1.notes],['phone','mac'])
     await assert.rejects(sync({...state,base:undefined},'t'),/changed the same record/)
   }finally{globalThis.fetch=real}
+})
+
+test('answer sources become links only when the place exists', () => {
+  const data={docs:[master,guideDoc()]}
+  const r=readAnswer('**42 Nm** [[Teardown §1]]. New screws. [[Teardown §1]] [[Teardown §99]] [[Session 1B]] [[Parts]] [[Made up]]',data)
+  assert.equal(r.text,'**42 Nm**. New screws.')
+  assert.deepEqual(r.sources.map(x=>x.label),['Teardown · section 1','Session 1B · Door','Parts'])
+  assert.deepEqual([r.sources[0].doc,r.sources[0].section,r.sources[1].step,r.sources[2].view],['Teardown','1','Session 1B · Door','Parts'])
+  assert.equal(r.missing,2)
+  assert.deepEqual(readAnswer('Not in your guides.',data),{text:'Not in your guides.',sources:[],missing:0})
 })
