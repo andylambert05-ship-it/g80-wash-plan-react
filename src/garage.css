@@ -88,7 +88,9 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .sections button {font-size:14px!important;min-height:42px}
 .filters {background:var(--card);border-color:var(--bd);margin:4px 0 16px}
 .filters button {color:var(--t2)}
-.filters b {margin-left:5px;font-variant-numeric:tabular-nums}
+/* Bold inside a button or heading would otherwise go to the heaviest weight */
+b,strong {font-weight:700}
+.filters b {margin-left:5px;font-weight:400;font-variant-numeric:tabular-nums}
 .upgrades .phase-hdr {background:var(--card);padding:18px;margin:8px 0;border-radius:12px;border:1px solid var(--bd)!important;font-size:16px!important}
 .upgrades .phase-hdr[aria-expanded=true] {background:var(--tint)}
 .upgrades .phase-hdr span:last-child {font-size:13px!important}
