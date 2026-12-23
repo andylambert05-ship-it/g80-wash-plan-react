@@ -1,6 +1,6 @@
 # G80 Garage: technical notes
 
-App version 2.2.1, 2026-12-22
+App version 2.3.1, 2026-12-22
 
 ## Stack
 
@@ -16,9 +16,11 @@ src/App.jsx           tabs and shell
 src/components/       one file per tab
   TabAudio.jsx        audio workspace
   ReferenceFrame.jsx  HTML documents: step bar, checks, notes, print
+  SessionGuide.jsx    session checklists for a Markdown guide
   LibraryDocument.jsx Markdown documents, jump to section
   NotesBox.jsx        text box that saves itself
 src/utils/audio.js    audio data rules, ticks, document packs, sync
+src/utils/sessions.js splits a Markdown guide into session checklists
 src/utils/outline.js  finds steps, checks and notes in an HTML document
 src/utils/PlanStore.js  plan reads, writes and offline queue
 tests/                app tests

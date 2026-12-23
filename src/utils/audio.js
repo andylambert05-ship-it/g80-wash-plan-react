@@ -5,10 +5,13 @@ export function validate(d) {
   const str = x => typeof x === 'string'
   const marks = c => c && typeof c === 'object' && !Array.isArray(c) && Object.values(c).every(v =>
     v && str(v.notes) && v.done && typeof v.done === 'object' && !Array.isArray(v.done) && Object.values(v.done).every(str))
+  const plan = a => Array.isArray(a) && a.every(x => x && str(x.title) && Array.isArray(x.parts) && x.parts.every(p => p &&
+    ['s','sub','phase','as','title','note'].every(k => p[k]===undefined || str(p[k])) &&
+    (p.nums===undefined || (Array.isArray(p.nums) && p.nums.every(Number.isInteger)))))
   const paths = a => Array.isArray(a) && a.every(p=>Array.isArray(p)&&p.length===2&&p.every(str))
   if ((d?.paths!==undefined && !paths(d.paths)) || (d?.checks!==undefined && !marks(d.checks)) || d?.format !== 'garage-1' || !str(d.release) || !Array.isArray(d.rows) ||
       !Array.isArray(d.docs) || !Array.isArray(d.log) ||
-      d.docs.some(x=>!str(x?.title)||!str(x.text)||!['html','text'].includes(x.type)) ||
+      d.docs.some(x=>!str(x?.title)||!str(x.text)||!['html','text'].includes(x.type)||(x.sessions!==undefined&&!plan(x.sessions))) ||
       d.log.some(x=>!str(x?.at)||!str(x.message) ||
         (x.current && (!paths(x.current)||!paths(x.prior)||x.current.length!==x.prior.length))) ||
       d.rows.some(x=>!x || !kinds.includes(x.k)||![x.id,x.t,x.n,x.s,x.q].every(str)||
@@ -46,12 +49,12 @@ export function removeRow(d,row) {
 // whose wording changed shows as not done instead of silently staying ticked.
 const blank = {done:{},notes:''}
 export const recordFor = (d,title) => (d.checks && Object.hasOwn(d.checks,title) && d.checks[title]) || blank
-export const isDone = (record,item) => Object.hasOwn(record.done,item.key) && record.done[item.key]===item.label
+export const isDone = (record,item) => Object.hasOwn(record.done,item.key) && record.done[item.key]===(item.mark||item.label)
 export const countDone = (record,items) => items.filter(x=>isDone(record,x)).length
 
 export function setCheck(d,title,item,on) {
   const record=recordFor(d,title), done={...record.done}
-  if(on) done[item.key]=item.label
+  if(on) done[item.key]=item.mark||item.label
   else delete done[item.key]
   return validate({...d,checks:{...d.checks,[title]:{...record,done}},
     log:[{at:new Date().toISOString(),message:(on?'Completed ':'Reopened ')+item.label+' · '+title},...d.log]})
@@ -66,10 +69,11 @@ export function applyDocs(d,pack) {
   if(pack?.format!=='garage-docs-1'||!Array.isArray(pack.docs)||!pack.docs.length)
     throw Error('Choose a G80 Garage document pack.')
   const docs=[...d.docs]
-  for(const {title,type,text} of pack.docs){
+  for(const {title,type,text,sessions} of pack.docs){
+    const doc={title,type,text,...(sessions&&{sessions})}
     const i=docs.findIndex(x=>x.title===title)
-    if(i<0) docs.push({title,type,text})
-    else docs[i]={title,type,text}
+    if(i<0) docs.push(doc)
+    else docs[i]=doc
   }
   return validate({...d,docs,release:pack.release||d.release,
     log:[{at:new Date().toISOString(),message:'Updated documents · '+pack.docs.map(x=>x.title).join(', ')},...d.log]})
