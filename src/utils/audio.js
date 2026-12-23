@@ -61,19 +61,27 @@ export function setCheck(d,title,item,on) {
     log:[{at:new Date().toISOString(),message:(on?'Completed ':'Reopened ')+item.label+' · '+title},...d.log]})
 }
 export function setNotes(d,title,notes) {
-  return validate({...d,checks:{...d.checks,[title]:{...recordFor(d,title),notes}}})
+  const old=recordFor(d,title).notes
+  if(old===notes) return d
+  // Typing saves often. Edits within half an hour share one History entry that keeps the first text.
+  const message='Edited notes · '+title, now=new Date(), last=d.log[0]
+  const same=last?.message===message&&last.prior&&now-new Date(last.at)<18e5
+  const entry={at:now.toISOString(),message,prior:same?last.prior:[['Notes',old]],current:[['Notes',notes]]}
+  return validate({...d,checks:{...d.checks,[title]:{...recordFor(d,title),notes}},log:[entry,...(same?d.log.slice(1):d.log)]})
 }
 
 // A document pack updates reference documents only. Tasks, stock, issues,
 // ticked steps and notes on this device are left alone.
 // garage-docs-2 can also retire documents by title, and puts its own documents
 // first, in its own order. Ticks and notes of a retired document stay in the backup.
-export const packFormats = ['garage-docs-1','garage-docs-2']
+// garage-docs-3 can also correct records: rows = { set:[{id,was,...fields}], add:[row], remove:[{id,was}] }.
+// was = the note the pack was written against. A record edited since then is left alone and reported.
+export const packFormats = ['garage-docs-1','garage-docs-2','garage-docs-3']
 export const planTitle = 'Install plan'
 export function applyDocs(d,pack) {
   if(!packFormats.includes(pack?.format)||!Array.isArray(pack.docs)||!pack.docs.length)
     throw Error('Choose a G80 Garage document pack.')
-  const full=pack.format==='garage-docs-2', gone=full?pack.remove||[]:[]
+  const full=pack.format!=='garage-docs-1', gone=full?pack.remove||[]:[]
   if(!Array.isArray(gone)) throw Error('Choose a G80 Garage document pack.')
   let docs=d.docs.filter(x=>!gone.includes(x.title))
   const retired=d.docs.filter(x=>gone.includes(x.title)).map(x=>x.title)
@@ -87,8 +95,29 @@ export function applyDocs(d,pack) {
     const order=pack.docs.map(x=>x.title), at=x=>order.includes(x.title)?order.indexOf(x.title):order.length
     docs=docs.sort((a,b)=>at(a)-at(b))
   }
-  return validate({...d,docs,release:pack.release||d.release,
-    log:[{at:new Date().toISOString(),message:'Updated documents · '+pack.docs.map(x=>x.title).join(', ')+(retired.length?' · Retired '+retired.join(', '):'')},...d.log]})
+  let rows=d.rows
+  const at=new Date().toISOString(), log=[], skipped=[], fix=pack.format==='garage-docs-3'&&pack.rows||{}
+  const match=({id,was},now)=>{
+    const row=rows.find(x=>x.id===id)
+    if(row&&row.n!==was&&row.n!==now) skipped.push(row.t)
+    return row?.n===was?row:null
+  }
+  for(const {was,...change} of fix.set||[]){
+    const before=match({id:change.id,was},change.n)
+    if(!before) continue
+    const after={...before,...change}
+    rows=rows.map(x=>x===before?after:x);log.unshift({at,message:'Corrected by import · '+after.t,before,after})
+  }
+  for(const row of fix.add||[]) if(!rows.some(x=>x.id===row.id)&&!d.log.some(x=>x.before?.id===row.id)){
+    rows=[...rows,row];log.unshift({at,message:'Added by import · '+row.t,after:row})
+  }
+  for(const x of fix.remove||[]){
+    const before=match(x)
+    if(before){rows=rows.filter(r=>r!==before);log.unshift({at,message:'Replaced by the install plan · '+before.t,before})}
+  }
+  if(skipped.length) log.unshift({at,message:'Left alone, edited here since · '+skipped.join(', ')})
+  return validate({...d,docs,rows,release:pack.release||d.release,
+    log:[{at:new Date().toISOString(),message:'Updated documents · '+pack.docs.map(x=>x.title).join(', ')+(retired.length?' · Retired '+retired.join(', '):'')},...log,...d.log]})
 }
 
 export async function sync(state,token,download=false) {
