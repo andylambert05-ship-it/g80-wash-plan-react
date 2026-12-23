@@ -1,10 +1,10 @@
 import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
-import LibraryDocument from './LibraryDocument'
-import {useState,useEffect,useRef} from 'react'
-import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow} from '../utils/audio'
+import LibraryDocument,{Theme} from './LibraryDocument'
+import {Fragment,useState,useEffect,useRef} from 'react'
+import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,planTitle} from '../utils/audio'
 import {outline} from '../utils/outline'
-import {sessionPlan} from '../utils/sessions'
+import {sessionPlan,findSession} from '../utils/sessions'
 import SessionGuide from './SessionGuide'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
@@ -30,7 +30,7 @@ export default function TabAudio({theme}){
   const [state,set]=useState(initial), live=useRef(state)
   const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[notice,tell]=useState(''),[busy,working]=useState(false)
+  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[notice,tell]=useState(''),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef()
   const {data,dirty,rev}=state
   const doc=data?.docs.find(d=>d.title===docTitle)
@@ -67,7 +67,7 @@ export default function TabAudio({theme}){
     return ()=>clearTimeout(t)
   },[state,busy,notice])
   function go(v,k=kind){change(v);category(k);query('');status('');read(null);atStep('');atSection(null)}
-  function openDoc(title,{step='',section=null}={}){go('Library');read(title);atStep(step);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
+  function openDoc(title,{step:next='',section=null}={}){if(doc?.title===planTitle&&title!==planTitle)atBack(step);go('Library');read(title);atStep(next);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
   const update=next=>save({...live.current,dirty:true,data:next})
   function savePaths(){
     if (form.source!==JSON.stringify(data.paths)) {
@@ -98,7 +98,7 @@ export default function TabAudio({theme}){
     if(!file)return
     try{
       const parsed=JSON.parse(await file.text())
-      if(parsed?.format==='garage-docs-1'){
+      if(packFormats.includes(parsed?.format)){
         if(!live.current.data)throw Error('Import your full backup first, then the document pack.')
         if(update(applyDocs(live.current.data,parsed)))go('Library')
         return
@@ -123,18 +123,21 @@ export default function TabAudio({theme}){
       <button className="ag-primary" onClick={()=>openDoc(doc.title,{step:next?.key})}>{!next?'Review guide':count?'Continue guide →':'Start guide →'}</button>
     </article>})
   const planned=(data?.docs||[]).filter(doc=>doc.sessions?.length)
+  // One install plan replaces the separate task list. The old task records stay in the data.
+  const master=planned.find(doc=>doc.title===planTitle)
   const sessionCards=full=>planned.map(doc=>{
-    const record=recordFor(data,doc.title),plan=sessionPlan(doc),all=plan.flatMap(x=>x.items),count=countDone(record,all)
+    const record=recordFor(data,doc.title),plan=sessionPlan(doc,data.docs),all=plan.flatMap(x=>x.items),count=countDone(record,all)
     const next=plan.find(x=>countDone(record,x.items)<x.items.length)
     return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><strong>{count} / {all.length} done</strong></div>
       <progress aria-label={doc.title+' progress'} value={count} max={all.length}/>
-      {full?<div className="ag-sessions">{plan.map(x=>{const n=countDone(record,x.items)
-        return <button key={x.title} onClick={()=>openDoc(doc.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button>})}</div>
+      {full?<div className="ag-sessions">{plan.map((x,i)=>{const n=countDone(record,x.items)
+        return <Fragment key={x.title}>{x.group&&x.group!==plan[i-1]?.group&&<h3>{x.group}</h3>}
+          <button onClick={()=>openDoc(doc.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button></Fragment>})}</div>
       :<><p>{next?'Next: '+next.title:'All sessions done.'}</p>
       <button className="ag-primary" onClick={()=>openDoc(doc.title,{step:next?.title})}>{!next?'Review guide':countDone(record,next.items)?'Continue session →':'Start session →'}</button></>}
     </article>})
-  const sessionFor=row=>teardown?.sessions?.find(x=>x.title.split(' · ')[0]===row.t.split(' · ')[0])?.title
-  const teardown=data?.docs.find(d=>d.title==='Teardown guide')
+  const teardown=data?.docs.find(d=>d.title==='Teardown guide'), sessionDoc=master||teardown
+  const sessionFor=row=>findSession(sessionDoc,row.t)
   const group=view==='Install'?'Stages':view==='Inventory'?kind:view
   const list=of(group).filter(x=>(!filter||x.s===filter)&&[x.t,x.n,x.s,x.q,...(x.tasks||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const controls=<div className="ag-row">
@@ -144,18 +147,18 @@ export default function TabAudio({theme}){
     {location.protocol!=='file:'&&<button disabled={busy} onClick={()=>send()}>{busy?'Syncing…':'Sync now'}</button>}
     {dirty&&location.protocol!=='file:'&&<button disabled={busy} onClick={()=>{if(confirm('Discard local edits and load the saved cloud copy?'))send(true)}}>Load cloud copy</button>}
   </div>
-  return <section className="ag">
+  return <Theme.Provider value={theme}><section className="ag">
     {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>go(v)}>{v}</button>)}</nav>}
     <div className="ag-row ag-meta"><span>{data?.release||'Private workspace'}</span>
     <span role="status">{busy?'Syncing…':location.protocol==='file:'||!getConfig().token?'Local only':dirty?'Saved locally · pending sync':rev?'Synced · v'+rev:'Connect to load'}</span></div>
     {notice&&<p role="alert">{notice}</p>}
     {!data&&<article><h2>Bring in your audio build</h2><p>Import your private Garage JSON backup or set your plan token in More → Settings and sync. Records stay on this device for offline use.</p>{controls}</article>}
     {data&&view==='Overview'&&<>
-      <article><div className="ag-row"><h2>Installation progress</h2><strong>{done} / {total} tasks</strong></div>
+      {!master&&<article><div className="ag-row"><h2>Installation progress</h2><strong>{done} / {total} tasks</strong></div>
         <progress value={done} max={total}/>
         <p>{stages.flatMap(x=>x.tasks.filter((_,i)=>!x.done.includes(i)))[0]||'All installation tasks checked.'}</p>
         <button className="ag-primary" onClick={()=>go('Install')}>Open task list →</button>
-      </article>
+      </article>}
       {guideCards}{sessionCards(false)}
       <div className="ag-grid">{[...inventory,'Issues'].map(k=><button key={k} onClick={()=>go(k==='Issues'?k:'Inventory',k==='Issues'?kind:k)}>
         <b>{k==='Issues'?issues.length:of(k).length}</b>{k==='Issues'?'Open issues':k}</button>)}</div>
@@ -167,7 +170,7 @@ export default function TabAudio({theme}){
     </>}
     {view==='Inventory'&&<div className="ag-row">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k} · {of(k).length}</button>)}</div>}
     {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}
-    {kinds.includes(group)&&<>
+    {kinds.includes(group)&&!(master&&group==='Stages')&&<>
       <div className="ag-row"><input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>
       {group!=='Stages'&&<><select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
       <button onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}>+ Add</button></>}</div>
@@ -177,7 +180,8 @@ export default function TabAudio({theme}){
         {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
         {x.q&&<strong>{x.q}</strong>}
         {x.n.length>390?<details><summary>Details & instructions</summary><p>{x.n}</p></details>:<p>{x.n}</p>}
-        {teardown&&/Teardown guide/.test(x.n)&&<button onClick={()=>openDoc('Teardown guide',{step:sessionFor(x)||'',section:x.n.match(/Teardown guide · Sections? (\d+)/)?.[1]})}>{sessionFor(x)?'Open session checklist':'Open teardown guide'}</button>}
+        {sessionFor(x)?<button onClick={()=>openDoc(sessionDoc.title,{step:sessionFor(x)})}>Open session checklist</button>
+          :teardown&&/Teardown guide/.test(x.n)&&<button onClick={()=>openDoc('Teardown guide',{section:x.n.match(/Teardown guide · Sections? (\d+)/)?.[1]})}>Open teardown guide</button>}
         {x.tasks?.map((task,i)=><label key={i}><input type="checkbox" checked={x.done.includes(i)} onChange={e=>modify({...x,done:e.target.checked?[...x.done,i]:x.done.filter(j=>j!==i)},(e.target.checked?'Completed ':'Reopened ')+task)}/>{task}</label>)}
       </article>)}
     </>}
@@ -186,8 +190,9 @@ export default function TabAudio({theme}){
       {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
         record={recordFor(data,doc.title)} step={step} onStep={atStep}
         onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
-        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide key={doc.title} doc={doc} record={recordFor(data,doc.title)} session={step} section={section}
-        onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}/>:<><p className="scope-note">Read-only reference. Track task completion under Install.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
+        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
+        onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
+        onNotes={doc===master?notes=>update(setNotes(live.current.data,doc.title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+back.split(' · ')[0]:'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </>}
     {view==='History'&&data.log.map((x,i)=><article key={i}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View paths</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
@@ -206,5 +211,5 @@ export default function TabAudio({theme}){
             {k==='n'?<textarea rows={7} {...props}/>:k==='s'?<select {...props}><option value="">Unset</option>{labels.map(v=><option key={v}>{v}</option>)}</select>:<input required={!i} {...props}/>}</label>})}
         <div className="ag-row">{form.source&&!form.tasks&&<button type="button" className="ag-delete" onClick={remove}>Delete</button>}<button type="button" onClick={()=>open(null)}>Cancel</button><button className="ag-primary" disabled={!form.t.trim()}>Save changes</button></div>
       </form>}</dialog>}
-  </section>
+  </section></Theme.Provider>
 }

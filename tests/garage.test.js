@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
-import { parseGuide, sessionPlan } from '../src/utils/sessions.js'
+import { parseGuide, sessionPlan, findSession } from '../src/utils/sessions.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
@@ -139,4 +139,35 @@ test('a pack carries its session plan, and a bad plan is refused', () => {
   const pack={format:'garage-docs-1',docs:[guideDoc()]}
   assert.equal(applyDocs(sample(),pack).docs.at(-1).sessions.length,2)
   assert.throws(()=>applyDocs(sample(),{...pack,docs:[{...guideDoc(),sessions:[{title:1}]}]}))
+})
+
+const master = {title:'Install plan',type:'text',text:'# Plan\n\n## 1. Prep\n\n**Steps**\n\n1. Count parts.\n',sessions:[
+  {title:'Session 0 · Prep',group:'Prep',parts:[{s:'1',phase:'Steps',title:'Prep'}]},
+  {title:'Session 1A · Door',group:'Teardown',parts:[{doc:'Teardown',s:'1',phase:'Remove',title:'Door off'},{doc:'Missing',s:'1',title:'Gone'}]},
+  {title:'Session 1B · Door',group:'Teardown',parts:[{doc:'Teardown',s:'1',phase:'Remove',title:'Door off'}]}]}
+test('one plan takes its steps from other guides', () => {
+  const docs=[master,guideDoc()], plan=sessionPlan(master,docs)
+  assert.deepEqual(plan.map(x=>[x.group,x.items.length]),[['Prep',1],['Teardown',1],['Teardown',1]])
+  assert.equal(plan[1].parts[0].steps[1].text,'Lift it off. 2.6 Nm')
+  assert.deepEqual([plan[1].parts[0].source.title,plan[1].parts[0].source.section],['Teardown','1'])
+  assert.notEqual(plan[1].items[0].key,plan[2].items[0].key)
+  // an edited guide clears the tick in the plan that uses it
+  const r=recordFor(setCheck({...sample(),docs},'Install plan',plan[1].items[0],true),'Install plan')
+  assert.equal(countDone(r,sessionPlan(master,docs)[1].items),1)
+  assert.equal(countDone(r,sessionPlan(master,[master,guideDoc(guideText.replace('2.6 Nm','3 Nm'))])[1].items),0)
+  assert.equal(findSession(master,'Session 1 · Left'),'Session 1A · Door')
+  assert.equal(findSession(master,'Session 0 · Prep'),'Session 0 · Prep')
+  assert.equal(findSession(master,'Session 10 · x'),undefined)
+})
+test('a library pack retires old documents, sets the order and keeps ticks and notes', () => {
+  const before=setNotes(setCheck(sample(),'Guide',step,true),'Guide','4.8 mm')
+  const pack={format:'garage-docs-2',release:'r3',remove:['Guide'],docs:[{...master,figures:{board:'<svg/>'}},guideDoc()]}
+  const d=applyDocs(before,pack)
+  assert.deepEqual(d.docs.map(x=>x.title),['Install plan','Teardown','Parts list'])
+  assert.deepEqual(d.docs[0].figures,{board:'<svg/>'})
+  assert.deepEqual(d.checks,before.checks)
+  assert.deepEqual(d.rows,before.rows)
+  assert.match(d.log[0].message,/Retired Guide/)
+  assert.throws(()=>applyDocs(before,{...pack,docs:[{...master,figures:{board:1}}]}))
+  assert.throws(()=>applyDocs(before,{...pack,remove:'Guide'}))
 })

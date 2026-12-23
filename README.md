@@ -30,9 +30,10 @@ Open a pull request: both test suites run there and again before every deploy. T
 
 ## Audio documents
 
-Audio > Overview > **Import backup** accepts two kinds of file:
+Audio > Overview > **Import backup** accepts three kinds of file:
 
 - `garage-1`: a full backup. It replaces the audio records on that device.
+- `garage-docs-2`: a library pack. It adds or updates documents by title, and can retire old documents by title, set the library order and carry drawings. Ticks and notes are never removed.
 - `garage-docs-1`: a document pack. It adds or updates reference documents by title and leaves tasks, stock, ticks and notes alone.
 
 ```json
@@ -46,6 +47,32 @@ A Markdown document can also carry `sessions`, which turns its numbered lists in
 ```json
 "sessions": [{ "title": "Session 1 · Left front cabin", "parts": [{ "s": "3", "phase": "Remove", "as": "Left" }] }]
 ```
+
+A document titled `Install plan` is the one checklist for the whole build. Its parts name the guide they come from with `doc`, so the steps live in one guide and the ticks live in the plan. While it is present, the older task list under Install is hidden, not deleted.
+
+### Guide format
+
+Every guide uses the same layout, so the app shows them all the same way:
+
+```markdown
+## 6. Section title
+
+One line on what this section does.
+
+| Need | Section title |
+| --- | --- |
+| Tools | ... |
+| Parts | ... |
+
+**Remove**
+
+1. Step
+
+![What the drawing shows](#figure-name)
+```
+
+List names are `Remove`, `Treat`, `Install`, `Steps` or `Checks`, in the order the work happens. Drawings are SVG text in the document's `figures`, using the color variables in `LibraryDocument.jsx`.
+
 
 `s` is the section number, `sub` a `###` heading, `phase` the bold line above the list, and `nums` picks steps. Each part is one checkbox with its steps listed under it. If a step's wording changes, that part's tick clears.
 

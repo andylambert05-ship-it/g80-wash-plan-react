@@ -80,3 +80,8 @@
 .ag-session li::marker { color:var(--accent); font-weight:700 }
 .ag-session li p { margin:0; white-space:normal }
 .ag .ag-note { padding:10px 14px; border-left:3px solid var(--amber); background:var(--card2); color:var(--t1); white-space:pre-wrap }
+
+.garage-doc .ag-figure img { display:block; width:100%; min-width:540px; height:auto }
+.garage-doc .ag-figure { display:block; max-width:720px; overflow-x:auto; margin:14px auto; padding:10px; background:var(--card2); border:1px solid var(--bd); border-radius:12px }
+.ag-sessions h3 { font-size:14px; color:var(--t3); margin:10px 0 0; flex:none }
+.ag .ag-source { background:none; border:0; padding:8px 0; color:var(--accent); font-size:13px; text-align:left }
