@@ -45,7 +45,7 @@ export default function WashDayPicker() {
         </div>
         {detail && (
           <div className="wdp-detail">
-            <span style={{ color: RATING_COLORS[detail.rating], fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <span style={{ color: RATING_COLORS[detail.rating], fontWeight: 700 }}>
               {detail.rating === 'good' ? 'Good' : detail.rating === 'ok' ? 'Fair' : 'Poor'} · {detail.score}/100
             </span>
             {' — '}{detail.tempF}°F · UV {detail.uv} · {detail.wind}mph wind · {detail.rainProb}% rain

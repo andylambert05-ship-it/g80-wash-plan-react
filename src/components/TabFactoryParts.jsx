@@ -35,24 +35,24 @@ export default function TabFactoryParts({ data }) {
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 10px' }}>
-        <div style={{ fontSize: 13, color: 'var(--t3)', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 700 }}>
+        <div style={{ fontSize: 13, color: 'var(--t3)', fontWeight: 700 }}>
           {items.length} part{items.length !== 1 ? 's' : ''} tracked
         </div>
-        <button onClick={() => setShowForm(true)} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', border: '1px solid #0066b1', background: 'transparent', color: '#0066b1', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>
+        <button className="gbtn" onClick={() => setShowForm(true)}>
           <i className="ti ti-plus" style={{ fontSize: 12 }} aria-hidden="true" /> Log part
         </button>
       </div>
 
       {items.length === 0 && (
         <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontSize: 12, border: '1px dashed var(--bd2)', background: 'var(--card)' }}>
-          <i className="ti ti-archive" style={{ fontSize: 28, display: 'block', marginBottom: 8, opacity: 0.4 }} aria-hidden="true" />
+          <i className="ti ti-archive" style={{ fontSize: 28, display: 'block', width: '1em', margin: '0 auto 8px', opacity: 0.4 }} aria-hidden="true" />
           No factory parts logged yet. When you remove an OEM component, log it here so you know where to find it for reinstall.
         </div>
       )}
 
       {order.map(modName => (
         <div key={modName} style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t2)', textTransform: 'uppercase', letterSpacing: '0.1em', padding: '8px 0', borderBottom: '1px solid var(--bd)', marginBottom: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t2)', padding: '8px 0', borderBottom: '1px solid var(--bd)', marginBottom: 8 }}>
             <i className="ti ti-arrow-right" style={{ fontSize: 13, marginRight: 6 }} aria-hidden="true" />
             {modName}
           </div>
@@ -70,10 +70,10 @@ export default function TabFactoryParts({ data }) {
 
 function PartCard({ part, onEdit }) {
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--bd)', padding: 12, marginBottom: 6 }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--bd)', borderRadius: 12, padding: 12, marginBottom: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 6 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--t1)', lineHeight: 1.3 }}>{part.component}</div>
-        <button onClick={onEdit} style={{ background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', padding: '3px 8px', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', flexShrink: 0 }}>Edit</button>
+        <button className="gbtn small" onClick={onEdit} style={{ flexShrink: 0 }}>Edit</button>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 13, color: 'var(--t2)' }}>
@@ -81,7 +81,7 @@ function PartCard({ part, onEdit }) {
         <span style={{ fontWeight: 500 }}>{part.location}</span>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 13, color: 'var(--t3)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700, marginBottom: part.notes ? 8 : 0 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 13, color: 'var(--t3)', fontWeight: 700, marginBottom: part.notes ? 8 : 0 }}>
         {part.partNumber && <span style={{ background: 'var(--card2)', padding: '2px 6px', border: '1px solid var(--bd2)' }}>P/N {part.partNumber}</span>}
         {part.condition && <span style={{ background: 'var(--card2)', padding: '2px 6px', border: '1px solid var(--bd2)', color: CONDITION_COLORS[part.condition] || 'var(--t3)' }}>{part.condition}</span>}
         {part.removedDate && <span style={{ background: 'var(--card2)', padding: '2px 6px', border: '1px solid var(--bd2)' }}>Removed {part.removedDate}</span>}
@@ -147,7 +147,7 @@ function FactoryPartForm({ part, onClose }) {
 
   const inp = (label, key, props = {}) => (
     <div style={{ marginBottom: 10 }}>
-      <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
+      <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
       <input value={form[key] || ''} onChange={e => f(key, e.target.value)} {...props}
         style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
     </div>
@@ -155,10 +155,10 @@ function FactoryPartForm({ part, onClose }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, overflowY: 'auto', padding: 16 }}>
-      <div style={{ maxWidth: 600, margin: '0 auto', background: 'var(--card)', border: '1px solid var(--bd2)', padding: 18 }}>
+      <div style={{ maxWidth: 600, margin: '0 auto', background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 14, padding: 18 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            <i className="ti ti-archive" style={{ marginRight: 6, color: '#0066b1' }} aria-hidden="true" />
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)' }}>
+            <i className="ti ti-archive" style={{ marginRight: 6, color: 'var(--accent)' }} aria-hidden="true" />
             {isEdit ? 'Edit factory part' : 'Log factory part'}
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 18 }}>×</button>
@@ -170,7 +170,7 @@ function FactoryPartForm({ part, onClose }) {
         {inp('Part number', 'partNumber', { placeholder: 'e.g. 51138072085' })}
 
         <div style={{ marginBottom: 10 }}>
-          <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Condition</label>
+          <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Condition</label>
           <select value={form.condition} onChange={e => f('condition', e.target.value)}
             style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}>
             {CONDITIONS.map(c => <option key={c} value={c}>{c}</option>)}
@@ -187,7 +187,7 @@ function FactoryPartForm({ part, onClose }) {
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Notes</label>
+          <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Notes</label>
           <textarea value={form.notes || ''} onChange={e => f('notes', e.target.value)}
             placeholder="e.g. Removed 2 clips broke — replacements in same bin. Reinstall: bumper-off recommended."
             rows={3}
@@ -197,12 +197,10 @@ function FactoryPartForm({ part, onClose }) {
         <SyncStatus status={syncStatus} />
 
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-          <button onClick={save} disabled={syncStatus.status === 'syncing'}
-            style={{ flex: 1, padding: '9px 14px', background: '#0066b1', border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', opacity: syncStatus.status === 'syncing' ? 0.5 : 1 }}>
+          <button className="gbtn primary" onClick={save} disabled={syncStatus.status === 'syncing'} style={{ flex: 1 }}>
             {isEdit ? 'Save changes' : 'Add part'}
           </button>
-          <button onClick={onClose}
-            style={{ padding: '9px 14px', background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>
+          <button className="gbtn" onClick={onClose}>
             Cancel
           </button>
         </div>
@@ -210,11 +208,11 @@ function FactoryPartForm({ part, onClose }) {
         {isEdit && (
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--bd)' }}>
             {!confirmDelete ? (
-              <button onClick={() => setConfirmDelete(true)} style={{ fontSize: 13, color: '#cc1e1e', background: 'transparent', border: '1px solid #2a0000', padding: '6px 12px', cursor: 'pointer', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Remove from log</button>
+              <button className="gbtn danger" onClick={() => setConfirmDelete(true)}>Remove from log</button>
             ) : (
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={remove} style={{ flex: 1, padding: '7px 12px', background: '#cc1e1e', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>Confirm remove</button>
-                <button onClick={() => setConfirmDelete(false)} style={{ padding: '7px 12px', background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>Cancel</button>
+                <button className="gbtn danger solid" onClick={remove} style={{ flex: 1 }}>Confirm remove</button>
+                <button className="gbtn" onClick={() => setConfirmDelete(false)}>Cancel</button>
               </div>
             )}
           </div>

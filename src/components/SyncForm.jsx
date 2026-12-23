@@ -91,7 +91,7 @@ export function ChemicalLookup({ onResult }) {
 
   return (
     <div style={{ marginBottom: 20, paddingBottom: 16, borderBottom: '1px solid var(--bd)' }}>
-      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t3)', marginBottom: 6 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', marginBottom: 6 }}>
         <i className="ti ti-search" aria-hidden="true" /> Chemical lookup
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
@@ -102,8 +102,7 @@ export function ChemicalLookup({ onResult }) {
           placeholder="e.g. CarPro Eraser, Koch Chemie GSF..."
           style={{ flex: 1, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, outline: 'none' }}
         />
-        <button onClick={search} disabled={loading || !query.trim()}
-          style={{ padding: '8px 16px', background: loading ? 'var(--card2)' : '#0066b1', color: loading ? 'var(--t3)' : '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: loading ? 'default' : 'pointer', flexShrink: 0 }}>
+        <button className="gbtn primary" onClick={search} disabled={loading || !query.trim()} style={{ flexShrink: 0 }}>
           {loading ? 'Searching...' : 'Search'}
         </button>
       </div>
@@ -114,10 +113,10 @@ export function ChemicalLookup({ onResult }) {
         <div style={{ background: 'var(--card2)', border: '1px solid var(--accent)', padding: 14, marginBottom: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 2 }}>{preview.name}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)', marginBottom: 2 }}>{preview.name}</div>
               <div style={{ fontSize: 13, color: 'var(--t3)' }}>{preview.category}</div>
             </div>
-            <span style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '2px 8px', background: 'var(--tint)', color: 'var(--accent)', border: '1px solid var(--accent)' }}>Found</span>
+            <span style={{ fontSize: 13, fontWeight: 700, padding: '2px 8px', background: 'var(--tint)', color: 'var(--accent)', border: '1px solid var(--accent)' }}>Found</span>
           </div>
           {preview.usedOn && <div style={{ fontSize: 13, color: 'var(--t2)', marginBottom: 8, fontWeight: 400, lineHeight: 1.5 }}>{preview.usedOn}</div>}
           {preview.dilutions?.map((d, i) => (
@@ -125,8 +124,7 @@ export function ChemicalLookup({ onResult }) {
               {d.context}: <span style={{ fontWeight: 400, color: 'var(--t2)' }}>{d.ratio}{d.amount ? ` (${d.amount})` : ''}</span>
             </div>
           ))}
-          <button onClick={() => onResult(preview)}
-            style={{ width: '100%', marginTop: 12, padding: '9px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}>
+          <button className="gbtn primary" onClick={() => onResult(preview)} style={{ width: '100%', marginTop: 12 }}>
             + Add to inventory
           </button>
         </div>
@@ -196,7 +194,7 @@ export function AddChemicalForm({ data, onClose }) {
 
   const inp = (label, key, opts = {}) => (
     <div style={{ marginBottom: 10 }}>
-      <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
+      <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
       <input type={opts.type || 'text'} value={form[key]} onChange={e => f(key, e.target.value)} placeholder={opts.placeholder}
         style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
     </div>
@@ -205,12 +203,11 @@ export function AddChemicalForm({ data, onClose }) {
   const canSave = form.name.trim() && form.category.trim() && form.modes.length > 0 && syncStatus?.type !== 'saving'
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', padding: 20, marginBottom: 16 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Add Chemical
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button onClick={() => setShowLookup(s => !s)}
-            style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '3px 10px', border: '1px solid var(--bd2)', background: showLookup ? '#0066b1' : 'transparent', color: showLookup ? '#fff' : 'var(--t3)', cursor: 'pointer' }}>
+          <button className={`gbtn small${showLookup ? ' primary' : ''}`} aria-expanded={showLookup} onClick={() => setShowLookup(s => !s)}>
             <i className="ti ti-search" aria-hidden="true" /> Lookup
           </button>
           {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
@@ -219,7 +216,7 @@ export function AddChemicalForm({ data, onClose }) {
       {showLookup && <ChemicalLookup onResult={handleLookupResult} />}
       {inp('Product name *', 'name', { placeholder: 'e.g. CarPro HydrO2 Foam' })}
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Category *</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Category *</label>
         <select value={form.category} onChange={e => f('category', e.target.value)}
           style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}>
           <option value="">— Select or type below —</option>
@@ -229,16 +226,16 @@ export function AddChemicalForm({ data, onClose }) {
           style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
       </div>
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Appears in wash modes</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Appears in wash modes</label>
         <div style={{ fontSize: 13, color: 'var(--t3)', fontWeight: 400, marginBottom: 8 }}>Select which washes this chemical is used in. Defaults to both.</div>
         <div style={{ display: 'flex', gap: 8 }}>
           {[['normal', 'Bi-weekly Wash'], ['maint', 'Deep Clean']].map(([val, lbl]) => {
             const active = form.modes.includes(val)
             return (
-              <button key={val} onClick={() => {
+              <button className={`gbtn${active ? ' primary' : ''}`} aria-pressed={active} key={val} onClick={() => {
                 const has = form.modes.includes(val)
                 f('modes', has && form.modes.length > 1 ? form.modes.filter(m => m !== val) : [...new Set([...form.modes, val])])
-              }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', border: '1px solid', fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', background: active ? '#0066b1' : 'transparent', color: active ? '#fff' : 'var(--t3)', borderColor: active ? '#0066b1' : 'var(--bd2)' }}>
+              }}>
                 <i className={`ti ${active ? 'ti-checkbox' : 'ti-square'}`} style={{ fontSize: 12 }} aria-hidden="true" />
                 {lbl}
               </button>
@@ -272,23 +269,23 @@ export function AddChemicalForm({ data, onClose }) {
           {inp('Shelf life', 'shelfLife', { placeholder: 'e.g. 2 years unopened' })}
           {inp('Storage note', 'storageNote', { placeholder: 'e.g. Keep above 40°F' })}
 
-          <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t3)', marginBottom: 10, marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--bd)' }}>Dilutions</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', marginBottom: 10, marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--bd)' }}>Dilutions</div>
           {form.dilutions.map((d, i) => (
             <div key={i} style={{ background: 'var(--card2)', border: '1px solid var(--bd)', padding: 12, marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Dilution {i + 1}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)' }}>Dilution {i + 1}</div>
                 {form.dilutions.length > 1 && <button onClick={() => removeDil(i)} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 14 }}>×</button>}
               </div>
               {[['Context', 'context', 'e.g. Foam cannon — per CarPro'], ['Ratio', 'ratio', 'e.g. 400–500:1'], ['Amount', 'amount', 'e.g. 12–15ml per 6L'], ['Note', 'note', 'e.g. Do not exceed 3 min dwell']].map(([lbl, key, ph]) => (
                 <div key={key} style={{ marginBottom: 8 }}>
-                  <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--t3)', display: 'block', marginBottom: 3 }}>{lbl}</label>
+                  <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 3 }}>{lbl}</label>
                   <input value={d[key]} onChange={e => updateDil(i, key, e.target.value)} placeholder={ph}
                     style={{ width: '100%', background: 'var(--card)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '6px 8px', fontSize: 12, outline: 'none' }} />
                 </div>
               ))}
             </div>
           ))}
-          <button onClick={addDil} style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', background: 'transparent', border: '1px solid var(--bd2)', padding: '5px 12px', cursor: 'pointer', marginBottom: 14 }}>
+          <button className="gbtn" onClick={addDil} style={{ marginBottom: 14 }}>
             + Add dilution
           </button>
         </>
@@ -296,8 +293,7 @@ export function AddChemicalForm({ data, onClose }) {
 
       <SyncStatus status={syncStatus} />
       <div style={{ marginTop: 12 }}>
-        <button onClick={handleSave} disabled={!canSave}
-          style={{ padding: '8px 20px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: canSave ? 'pointer' : 'default', opacity: canSave ? 1 : 0.4 }}>
+        <button className="gbtn primary" onClick={handleSave} disabled={!canSave}>
           Save
         </button>
       </div>
@@ -323,20 +319,20 @@ export function AddToolForm({ data, onClose }) {
   const canSave = form.name.trim() && form.category.trim() && syncStatus?.type !== 'saving'
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', padding: 20, marginBottom: 16 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Add Tool
         {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
       </div>
       {[['Tool name *', 'name', 'e.g. Gyeon Bathe Bucket'], ['Qty', 'qty', '1']].map(([lbl, key, ph]) => (
         <div key={key} style={{ marginBottom: 10 }}>
-          <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{lbl}</label>
+          <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{lbl}</label>
           <input value={form[key]} onChange={e => f(key, e.target.value)} placeholder={ph}
             style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
         </div>
       ))}
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Category *</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Category *</label>
         <select value={form.category} onChange={e => f('category', e.target.value)}
           style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}>
           <option value="">— Select or type below —</option>
@@ -346,14 +342,13 @@ export function AddToolForm({ data, onClose }) {
           style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
       </div>
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Used for</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Used for</label>
         <textarea value={form.usedFor} onChange={e => f('usedFor', e.target.value)} placeholder="e.g. Wheels and prewash foam application" rows={2}
           style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, resize: 'vertical', outline: 'none' }} />
       </div>
       <SyncStatus status={syncStatus} />
       <div style={{ marginTop: 12 }}>
-        <button onClick={handleSave} disabled={!canSave}
-          style={{ padding: '8px 20px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: canSave ? 'pointer' : 'default', opacity: canSave ? 1 : 0.4 }}>
+        <button className="gbtn primary" onClick={handleSave} disabled={!canSave}>
           Save
         </button>
       </div>
@@ -389,28 +384,27 @@ export function EditChemicalForm({ chem, onClose }) {
 
   const inp = (label, key, opts = {}) => (
     <div style={{ marginBottom: 10 }}>
-      <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
+      <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
       <input type={opts.type || 'text'} value={form[key]} onChange={e => f(key, e.target.value)} placeholder={opts.placeholder}
         style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
     </div>
   )
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', padding: 20, marginBottom: 16 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Edit — {chem.name}
         {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
       </div>
       {inp('Product name', 'name')}
       {inp('Category', 'category')}
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 6 }}>Wash modes</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 6 }}>Wash modes</label>
         <div style={{ display: 'flex', gap: 8 }}>
           {[['normal', 'Bi-weekly'], ['maint', 'Deep Clean']].map(([val, lbl]) => {
             const active = form.modes.includes(val)
             return (
-              <button key={val} onClick={() => f('modes', active && form.modes.length > 1 ? form.modes.filter(m => m !== val) : [...new Set([...form.modes, val])])}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', border: '1px solid', fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', background: active ? '#0066b1' : 'transparent', color: active ? '#fff' : 'var(--t3)', borderColor: active ? '#0066b1' : 'var(--bd2)' }}>
+              <button className={`gbtn${active ? ' primary' : ''}`} aria-pressed={active} key={val} onClick={() => f('modes', active && form.modes.length > 1 ? form.modes.filter(m => m !== val) : [...new Set([...form.modes, val])])}>
                 <i className={`ti ${active ? 'ti-checkbox' : 'ti-square'}`} style={{ fontSize: 12 }} aria-hidden="true" />{lbl}
               </button>
             )
@@ -433,29 +427,28 @@ export function EditChemicalForm({ chem, onClose }) {
           {inp('Tool', 'tool')}
           {inp('Shelf life', 'shelfLife')}
           {inp('Storage note', 'storageNote')}
-          <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t3)', marginBottom: 10, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--bd)' }}>Dilutions</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', marginBottom: 10, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--bd)' }}>Dilutions</div>
           {form.dilutions.map((d, i) => (
             <div key={i} style={{ background: 'var(--card2)', border: '1px solid var(--bd)', padding: 12, marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', textTransform: 'uppercase' }}>Dilution {i + 1}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)' }}>Dilution {i + 1}</div>
                 {form.dilutions.length > 1 && <button onClick={() => removeDil(i)} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 14 }}>×</button>}
               </div>
               {[['Context', 'context', ''], ['Ratio', 'ratio', ''], ['Amount', 'amount', ''], ['Note', 'note', '']].map(([lbl, key]) => (
                 <div key={key} style={{ marginBottom: 8 }}>
-                  <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--t3)', display: 'block', marginBottom: 3 }}>{lbl}</label>
+                  <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 3 }}>{lbl}</label>
                   <input value={d[key] || ''} onChange={e => updateDil(i, key, e.target.value)}
                     style={{ width: '100%', background: 'var(--card)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '6px 8px', fontSize: 12, outline: 'none' }} />
                 </div>
               ))}
             </div>
           ))}
-          <button onClick={addDil} style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', background: 'transparent', border: '1px solid var(--bd2)', padding: '5px 12px', cursor: 'pointer', marginBottom: 14 }}>+ Add dilution</button>
+          <button className="gbtn" onClick={addDil} style={{ marginBottom: 14 }}>+ Add dilution</button>
         </>
       )}
       <SyncStatus status={syncStatus} />
       <div style={{ marginTop: 12 }}>
-        <button onClick={handleSave} disabled={!canSave}
-          style={{ padding: '8px 20px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: canSave ? 'pointer' : 'default', opacity: canSave ? 1 : 0.4 }}>
+        <button className="gbtn primary" onClick={handleSave} disabled={!canSave}>
           Save changes
         </button>
       </div>
@@ -478,20 +471,20 @@ export function EditToolForm({ tool, data, onClose }) {
   }
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', padding: 20, marginBottom: 16 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Edit — {tool.name}
         {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
       </div>
       {[['Tool name', 'name'], ['Qty', 'qty']].map(([lbl, key]) => (
         <div key={key} style={{ marginBottom: 10 }}>
-          <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{lbl}</label>
+          <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{lbl}</label>
           <input value={form[key]} onChange={e => f(key, e.target.value)}
             style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
         </div>
       ))}
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Category</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Category</label>
         <select value={form.category} onChange={e => f('category', e.target.value)}
           style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, marginBottom: 6 }}>
           <option value="">— Select category —</option>
@@ -501,14 +494,13 @@ export function EditToolForm({ tool, data, onClose }) {
           style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
       </div>
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Used for</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Used for</label>
         <textarea value={form.usedFor} onChange={e => f('usedFor', e.target.value)} rows={2}
           style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, resize: 'vertical', outline: 'none' }} />
       </div>
       <SyncStatus status={syncStatus} />
       <div style={{ marginTop: 12 }}>
-        <button onClick={handleSave} disabled={!canSave}
-          style={{ padding: '8px 20px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: canSave ? 'pointer' : 'default', opacity: canSave ? 1 : 0.4 }}>
+        <button className="gbtn primary" onClick={handleSave} disabled={!canSave}>
           Save changes
         </button>
       </div>
@@ -531,27 +523,26 @@ export function EditReminderForm({ reminder, onClose }) {
   }
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', padding: 20, marginBottom: 16 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Edit — {reminder.name}
         {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
       </div>
       {[['Name', 'name', 'text', ''], ['Interval (days)', 'interval', 'number', ''], ['Interval label', 'intervalLabel', 'text', 'e.g. Every 3 weeks']].map(([lbl, key, type, ph]) => (
         <div key={key} style={{ marginBottom: 10 }}>
-          <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{lbl}</label>
+          <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{lbl}</label>
           <input type={type} value={form[key]} onChange={e => f(key, e.target.value)} placeholder={ph}
             style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
         </div>
       ))}
       <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Notes</label>
+        <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Notes</label>
         <textarea value={form.notes} onChange={e => f('notes', e.target.value)} rows={2}
           style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, resize: 'vertical', outline: 'none' }} />
       </div>
       <SyncStatus status={syncStatus} />
       <div style={{ marginTop: 12 }}>
-        <button onClick={handleSave} disabled={!canSave}
-          style={{ padding: '8px 20px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: canSave ? 'pointer' : 'default', opacity: canSave ? 1 : 0.4 }}>
+        <button className="gbtn primary" onClick={handleSave} disabled={!canSave}>
           Save changes
         </button>
       </div>

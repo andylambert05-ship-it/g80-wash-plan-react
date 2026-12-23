@@ -138,6 +138,7 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 }
 @media(max-width:360px) {
   .mode-row .mbtn {font-size:14px!important;padding-inline:6px;gap:5px}
+  .subnav-btn {font-size:14px!important}
 }
 @media(prefers-reduced-motion:reduce) {
   .tab-panel,.prog-bar,.step-chevron {animation:none;transition:none}
@@ -169,6 +170,28 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .install .au-check.on {background:var(--tint)}
 .install .au-check:hover {background:var(--card2)}
 .install summary:focus-visible,.install button:focus-visible {outline-offset:-3px}
+
+/* Dark drop-downs and date pickers in dark mode */
+:root[data-theme=dark] {color-scheme:dark}
+:root[data-theme=light] {color-scheme:light}
+.app .panel :is(input:not([type=checkbox]),select,textarea),.app :is(input:not([type=checkbox]),textarea,select)[style] {border-radius:9px;min-height:40px}
+.app select {appearance:none;-webkit-appearance:none;color:var(--t1);background-color:var(--card2);
+  background-image:linear-gradient(45deg,transparent 50%,var(--t3) 50%),linear-gradient(-45deg,transparent 50%,var(--t3) 50%)!important;
+  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%!important;background-size:5px 5px!important;background-repeat:no-repeat!important;padding-right:32px!important}
+.app .detail-toggle {font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;border-radius:9px;min-height:42px}
+
+/* One button style for forms, Upgrades and More */
+.app .gbtn {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 15px;cursor:pointer;
+  border:1px solid var(--bd2);border-radius:9px;background:var(--card2);color:var(--t1);
+  font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.2}
+.app .gbtn:hover {border-color:var(--accent)}
+.app .gbtn i {font-size:16px;margin:0}
+.app .gbtn.primary {background:var(--accent);color:var(--on-accent);border-color:transparent}
+.app .gbtn.danger {color:#ff7979;background:transparent;border-color:#cc1e1e80}
+[data-theme=light] .app .gbtn.danger {color:#b02020}
+.app .gbtn.danger.solid {background:#b02020;color:#fff}
+.app .gbtn.small {min-height:36px;padding:6px 12px;font-size:13px}
+.app .gbtn:disabled {opacity:.45;cursor:default}
 
 /* Shared controls and surfaces for Inventory and Care */
 :is(.inventory-panel,.care-panel) {--inset:20px;line-height:1.5;overflow-wrap:anywhere}
