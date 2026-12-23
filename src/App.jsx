@@ -33,6 +33,7 @@ import TabUpgrades from './components/TabUpgrades'
 import TabHistory from './components/TabHistory'
 import TabReminders from './components/TabReminders'
 import TabSettings from './components/TabSettings'
+import GarageSearch from './components/GarageSearch'
 import Dashboard from './components/Dashboard'
 import TabAudio from './components/TabAudio'
 import { AddChemicalForm, AddToolForm } from './components/SyncForm'
@@ -83,7 +84,22 @@ export default function App() {
     try { return localStorage.getItem('gwp_tab') || 'home' } catch { return 'home' }
   })
   const [destination, setDestination] = useState(null)
-  function navigate(tab, target = null) {
+  const [searching, setSearching] = useState(false)
+  const [hit, setHit] = useState(null)
+  const [visit, setVisit] = useState(0)
+  useEffect(() => {
+    function shortcut(e) {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k' || e.altKey) return
+      if (document.querySelector('dialog[open], [role="dialog"]:not([hidden])')) return
+      e.preventDefault()
+      setSearching(true)
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
+  function navigate(tab, target = null, result = null) {
+    setHit(result)
+    if (result) setVisit(n => n + 1)
     setDestination(target)
     if (target && SUBTABS[tab]) setSub(prev => ({ ...prev, [tab]: target }))
     setActiveTab(tab)
@@ -94,15 +110,38 @@ export default function App() {
     try { return { ...DEFAULT_SUB, ...JSON.parse(localStorage.getItem('gwp_sub') || '{}') } }
     catch { return DEFAULT_SUB }
   })
-  const { mode, setMode, done, toggleStep, resetSteps, engDone, toggleEng, resetEng, intDone, toggleInt, resetInt } = useWashState()
+  const { mode: savedMode, setMode: saveMode, done, toggleStep, resetSteps, engDone, toggleEng, resetEng, intDone, toggleInt, resetInt } = useWashState()
+  const mode = hit?.mode || savedMode
+  function setMode(value) {
+    setHit(null)
+    saveMode(value)
+  }
   const data = useMemo(() => washView(rawData), [rawData])
   const [theme, setTheme] = useState(() => localStorage.getItem('gwp_theme') || 'dark')
   const [addForm, setAddForm] = useState(null) // 'chemical' | 'tool'
   const [pendingOps, setPendingOps] = useState(getPendingOps)
 
   const activeSub = sub[activeTab] || null
-  const setActiveSub = (id) => setSub(s => ({ ...s, [activeTab]: id }))
-  const panelKey = `${activeTab}-${activeSub || ''}`
+  const setActiveSub = (id) => navigate(activeTab, id)
+  const panelKey = `${activeTab}-${activeSub || ''}-${visit}`
+  useEffect(() => {
+    if (!hit) return
+    const frame = requestAnimationFrame(() => {
+      const match = [...document.querySelectorAll('.tab-panel [data-result]')]
+        .find(el => el.dataset.result === String(hit.anchor))
+      const guide = hit.doc && document.querySelector('.ag-steps, .ag .garage-doc, .ag iframe')
+      const target = match || guide || document.querySelector('.garage h1')
+      if (!target) return
+      target.tabIndex = -1
+      target.focus({ preventScroll: true })
+      if (guide && !hit.step && !hit.section) guide.scrollIntoView({ block: 'start' })
+      if (match) {
+        match.scrollIntoView({ block: match.offsetHeight > innerHeight - 180 ? 'start' : 'center' })
+        match.classList.add('search-destination')
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [hit])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -264,12 +303,17 @@ export default function App() {
         })}
       </nav>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button className="theme-toggle" aria-label="Search Garage" title="Search Garage (⌘K or Ctrl+K)" aria-keyshortcuts="Meta+k Control+k" onClick={() => setSearching(true)}>
+              <i className="ti ti-search" aria-hidden="true" />
+            </button>
             <button className="theme-toggle" onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-label="Toggle theme">
               <i className={`ti ${theme === 'dark' ? 'ti-sun' : 'ti-moon'}`} aria-hidden="true" />
             </button>
           </div>
         </div>
       </div>
+      {searching && <GarageSearch data={data} mode={savedMode} onClose={() => setSearching(false)}
+        onChoose={result => { setSearching(false); navigate(result.tab, result.target, result) }} />}
       <header className="garage">
         <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
         <h1>{{home:'Dashboard', wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
@@ -366,11 +410,11 @@ export default function App() {
         {activeTab === 'care' && activeSub === 'between' && <TabBetweenWash data={data} />}
         {activeTab === 'care' && activeSub === 'seasonal' && <TabSeasonal data={data} />}
 
-        {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades initialSection={destination} data={data} /></ErrorBoundary>}
+        {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades hit={hit} initialSection={destination} data={data} /></ErrorBoundary>}
 
-        {activeTab === 'audio' && <ErrorBoundary><TabAudio initialView={destination} theme={theme} /></ErrorBoundary>}
+        {activeTab === 'audio' && <ErrorBoundary><TabAudio hit={hit} initialView={destination} theme={theme} /></ErrorBoundary>}
 
-        {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory data={data} mode={mode} done={done} /></ErrorBoundary>}
+        {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory fromSearch={!!hit} data={data} mode={mode} done={done} /></ErrorBoundary>}
         {activeTab === 'more' && activeSub === 'settings' && <ErrorBoundary><TabSettings /></ErrorBoundary>}
 
         {/* Floating add forms */}
