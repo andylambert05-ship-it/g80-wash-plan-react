@@ -64,8 +64,8 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
   }))
   function save(next){
     try{localStorage.setItem(key,JSON.stringify(next))}
-    catch{tell('Storage full or unavailable. Your change was not saved. Export a backup.');return false}
-    live.current=next;set(next);tell('');return true
+    catch{window.dispatchEvent(new Event('garage-audio-error'));tell('Storage full or unavailable. Your change was not saved. Export a backup.');return false}
+    live.current=next;set(next);tell('');window.dispatchEvent(new Event('garage-audio-saved'));return true
   }
   async function send(download=false){
     if(lock.current||live.current.blocked||location.protocol==='file:')return
@@ -75,7 +75,8 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
     const start=live.current
     try{
       const {merged,...next}=await sync(start,token,download)
-      if(start===live.current)save(next)
+      next.syncedAt=Date.now()
+      if(start===live.current){if(save(next))window.dispatchEvent(new Event('garage-audio-ok'))}
       // Edited again while this was sending: put the newer edits on top of what the cloud now has.
       else if(live.current.dirty&&!download){
         const data=merge(baseOf(start.data),live.current.data,next.data)
@@ -84,7 +85,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       if(merged)inform('Changes from two devices were combined.')
       // An older server has no packs. That is not worth a message.
       fetchPack(token).then(setOffer,()=>{})
-    }catch(e){tell(e instanceof TypeError?'No connection. Your changes are saved on this device and sync when you are back online.':e.message)}
+    }catch(e){window.dispatchEvent(new Event('garage-audio-error'));tell(e instanceof TypeError?'No connection. Your changes are saved on this device and sync when you are back online.':e.message)}
     finally{lock.current=false;working(false)}
   }
   useEffect(()=>{

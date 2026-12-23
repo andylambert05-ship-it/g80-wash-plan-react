@@ -66,6 +66,18 @@ export async function testConnection(token) {
 // each queued mutation builds on the previous one) and flushed automatically
 // when connectivity returns.
 
+let lastReadFailed = false
+export function washDeviceState() {
+  const pending = loadJSON(PENDING_KEY), cache = loadJSON(CACHE_PLAN_KEY)
+  const plan = pending?.data || cache?.content
+  return {available: !!plan?.washSteps && Array.isArray(plan.chemicals), pending:pending?.ops || 0,
+    last:cache?.ts, failed:lastReadFailed}
+}
+function reportWash(failed) {
+  lastReadFailed = failed
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('garage-wash-status'))
+}
+
 export async function fetchFile() {
   // Unsynced local edits are the newest truth — serve them so the UI doesn't
   // flicker back to the stale server copy while offline.
@@ -78,14 +90,17 @@ export async function fetchFile() {
     }
     const body = await res.json()
     if (pending) {
+      reportWash(false)
       // Network is back — kick off a flush, but keep showing local edits until it lands.
       flushPending()
       return { content: pending.data, sha: body.updated_at, offline: true }
     }
     saveJSON(CACHE_PLAN_KEY, { content: body.data, sha: body.updated_at, ts: Date.now() })
+    reportWash(false)
     // `sha` keeps the old call shape; it carries updated_at for optimistic writes.
     return { content: body.data, sha: body.updated_at }
   } catch (e) {
+    reportWash(true)
     if (pending) return { content: pending.data, sha: null, offline: true }
     const cached = loadJSON(CACHE_PLAN_KEY)
     if (cached) return { content: cached.content, sha: cached.sha, offline: true }
@@ -151,6 +166,7 @@ export async function flushPending() {
     await writeFile({ token }, pending.data, null)
     try { localStorage.removeItem(PENDING_KEY) } catch {}
     saveJSON(CACHE_PLAN_KEY, { content: pending.data, sha: null, ts: Date.now() })
+    reportWash(false)
     notifyPending()
     try { window.dispatchEvent(new CustomEvent('plan-saved', { detail: pending.data })) } catch {}
     return true
@@ -182,6 +198,7 @@ async function mutate(config, fn) {
     try { localStorage.removeItem(PENDING_KEY) } catch {}
     notifyPending()
     saveJSON(CACHE_PLAN_KEY, { content: final, sha: null, ts: Date.now() })
+    reportWash(false)
   } catch (e) {
     if (!e.network) throw e // real server rejection (auth, validation) — surface it
     queuePending(final)

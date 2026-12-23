@@ -43,7 +43,8 @@ import { AddChemicalForm, AddToolForm } from './components/SyncForm'
 import WeatherBanner from './components/WeatherBanner'
 import WashDayPicker from './components/WashDayPicker'
 import Modal from './components/Modal'
-import { fetchFile, flushPending, getPendingOps } from './utils/PlanStore'
+import DeviceStatus from './components/DeviceStatus'
+import { fetchFile, flushPending } from './utils/PlanStore'
 
 // ── 6 top-level tabs with sub-navigation ────────────────────────────────────
 const TABS = [
@@ -141,7 +142,7 @@ export default function App() {
   const data = useMemo(() => washView(rawData), [rawData])
   const [theme, setTheme] = useState(() => localStorage.getItem('gwp_theme') || 'dark')
   const [addForm, setAddForm] = useState(null) // 'chemical' | 'tool'
-  const [pendingOps, setPendingOps] = useState(getPendingOps)
+
 
   const activeSub = sub[activeTab] || null
   const setActiveSub = (id) => navigate(activeTab, id)
@@ -230,13 +231,6 @@ export default function App() {
       .catch(err => setError(err.message))
     // Retry any writes queued while offline
     flushPending()
-  }, [])
-
-  // Offline write queue indicator
-  useEffect(() => {
-    const onPending = (e) => setPendingOps(e.detail?.ops ?? getPendingOps())
-    window.addEventListener('plan-pending', onPending)
-    return () => window.removeEventListener('plan-pending', onPending)
   }, [])
 
   if (error && !data) return (
@@ -349,6 +343,7 @@ export default function App() {
         <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
         <h1>{{home:'Dashboard', wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
       </header>
+      <DeviceStatus openAudio={()=>navigate('audio','Overview')} />
       {showModeRow && (
           <div className="mode-row">
             <button
@@ -364,16 +359,6 @@ export default function App() {
               <i className="ti ti-shield-check" aria-hidden="true" /> Deep Clean
             </button>
           </div>
-      )}
-
-      {error && <p role="status">Offline wash snapshot · reconnect to refresh.</p>}
-      {pendingOps > 0 && (
-        <div style={{ padding: '10px 20px 0' }}>
-          <button className="pending-pill" onClick={() => flushPending()} title="Tap to retry sync">
-            <i className="ti ti-cloud-off" aria-hidden="true" />
-            {pendingOps} change{pendingOps !== 1 ? 's' : ''} pending sync — tap to retry
-          </button>
-        </div>
       )}
 
       {/* Sub-navigation */}
