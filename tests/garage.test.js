@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
 import { parseGuide, sessionPlan, findSession, tickReport } from '../src/utils/sessions.js'
-import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow } from '../src/utils/audio.js'
+import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
   const range = parseRatio('400-500:1')
@@ -204,4 +204,44 @@ test('a pack corrects untouched records, keeps edited ones and reports ticks', (
   assert.ok(!applyDocs(gone,pack).rows.some(x=>x.id==='fresh'))
   const r=tickReport(d.docs[0],ticked,d)
   assert.deepEqual([r.kept,r.changed.length,r.retired],[1,1,0])
+})
+
+test('edits made on two devices are combined', () => {
+  const start=setNotes(setCheck(sample(),'Guide',step,true),'Guide','start'), base=baseOf(start), other={key:'step-7',label:'Step 7'}
+  const [r1,r2]=start.rows
+  let phone=setNotes(setCheck(start,'Guide',other,true),'S0','phone');phone=edit(phone,{...r1,s:'On hand'},'Saved')
+  let mac=setNotes(setCheck(start,'Guide',step,false),'S1','mac');mac=edit(mac,{...r2,n:'mac note'},'Saved')
+  const d=merge(base,phone,mac)
+  assert.deepEqual(Object.keys(recordFor(d,'Guide').done),['step-7'])
+  assert.deepEqual([recordFor(d,'S0').notes,recordFor(d,'S1').notes,recordFor(d,'Guide').notes],['phone','mac','start'])
+  assert.deepEqual([d.rows.find(x=>x.id===r1.id).s,d.rows.find(x=>x.id===r2.id).n],['On hand','mac note'])
+  assert.equal(d.log.length,start.log.length+6)
+})
+test('the same note keeps both texts, the same record is never guessed', () => {
+  const start=setNotes(sample(),'S0','start'), base=baseOf(start), r=start.rows[0]
+  const both=recordFor(merge(base,setNotes(start,'S0','from phone'),setNotes(start,'S0','from mac')),'S0').notes
+  assert.match(both,/from mac/);assert.match(both,/from phone/)
+  assert.equal(merge(base,edit(start,{...r,n:'a'},'Saved'),edit(start,{...r,n:'b'},'Saved')),null)
+  assert.equal(merge(undefined,start,start),null)
+  const added=merge(base,edit(start,{...r,id:'new1',t:'P'},'Saved'),edit(start,{...r,id:'new2',t:'M'},'Saved'))
+  assert.ok(['new1','new2'].every(id=>added.rows.some(x=>x.id===id)))
+  const extra=edit(start,{...r,id:'gone',t:'G'},'Saved')
+  const dropped=merge(baseOf(extra),removeRow(extra,{id:'gone'}),setNotes(extra,'S9','x'))
+  assert.ok(!dropped.rows.some(x=>x.id==='gone'))
+})
+test('sync joins a conflicting save and sends the result against the newer revision', async () => {
+  const start=sample(), real=globalThis.fetch, sent=[]
+  const cloud={rev:7,data:setNotes(start,'S1','mac')}
+  globalThis.fetch=async (url,o)=>{
+    if(!o.method) return new Response(JSON.stringify(cloud))
+    sent.push([o.headers['If-Match'],JSON.parse(o.body)])
+    return o.headers['If-Match']==='7'?new Response('{"rev":8}'):new Response('{}',{status:409})
+  }
+  try{
+    const state={dirty:true,rev:5,base:baseOf(start),data:setNotes(start,'S0','phone')}
+    const r=await sync(state,'t')
+    assert.deepEqual([r.rev,r.dirty,r.merged,sent.map(x=>x[0])],[8,false,true,['5','7']])
+    assert.deepEqual([sent[1][1].checks.S0.notes,sent[1][1].checks.S1.notes],['phone','mac'])
+    await assert.rejects(sync({...state,base:undefined},'t'),/changed the same record/)
+  }finally{globalThis.fetch=real}
 })

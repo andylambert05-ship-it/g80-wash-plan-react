@@ -2,7 +2,7 @@ import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
 import LibraryDocument,{Theme} from './LibraryDocument'
 import {Fragment,useState,useEffect,useRef} from 'react'
-import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,planTitle} from '../utils/audio'
+import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,planTitle} from '../utils/audio'
 import {outline} from '../utils/outline'
 import {sessionPlan,findSession,tickReport,shortTitle} from '../utils/sessions'
 import SessionGuide from './SessionGuide'
@@ -30,7 +30,7 @@ export default function TabAudio({theme}){
   const [state,set]=useState(initial), live=useRef(state)
   const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[notice,tell]=useState(''),[busy,working]=useState(false)
+  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[notice,tell]=useState(''),[info,inform]=useState(''),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef()
   const {data,dirty,rev}=state
   const doc=data?.docs.find(d=>d.title===docTitle)
@@ -46,10 +46,15 @@ export default function TabAudio({theme}){
     lock.current=true;working(true)
     const start=live.current
     try{
-      const next=await sync(start,token,download)
+      const {merged,...next}=await sync(start,token,download)
       if(start===live.current)save(next)
-      else if(start.dirty&&!download&&live.current.dirty)save({...live.current,rev:next.rev})
-    }catch(e){tell(e.message)}
+      // Edited again while this was sending: put the newer edits on top of what the cloud now has.
+      else if(live.current.dirty&&!download){
+        const data=merge(baseOf(start.data),live.current.data,next.data)
+        if(data)save({...next,data,dirty:true})
+      }
+      if(merged)inform('Changes from two devices were combined.')
+    }catch(e){tell(e instanceof TypeError?'No connection. Your changes are saved on this device and sync when you are back online.':e.message)}
     finally{lock.current=false;working(false)}
   }
   useEffect(()=>{
@@ -66,7 +71,7 @@ export default function TabAudio({theme}){
     const t=setTimeout(()=>send(),1000)
     return ()=>clearTimeout(t)
   },[state,busy,notice])
-  function go(v,k=kind){change(v);category(k);query('');status('');read(null);atStep('');atSection(null)}
+  function go(v,k=kind){change(v);category(k);query('');status('');read(null);atStep('');atSection(null);inform('')}
   function openDoc(title,{step:next='',section=null}={}){if(doc?.title===planTitle&&title!==planTitle)atBack(step);go('Library');read(title);atStep(next);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
   const update=next=>save({...live.current,dirty:true,data:next})
   function savePaths(){
@@ -105,7 +110,7 @@ export default function TabAudio({theme}){
         go('Library')
         const plan=after.docs.find(x=>x.title===planTitle), ticks=plan&&tickReport(plan,before,after)
         const skipped=after.log.find(x=>x.message.startsWith('Left alone'))
-        tell('Imported '+after.release+'.'+(ticks?` Checks kept: ${ticks.kept}. Reopened because the steps changed: ${ticks.changed.length}${ticks.changed.length?' ('+ticks.changed.join(', ')+')':''}. Retired: ${ticks.retired}.`:'')
+        inform('Imported '+after.release+'.'+(ticks?` Checks kept: ${ticks.kept}. Reopened because the steps changed: ${ticks.changed.length}${ticks.changed.length?' ('+ticks.changed.join(', ')+')':''}. Retired: ${ticks.retired}.`:'')
           +(skipped&&!before.log.includes(skipped)?' '+skipped.message+'.':''))
         return
       }
@@ -113,7 +118,7 @@ export default function TabAudio({theme}){
       // A backup made elsewhere may predate step tracking. Keep the ticks already here.
       if(!next.checks&&data?.checks)next.checks=data.checks
       if(data&&!confirm('Replace this device’s audio records? This syncs when connected. Export a backup first.'))return
-      if(save({data:next,dirty:true,rev:live.current.rev}))go('Overview')
+      if(save({data:next,dirty:true,rev:live.current.rev,base:live.current.base}))go('Overview')
     }catch(err){tell(err.message)}
   }
   if(state.blocked)return <p role="alert">Saved data could not be read. Storage has been left untouched.</p>
@@ -158,6 +163,7 @@ export default function TabAudio({theme}){
     <div className="ag-row ag-meta"><span>{data?.release||'Private workspace'}</span>
     <span role="status">{busy?'Syncing…':location.protocol==='file:'||!getConfig().token?'Local only':dirty?'Saved locally · pending sync':rev?'Synced · v'+rev:'Connect to load'}</span></div>
     {notice&&<p role="alert">{notice}</p>}
+    {info&&<p className="ag-note ag-info" role="status">{info}</p>}
     {!data&&<article><h2>Bring in your audio build</h2><p>Import your private Garage JSON backup or set your plan token in More → Settings and sync. Records stay on this device for offline use.</p>{controls}</article>}
     {data&&view==='Overview'&&<>
       {!master&&<article><div className="ag-row"><h2>Installation progress</h2><strong>{done} / {total} tasks</strong></div>
