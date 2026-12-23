@@ -12,16 +12,19 @@ function audioSummary() {
     if (!data) return { message: 'Open Audio to load the build on this device.' }
     const master = data.docs.find(d => d.title === planTitle && d.sessions?.length)
     const issues = openIssues(data)
-    const needed = data.rows.filter(r => r.k === 'Parts' && r.s === 'Needed').length
+    const countStock = (kind,status) => data.rows.filter(r => r.k === kind && r.s === status).length
+    const needed = countStock('Parts','Needed')
+    const readiness = [['Parts','Print','Parts to print'],['Parts','Check','Parts to check'],['Tools','Check','Tools to check']]
+      .map(([kind,status,label])=>({kind,status,label,count:countStock(kind,status)}))
     if (master) {
       const { next, count, all } = sessionSummary(data, master)
-      return { count, total: all.length, next: next?.title, issues, needed, master:true }
+      return { count, total: all.length, next: next?.title, issues, readiness, needed, master:true }
     }
     // Older builds track stages instead of the master session checklist.
     const stages = data.rows.filter(r => r.k === 'Stages')
     const tasks = stages.flatMap(r => r.tasks)
     const todo = stages.flatMap(r => r.tasks.filter((_, i) => !r.done.includes(i)))
-    return { count: tasks.length - todo.length, total: tasks.length, next: todo[0], issues, needed }
+    return { count: tasks.length - todo.length, total: tasks.length, next: todo[0], issues, readiness, needed }
   } catch {
     return { message: 'Open Audio to check the saved install plan.' }
   }
@@ -110,6 +113,12 @@ export default function Dashboard({ data, mode, steps, done, navigate }) {
         {issues.length > 0 && <button className="dash-link dash-issue" onClick={unresolved}>
           <strong>Open issue</strong><span>{issues[0].t}</span>
         </button>}
+        <div className="stock-readiness" role="group" aria-label="Installation readiness">
+          {audio.readiness.map(({kind,status,label,count})=>
+            <button key={label} onClick={()=>navigate('audio','Inventory',{kind,stockStatus:status})}>
+              <strong>{count}</strong><span>{label}</span>
+            </button>)}
+        </div>
         <small>Saved on this device · Open Audio to sync</small>
       </>}
     </Panel>

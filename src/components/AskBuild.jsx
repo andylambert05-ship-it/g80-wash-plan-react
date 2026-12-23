@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Figures, markdownProps } from './LibraryDocument'
@@ -72,7 +72,27 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
     window.addEventListener('resize', position)
     return () => { sizes.disconnect(); window.removeEventListener('resize', position) }
   }, [open, timerActive])
-  function close() { onToggle(false); requestAnimationFrame(() => button.current?.focus({preventScroll:true})) }
+  // The desktop rail changes line wrapping. Anchor the visible session article
+  // before changing width so that both the reader and Ask keep the same place.
+  const anchor = useRef(null)
+  function rememberArticle() {
+    if (innerWidth <= 920) return
+    const bar = document.querySelector('.tab-panel .ag-steps')
+    if (!bar) return
+    const line = Math.max(170,innerHeight*.35,bar.getBoundingClientRect().bottom+24)
+    const el = [...document.querySelectorAll('.tab-panel .ag-session > article, .tab-panel .ag-steps ~ article')]
+      .find(node => {const r=node.getBoundingClientRect();return r.top<=line && r.bottom>=line})
+    if (el) anchor.current = {el,top:el.getBoundingClientRect().top}
+  }
+  useLayoutEffect(() => {
+    const previous = anchor.current
+    anchor.current = null
+    if (!previous?.el.isConnected) return
+    const delta = previous.el.getBoundingClientRect().top - previous.top
+    if (document.body.scrollTop) document.body.scrollTop += delta
+    else window.scrollBy(0,delta)
+  }, [open,tall])
+  function close() { rememberArticle(); onToggle(false); requestAnimationFrame(() => button.current?.focus({preventScroll:true})) }
   async function submit(question) {
     question = question.trim()
     if (!question || busy || !data) return
@@ -105,7 +125,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
     {!open && <div className="ag-float">
 
       <button ref={button} className={'ag-primary chat-bubble minimized'+(fresh ? ' has-answer' : '')}
-        aria-haspopup="dialog" aria-busy={!!busy} onClick={() => { onToggle(true) }}
+        aria-haspopup="dialog" aria-busy={!!busy} onClick={() => { rememberArticle(); onToggle(true) }}
         aria-label={busy ? 'Ask · Reading' : fresh ? 'Ask · Answer ready' : 'Ask about your audio build'}
         title={busy ? 'Reading…' : fresh ? 'Answer ready' : 'Ask about your audio build'}>
         <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="currentColor">
@@ -120,7 +140,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
         {source ? <button onClick={() => setSource(null)}>← Answer</button> : <strong>Ask · Audio build</strong>}
         <span/>
         {!source && chat.length > 0 && <button disabled={busy} onClick={() => { onChat(() => []); setError('') }}>New</button>}
-        <button className="ag-size" onClick={() => setTall(!tall)}>{tall ? 'Smaller' : 'Bigger'}</button>
+        <button className="ag-size" onClick={() => {rememberArticle();setTall(!tall)}}>{tall ? 'Smaller' : 'Bigger'}</button>
         <button aria-label="Minimize chat" title="Minimize chat" onClick={close}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
       </header>
       <div className="ag-win-body" ref={body} tabIndex={-1}>

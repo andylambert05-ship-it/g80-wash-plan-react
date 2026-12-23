@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useLayoutEffect, useRef } from 'react'
 import { PHASE_COLORS, fmtTime } from '../constants'
 import { resolveChemLabel } from './StepCard'
 
@@ -17,17 +17,40 @@ export default function FocusMode({ steps, done, onToggle, onStartTimer, chemica
   const i = Math.min(idx, steps.length - 1)
   const step = steps[i]
 
-  // Escape closes; lock body scroll while open
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
+  const dialog = useRef(null)
+  const dismiss = useRef(onClose)
+  dismiss.current = onClose
+  useLayoutEffect(() => {
+    const box = dialog.current
+    if (!box) return
+    const trigger = document.activeElement
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
+    const focusables = () => [...box.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')]
+      .filter(el => el.getClientRects().length)
+    focusables()[0]?.focus({preventScroll:true})
+    const onKey = e => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        dismiss.current()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const items = focusables()
+      const first = items[0], last = items.at(-1)
+      if (!box.contains(document.activeElement) ||
+          document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first)?.focus()
+      }
     }
-  }, [onClose])
+    document.addEventListener('keydown',onKey,true)
+    return () => {
+      document.removeEventListener('keydown',onKey,true)
+      document.body.style.overflow = prevOverflow
+      trigger?.focus({preventScroll:true})
+    }
+  }, [!!step])
 
   if (!step) return null
 
@@ -61,7 +84,7 @@ export default function FocusMode({ steps, done, onToggle, onStartTimer, chemica
   }
 
   return (
-    <div className="focus-mode" role="dialog" aria-modal="true" aria-label="Focus mode">
+    <div ref={dialog} className="focus-mode" role="dialog" aria-modal="true" aria-label="Focus mode">
       {/* Top bar */}
       <div className="fm-top">
         <div className="fm-count">{doneCount} / {total} done</div>
