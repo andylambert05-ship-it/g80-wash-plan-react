@@ -14,21 +14,28 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
   const [text, setText] = useState(''), [asking, setAsking] = useState(''), [error, setError] = useState('')
   const [source, setSource] = useState(null), [tall, setTall] = useState(false), [place, setPlace] = useState(null), [skip, setSkip] = useState(''), [fresh, setFresh] = useState(false)
   const win = useRef(null), body = useRef(null), last = useRef(null), box = useRef(null), button = useRef(null)
-  const alive = useRef(true), shown = useRef(open), kept = useRef(0)
-  shown.current = open
+  const alive = useRef(true), shown = useRef(open), kept = useRef(0), find = useRef(locate)
+  shown.current = open; find.current = locate
   const busy = !!asking, about = place && place.label !== skip ? place : null
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   // Scroll inside the window only, never the page behind it.
   const toLatest = () => { if (body.current && last.current) body.current.scrollTop = last.current.offsetTop - body.current.offsetTop - 8 }
   useEffect(toLatest, [chat.length, asking])
+  // The page behind can change while the window is open, so look again after every
+  // draw as well as on scroll, and always through the newest `locate`.
+  function see() {
+    const next = find.current(win.current)
+    setPlace(p => p?.text === next?.text ? p : next)
+    return next
+  }
+  useEffect(() => { if (open) see() })
   useEffect(() => { if (body.current) body.current.scrollTop = source ? 0 : kept.current }, [source])
   useEffect(() => {
     if (!open) return
     setFresh(false)
     if (matchMedia('(pointer:fine)').matches) box.current?.focus({preventScroll:true})
     let frame = 0
-    const look = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => {
-      const next = locate(win.current); setPlace(p => p?.label === next?.label ? p : next) }) }
+    const look = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(see) }
     // Keep the window above the phone's keyboard.
     const view = window.visualViewport
     const fit = () => {
@@ -54,7 +61,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
     const { token } = getConfig()
     if (!token) return setError('Add your plan token in More → Settings to use this.')
     if (!navigator.onLine) return setError('Asking needs a connection. The guides still work offline.')
-    const asked = withPlace(question, about)
+    const now = see(), about = now && now.label !== skip ? now : null, asked = withPlace(question, about)
     setAsking(question); setError(''); setSource(null); setText('')
     try {
       const synced = dirty ? await sync() : true // answers come from the synced copy
