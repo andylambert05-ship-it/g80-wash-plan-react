@@ -1,4 +1,3 @@
-import { SEASON_COLORS } from '../constants'
 import StepCard, { ExpandToggle } from './StepCard'
 import ResetButton from './ResetButton'
 import { useState } from 'react'
@@ -102,7 +101,7 @@ export function TabTools({ data }) {
     cats[t.category].push(t)
   })
   return (
-    <div className="panel">
+    <div className="panel inventory-panel">
       {editingTool && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, overflowY: 'auto', padding: 16 }}>
           <div style={{ maxWidth: 600, margin: '0 auto' }}>
@@ -115,21 +114,21 @@ export function TabTools({ data }) {
           <div className="slbl">{cat}</div>
           <div className="tbl">
             <div className="tr tc3 th">
-              <div className="td">Tool</div><div className="td">Qty</div><div className="td">Used for</div><div className="td" style={{ width: 60 }}></div>
+              <div className="td">Tool</div><div className="td">Qty</div><div className="td">Used for</div><div className="td"></div>
             </div>
             {tools.map(t => (
               <div key={t.name}>
                 <div className="tr tc3">
                   <div className="td">{t.name}</div>
-                  <div className="td m">{t.qty}</div>
+                  <div className="td m tool-qty">{t.qty}</div>
                   <div className="td m">{t.usedFor}</div>
-                  <div className="td" style={{ width: 60, display: 'flex', gap: 4, justifyContent: 'flex-end', flexShrink: 0 }}>
+                  <div className="td garage-actions">
                     <button onClick={() => setEditingTool(t)} title="Edit"
-                      style={{ background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', width: 26, height: 26, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
+                      aria-label={`Edit ${t.name}`}>
                       <i className="ti ti-pencil" aria-hidden="true" />
                     </button>
                     <button onClick={() => handleDeleteTool(t.name)} title={confirmDel === t.name ? 'Confirm' : 'Delete'}
-                      style={{ background: confirmDel === t.name ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDel === t.name ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDel === t.name ? '#fff' : 'var(--t3)', width: 26, height: 26, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
+                      className={confirmDel === t.name ? 'confirming' : ''}>
                       <i className={`ti ${confirmDel === t.name ? 'ti-check' : 'ti-trash'}`} aria-hidden="true" />
                     </button>
                   </div>
@@ -281,16 +280,16 @@ export function TabEngine({ data, engDone, onToggle, onReset, chemicals }) {
 // ── Between Washes ───────────────────────────────────────────────────────────
 export function TabBetweenWash({ data }) {
   return (
-    <div className="panel">
+    <div className="panel care-panel">
       <div className="notice info">
         <i className="ti ti-info-circle" aria-hidden="true" />
         <span>{data.betweenWash.note}</span>
       </div>
       {data.betweenWash.steps.map((s, idx) => (
         <div key={s.id} className="bw-step">
-          <div className="bw-step-t">{idx + 1}. {s.title}</div>
+          <div className="bw-step-t"><span>{idx + 1}</span>{s.title}</div>
           <div className="bw-step-d">{s.desc}</div>
-          {(s.tools?.length || s.chems?.length) && (
+          {!!(s.tools?.length || s.chems?.length) && (
             <div className="tags">
               {(s.tools || []).map(t => (
                 <span key={t} className="tag tl">
@@ -313,22 +312,23 @@ export function TabBetweenWash({ data }) {
 // ── Seasonal ─────────────────────────────────────────────────────────────────
 export function TabSeasonal({ data }) {
   return (
-    <div className="panel">
+    <div className="panel care-panel">
       <div className="notice info">
         <i className="ti ti-map-pin" aria-hidden="true" />
         <span><strong>{data.seasonalNotes.location}</strong> — season-specific guidance for washing, chemical application, and coating care.</span>
       </div>
+      <div className="season-grid">
       {data.seasonalNotes.seasons.map(s => {
-        const color = SEASON_COLORS[s.season] || '#505068'
         return (
           <div key={s.season} className="season-card">
-            <div className="season-hdr" style={{ color }}>{s.icon} {s.season}</div>
+            <div className="season-hdr">{s.season}</div>
             <ul className="season-list">
               {s.notes.map((note, i) => <li key={i}>{note}</li>)}
             </ul>
           </div>
         )
       })}
+      </div>
     </div>
   )
 }

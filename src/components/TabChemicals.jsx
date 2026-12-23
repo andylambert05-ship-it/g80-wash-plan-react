@@ -234,16 +234,16 @@ function ChemChart({ chemicals, onSelectDil }) {
             <div className="cc-cell cc-brand">{showBrand ? brand : ''}</div>
             <div className="cc-cell cc-name">
               {getShortName(c.name)}
-              {maintOnly && <span className="cc-pill cc-pm">M</span>}
-              {normalOnly && <span className="cc-pill cc-pn">N</span>}
+              {maintOnly && <span className="cc-pill cc-pm">D</span>}
+              {normalOnly && <span className="cc-pill cc-pn">B</span>}
             </div>
             <div className="cc-cell cc-use">{shortUse}</div>
-            <div
+            <button
               className="cc-cell cc-ratio"
               onClick={() => onSelectDil({ name: c.name, ctx: c.dilutions[0]?.context || '', ratio })}
               style={{ cursor: parseRatio(ratio) && parseRatio(ratio).type !== 'rtu' ? 'pointer' : 'default', textDecoration: parseRatio(ratio) && parseRatio(ratio).type !== 'rtu' ? 'underline' : 'none', textDecorationStyle: 'dotted' }}
               title={parseRatio(ratio) && parseRatio(ratio).type !== 'rtu' ? 'Click to load into calculator' : ''}
-            >{ratio}</div>
+            >{ratio}</button>
           </div>
         )
       })}
@@ -274,8 +274,6 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
 
   if (editing) return <EditChemicalForm chem={chem} onClose={() => setEditing(false)} />
 
-  const normalOnly = chem.modes.length === 1 && chem.modes[0] === 'normal'
-  const maintOnly = chem.modes.length === 1 && chem.modes[0] === 'maint'
   return (
     <div className="chem-card">
       <div className="chem-hd">
@@ -283,28 +281,24 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
           <div className="chem-nm">{chem.name}</div>
           <div className="chem-cat">{chem.category}</div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {maintOnly && <span className="pill pm">maint. only</span>}
-          {normalOnly && <span className="pill po">normal only</span>}
+        <div className="garage-actions">
           {/* Mode cycle button — only for active chemicals */}
           {chem.status !== 'inactive' && (
-            <button onClick={() => !cycling && onCycleMode(chem.name, setCycling)} title="Cycle wash mode"
-              style={{ padding: '2px 8px', border: '1px solid var(--bd2)', background: 'transparent', color: '#0066b1', cursor: 'pointer', fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
+            <button onClick={() => !cycling && onCycleMode(chem.name, setCycling)} title="Cycle wash mode">
               <i className="ti ti-refresh" style={{ fontSize: 10 }} aria-hidden="true" />
               {chem.modes?.includes('normal') && chem.modes?.includes('maint') ? 'Both' : chem.modes?.includes('normal') ? 'Bi-weekly' : 'Deep Clean'}
             </button>
           )}
           {/* Status toggle */}
           <button onClick={() => !toggling && onToggleStatus(chem.name, setToggling)} title={chem.status === 'inactive' ? 'Move to active' : 'Move to library'}
-            style={{ padding: '2px 8px', border: `1px solid ${chem.status === 'inactive' ? '#1a9e62' : 'var(--bd2)'}`, background: chem.status === 'inactive' ? '#1a9e62' : 'transparent', color: chem.status === 'inactive' ? '#fff' : 'var(--t3)', cursor: 'pointer', fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', flexShrink: 0 }}>
+              className={chem.status === 'inactive' ? 'activate' : ''}>
             {toggling ? '...' : chem.status === 'inactive' ? 'Activate' : 'Library'}
           </button>
-          <button onClick={() => setEditing(true)} title="Edit"
-            style={{ background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', width: 26, height: 26, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flexShrink: 0 }}>
+          <button onClick={() => setEditing(true)} title="Edit">
             <i className="ti ti-pencil" aria-hidden="true" />
           </button>
           <button onClick={handleDelete} title={confirmDel ? 'Confirm delete' : 'Delete'}
-            style={{ background: confirmDel ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDel ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDel ? '#fff' : 'var(--t3)', width: 26, height: 26, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flexShrink: 0 }}>
+              className={confirmDel ? 'confirming' : ''}>
             <i className={`ti ${confirmDel ? 'ti-check' : 'ti-trash'}`} aria-hidden="true" />
           </button>
         </div>
@@ -318,16 +312,14 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
             <div key={i} className="dil"
               onClick={() => onSelectDil({ name: chem.name, ctx: d.context, ratio: d.ratio })}
               style={{ cursor: calculable ? 'pointer' : 'default', transition: 'border-color 0.15s' }}
-              onMouseEnter={e => { if (calculable) e.currentTarget.style.borderColor = '#0066b1' }}
+              onMouseEnter={e => { if (calculable) e.currentTarget.style.borderColor = 'var(--accent)' }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = '' }}
               title={calculable ? 'Tap to open calculator' : ''}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div className="dil-ctx">{d.context}</div>
                 {calculable && (
-                  <span style={{ fontSize: 9, color: '#0066b1', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', flexShrink: 0, marginLeft: 8 }}>
-                    ⌕ Calc
-                  </span>
+                  <span className="calc-link">Calculate</span>
                 )}
               </div>
               <div className="dil-ratio">{d.ratio}</div>
@@ -395,17 +387,17 @@ export default function TabChemicals({ data, mode }) {
   const modeLabel = mode === 'normal' ? 'Bi-weekly wash' : 'Deep Clean'
 
   return (
-    <div style={{ padding: 16, width: '100%', boxSizing: 'border-box' }}>
+    <div className="panel inventory-panel">
       {calcModal && <CalcModal selected={calcModal} onClose={() => setCalcModal(null)} />}
-      <div className="chem-content" style={{ minWidth: 0, maxWidth: 900 }}>
+      <div className="chem-content">
         <div className="notice info" style={{ marginBottom: 14 }}>
           <i className="ti ti-info-circle" aria-hidden="true" />
-          <span>Showing chemicals for: <strong>{modeLabel}</strong>. Click any dilution card to load it into the calculator. <span style={{ opacity: 0.7 }}>⌕ Calc</span> indicates calculable ratios.</span>
+          <span><strong>{modeLabel}</strong> · Select a dilution ratio to open the calculator.</span>
         </div>
         <ChemChart chemicals={active} onSelectDil={setCalcModal} />
         <div className="cc-legend">
-          <span className="cc-pill cc-pm">M</span> maint. only &nbsp;&nbsp;
-          <span className="cc-pill cc-pn">N</span> normal only
+          <span className="cc-pill cc-pm">D</span> Deep Clean only &nbsp;&nbsp;
+          <span className="cc-pill cc-pn">B</span> Bi-weekly only
         </div>
         {Object.entries(cats).map(([cat, chems]) => (
           <div key={cat}>
@@ -418,7 +410,7 @@ export default function TabChemicals({ data, mode }) {
       {/* Library — inactive chemicals */}
       {library.length > 0 && (
         <div style={{ marginTop: 24 }}>
-          <div className="slbl" style={{ marginBottom: 8 }}>Chemical library - inactive</div>
+          <div className="slbl" style={{ marginBottom: 8 }}>Inactive chemicals</div>
           <div className="notice info" style={{ marginBottom: 12 }}>
             <i className="ti ti-archive" aria-hidden="true" />
             <span>{library.length} chemical{library.length !== 1 ? 's' : ''} in library. Tap <strong>Activate</strong> to add to an active wash.</span>
