@@ -3,7 +3,7 @@ import { useInventory, StatusPicker } from './InventoryControls'
 import ProgressCount from './ProgressCount'
 import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
-import LibraryDocument,{Theme} from './LibraryDocument'
+import LibraryDocument,{Theme,GuideInventory} from './LibraryDocument'
 import {Fragment,useState,useEffect,useRef,useImperativeHandle} from 'react'
 import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,packWaiting,fetchPack,planTitle} from '../utils/audio'
 import {outline} from '../utils/outline'
@@ -333,7 +333,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
         {x.tasks?.map((task,i)=><label key={i}><input type="checkbox" checked={x.done.includes(i)} onChange={e=>modify({...x,done:e.target.checked?[...x.done,i]:x.done.filter(j=>j!==i)},(e.target.checked?'Completed ':'Reopened ')+task)}/>{task}</label>)}
       </article>)}
     </>}
-    {view==='Library'&&<>
+    {view==='Library'&&<GuideInventory rows={rows}>
       <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>openDoc(x.title)}>{x.title}</button>)}</div>
       {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
         record={recordFor(data,doc.title)} step={step} onStep={atStep}
@@ -341,7 +341,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
         onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide rows={rows} working={doc===master && installMode} setWorking={setInstallMode} key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
         onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
         checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+shortTitle(back):'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
-    </>}
+    </GuideInventory>}
     {view==='History'&&!data.log.length&&<Empty>Changes to your audio build will appear here.</Empty>}
     {view==='History'&&data.log.map((x,i)=><article key={i} data-result={x.at}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View changes</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}

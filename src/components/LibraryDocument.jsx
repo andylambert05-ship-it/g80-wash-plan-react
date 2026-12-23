@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
+import { guideCodes, stockIndex } from './stockReferences'
+import { useState, createContext, useContext, useEffect, useMemo, useRef } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -41,14 +42,73 @@ function Drawing({src, alt}) {
   return <span className="ag-figure"><img alt={alt} width={width} height={height} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(themed)}/></span>
 }
 
+const Stock = createContext(null)
+
+// Tag explicit inventory references in Markdown while leaving code, links,
+// headings, drawings and the original guide text untouched.
+function references() {
+  return tree => {
+    function visit(node,kind='') {
+      if (!node.children || /^(a|code|pre|button|h[1-6]|th)$/.test(node.tagName)) return
+      if (node.tagName==='tr') kind=textOf(node.children.find(x=>x.tagName==='td') || {}).trim()
+      if (node.tagName==='td' && /^code$/i.test(node.properties['data-label'])) kind='Code'
+      node.children=node.children.flatMap(child=>{
+        if (child.type!=='text') {visit(child,kind);return [child]}
+        const tokens=guideCodes(child.value,kind)
+        if (!tokens.length) return [child]
+        const output=[]
+        let pos=0
+        for (const {start,end,code} of tokens) {
+          output.push({type:'text',value:child.value.slice(pos,start)},
+            {type:'element',tagName:'stock-ref',properties:{},children:[{type:'text',value:code}]})
+          pos=end
+        }
+        return [...output,{type:'text',value:child.value.slice(pos)}]
+      })
+    }
+    visit(tree)
+  }
+}
+
+function StockLink({children}) {
+  const stock=useContext(Stock)
+  const row=stock?.index.get(children)
+  if (!row) return children
+  return <button type="button" className="stock-ref" aria-haspopup="dialog"
+    aria-label={'Inventory · '+row.t} onClick={()=>stock.choose(children)}>{children}</button>
+}
+
+export function GuideInventory({rows,children}) {
+  const [code,choose]=useState(null)
+  const dialog=useRef(null)
+  const stock=useMemo(()=>({index:stockIndex(rows),choose}),[rows])
+  const item=stock.index.get(code)
+  useEffect(()=>{
+    if (item && !dialog.current.open) dialog.current.showModal()
+    if (!item && dialog.current.open) dialog.current.close()
+  },[item])
+  return <Stock.Provider value={stock}>
+    {children}
+    <dialog className="stock-preview" ref={dialog} aria-label="Inventory details" onClose={()=>choose(null)}>
+      {item && <>
+        <div><strong>{item.k}</strong><button onClick={()=>dialog.current.close()}>Close</button></div>
+        <h3>{item.t}</h3>
+        <p><strong>{item.s || 'Status unset'}</strong>{item.q && ' · Quantity '+item.q}</p>
+        {item.n && <p>{item.n}</p>}
+      </>}
+    </dialog>
+  </Stock.Provider>
+}
+
 const elements = {
   h1: ({children}) => <h2>{children}</h2>,
   h2: ({children}) => <h3>{children}</h3>,
   h3: ({children}) => <h4>{children}</h4>,
   img: Drawing,
+  'stock-ref':StockLink,
 }
 
-export const markdownProps = {rehypePlugins:[mobileLabels], components:elements}
+export const markdownProps = {rehypePlugins:[mobileLabels,references], components:elements}
 
 export default function LibraryDocument({doc, section}) {
   const root = useRef(null)
@@ -63,7 +123,7 @@ export default function LibraryDocument({doc, section}) {
     {heads.length>4 && <select aria-label="Jump to section" value="" onChange={e=>jump(Number(e.target.value))}>
       <option value="" disabled>Jump to section…</option>{heads.map((h,i)=><option key={i} value={i}>{h}</option>)}</select>}
     {!/^#\s/.test(doc.text.trimStart()) && <h2>{doc.title}</h2>}
-    <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[mobileLabels]} components={elements} skipHtml>
+    <Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>
       {doc.text}
     </Markdown>
   </article></Figures.Provider>
