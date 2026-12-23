@@ -269,7 +269,7 @@ export async function toggleChemicalStatus(config, nameOrId) {
   return mutate(config, content => {
     content.chemicals = content.chemicals.map(c => {
       if (c.id !== nameOrId && c.name !== nameOrId) return c
-      return { ...c, status: c.status === 'active' ? 'inactive' : 'active' }
+      return { ...c, status: c.status === 'inactive' ? 'active' : 'inactive' }
     })
   })
 }
@@ -293,9 +293,20 @@ export async function addTool(config, tool) {
   return mutate(config, content => { content.tools = content.tools || []; content.tools.push(tool) })
 }
 
+export function setToolStatus(config, tool, status) {
+  return mutate(config, content => {
+    const matches = content.tools.filter(t => tool.id ? t.id === tool.id : t.name === tool.name)
+    if (matches.length !== 1 || (matches[0].status || '') !== (tool.status || '')) {
+      throw new Error('Tool changed. Refresh and check the current status.')
+    }
+    if (status) matches[0].status = status
+    else delete matches[0].status
+  })
+}
+
 export async function editTool(config, updated, originalName) {
   return mutate(config, content => {
-    content.tools = content.tools.map(t => t.name === originalName ? updated : t)
+    content.tools = content.tools.map(t => t.name === originalName ? { ...t, ...updated } : t)
   })
 }
 

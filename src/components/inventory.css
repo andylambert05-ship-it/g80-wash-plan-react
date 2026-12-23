@@ -1,0 +1,29 @@
+.inv-controls {container-type:inline-size;margin-block:12px}
+.inv-fields {display:flex;gap:8px;flex-wrap:wrap}
+.app .inv-fields :is(input,select),.app select.quick-stock {
+  min-width:0;min-height:44px;font-size:16px;padding:9px 10px;color:var(--t1);background:var(--card2);
+  border:1px solid var(--bd2);border-radius:10px;max-width:100%
+}
+.app .inv-fields input {flex:2 1 160px}
+.app .inv-fields select {flex:1 1 132px}
+.app .inv-fields select[aria-label="Filter category"] {flex:1.5 1 160px}
+@container (max-width:280px) { .inv-fields select {grid-column:1/-1} }
+.inv-count {display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:40px;color:var(--t3);font-size:14px}
+.app .inv-count button {border:0;background:none;color:var(--accent);min-height:42px;cursor:pointer;padding:4px;font-weight:600}
+.app select.quick-stock {cursor:pointer;width:fit-content;font-weight:600}
+.app select.quick-stock:is([data-status="On hand"],[data-status="Installed"],[data-status="Confirmed"]) {color:var(--accent);background:var(--tint)}
+.app select.quick-stock option {background:var(--card);color:var(--t1)}
+.inventory-panel .td .quick-stock {display:block;margin-top:8px}
+.inv-feedback {color:var(--t2);margin:6px 0;overflow-wrap:anywhere}
+.ag .ag-float .ag-primary.chat-bubble {display:grid;place-items:center;position:relative;min-width:46px;width:46px;height:46px;padding:0;border-radius:50%}
+.ag .chat-bubble:hover {filter:brightness(1.1)}
+.ag .chat-bubble.has-answer::after {content:"";position:absolute;top:3px;right:3px;background:var(--t1);border:2px solid var(--bg);width:10px;height:10px;border-radius:50%}
+.ag .chat-bubble[aria-busy=true] svg {animation:reading-chat 1s ease-in-out infinite alternate}
+@keyframes reading-chat {to{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.ag .chat-bubble[aria-busy=true] svg {animation:none}}
+@container (max-width:680px) {
+  .inv-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .inv-fields input,.inv-fields select[aria-label="Filter category"] {grid-column:1/-1}
+  .app .inv-fields :is(select,input) {width:100%;padding-inline:6px}
+}
+@media print {.inv-controls,.chat-bubble {display:none!important}}

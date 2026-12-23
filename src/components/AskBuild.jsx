@@ -85,7 +85,16 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
   return <>
     {!open && <div className="ag-float">
       {back && <button onClick={onBack}>← Back to {back}</button>}
-      <button ref={button} className="ag-primary" aria-haspopup="dialog" onClick={() => onToggle(true)}>{busy ? 'Reading…' : fresh ? 'Answer ready' : 'Ask'}</button>
+      <button ref={button} className={'ag-primary chat-bubble'+(fresh ? ' has-answer' : '')}
+        aria-haspopup="dialog" aria-busy={!!busy} onClick={() => onToggle(true)}
+        aria-label={busy ? 'Ask · Reading' : fresh ? 'Ask · Answer ready' : 'Ask about your build'}
+        title={busy ? 'Reading…' : fresh ? 'Answer ready' : 'Ask about your build'}>
+        <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 11.3c0 4.65-4 8.15-9 8.15a10 10 0 0 1-3.5-.62L3 21l1.45-5.2A7.5 7.5 0 0 1 3 11.3C3 6.7 7 3 12 3s9 3.7 9 8.3Z"
+            fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/>
+          {[8,12,16].map(x=><circle key={x} cx={x} cy="11.3" r="1.12"/>)}
+        </svg>
+      </button>
     </div>}
     <div className={'ag-win'+(tall ? ' tall' : '')} ref={win} hidden={!open} role="dialog" aria-label="Ask about your build">
       <header>

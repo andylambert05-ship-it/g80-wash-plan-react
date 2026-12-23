@@ -1,3 +1,4 @@
+import { useInventory } from './InventoryControls'
 import Modal from './Modal'
 import { useState, useCallback } from 'react'
 import { getBrand, getShortName, CAT_ORDER } from '../constants'
@@ -169,8 +170,8 @@ function Calculator({ selected }) {
 }
 
 // ── Chem chart ───────────────────────────────────────────────────────────────
-function ChemChart({ chemicals, onSelectDil }) {
-  const sorted = [...chemicals].sort((a, b) => {
+function ChemChart({ chemicals, onSelectDil, order }) {
+  const sorted = order ? chemicals : [...chemicals].sort((a, b) => {
     const ba = getBrand(a.name), bb = getBrand(b.name)
     return ba < bb ? -1 : ba > bb ? 1 : a.name < b.name ? -1 : 1
   })
@@ -298,62 +299,49 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
 export default function TabChemicals({ data, mode }) {
   const [calcModal, setCalcModal] = useState(null)
   const closeCalculator = useCallback(() => setCalcModal(null), [])
-  const [localData, setLocalData] = useState(null) // optimistic UI updates
-
-  const chemicals = (localData || data).chemicals || []
-
-  const handleToggleStatus = async (name, setToggling) => {
-    setToggling(true)
-    // Optimistic update
-    const updated = { ...(localData || data), chemicals: (localData || data).chemicals.map(c => c.name === name ? { ...c, status: c.status === 'active' ? 'inactive' : 'active' } : c) }
-    setLocalData(updated)
+  const [feedback, setFeedback] = useState('')
+  const chemicals = (data.chemicals || []).filter(c=>c.status === 'inactive' || c.modes.includes(mode))
+  const {rows,controls,order} = useInventory(chemicals, 'chemicals', {grouped:true,chemical:true})
+  async function change(name, setPending, action) {
     const config = getConfig()
-    if (config.token) {
-      try { await toggleChemicalStatus(config, name) } catch(e) { setLocalData(null) }
-    }
-    setToggling(false)
+    if (!config.token) return setFeedback('Add your plan token in Settings to save changes.')
+    setPending(true)
+    setFeedback('Saving '+name+'…')
+    try {
+      const result = await action(config, name)
+      setFeedback(name+(result === 'queued' ? ' · Pending sync' : ' · Saved'))
+    } catch (e) { setFeedback(e.message) }
+    finally { setPending(false) }
   }
-
-  const handleCycleMode = async (name, setCycling) => {
-    setCycling(true)
-    // Cycle modes optimistically
-    const updated = { ...(localData || data), chemicals: (localData || data).chemicals.map(c => {
-      if (c.name !== name) return c
-      let modes = c.modes || ['normal', 'maint']
-      if (modes.includes('normal') && modes.includes('maint')) modes = ['normal']
-      else if (modes.includes('normal')) modes = ['maint']
-      else modes = ['normal', 'maint']
-      return { ...c, modes }
-    })}
-    setLocalData(updated)
-    const config = getConfig()
-    if (config.token) {
-      try { await cycleChemicalMode(config, name) } catch(e) { setLocalData(null) }
-    }
-    setCycling(false)
-  }
-
-  const active = chemicals.filter(c => c.status !== 'inactive' && c.modes.includes(mode))
-  const library = chemicals.filter(c => c.status === 'inactive')
-  const sorted = [...active].sort((a, b) => {
+  const handleToggleStatus = (name, pending) => change(name, pending, toggleChemicalStatus)
+  const handleCycleMode = (name, pending) => change(name, pending, cycleChemicalMode)
+  const active = rows.filter(c => c.status !== 'inactive')
+  const library = rows.filter(c => c.status === 'inactive')
+  const sorted = order ? active : [...active].sort((a, b) => {
     const ai = CAT_ORDER.indexOf(a.category)
     const bi = CAT_ORDER.indexOf(b.category)
     return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi)
   })
-  const cats = {}
-  sorted.forEach(c => { if (!cats[c.category]) cats[c.category] = []; cats[c.category].push(c) })
+  const cats = Object.create(null)
+  sorted.forEach(c => {
+    const key = order ? 'Active chemicals' : c.category
+    if (!cats[key]) cats[key] = []
+    cats[key].push(c)
+  })
 
   const modeLabel = mode === 'normal' ? 'Bi-weekly wash' : 'Deep Clean'
 
   return (
     <div className="panel inventory-panel">
       {calcModal && <RecipeDialog product={calcModal} onClose={closeCalculator} />}
-      <div className="chem-content">
+      {controls}
+      {feedback && <div className="inv-feedback" role="status">{feedback}</div>}
+      {active.length > 0 && <div className="chem-content">
         <div className="notice info" style={{ marginBottom: 14 }}>
           <i className="ti ti-info-circle" aria-hidden="true" />
           <span><strong>{modeLabel}</strong> · Choose a use or select a ratio to calculate a mix.</span>
         </div>
-        <ChemChart chemicals={active} onSelectDil={setCalcModal} />
+        <ChemChart order={order} chemicals={active} onSelectDil={setCalcModal} />
         <div className="cc-legend">
           <span className="cc-pill cc-pm">D</span> Deep Clean only &nbsp;&nbsp;
           <span className="cc-pill cc-pn">B</span> Bi-weekly only
@@ -364,7 +352,7 @@ export default function TabChemicals({ data, mode }) {
             {chems.map(c => <ChemCard key={c.name} chem={c} onSelectDil={setCalcModal} onToggleStatus={handleToggleStatus} onCycleMode={handleCycleMode} />)}
           </div>
         ))}
-      </div>
+      </div>}
 
       {/* Library — inactive chemicals */}
       {library.length > 0 && (
