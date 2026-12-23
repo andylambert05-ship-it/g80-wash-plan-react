@@ -30,6 +30,16 @@ export function edit(d,row,action) {
   return validate({...d,rows,log,reviewPaths})
 }
 
+// The full record stays in History, so a mistaken delete can be re-entered.
+export function removeRow(d,row) {
+  const old=d.rows.find(x=>x.id===row.id)
+  if(!old) return d
+  if(d.rows.filter(x=>x.k===old.k).length===1) throw Error('Keep at least one record in '+old.k+'. Edit this one instead.')
+  return validate({...d,rows:d.rows.filter(x=>x!==old),
+    log:[{at:new Date().toISOString(),message:'Deleted · '+old.t,before:old},...d.log],
+    reviewPaths:d.reviewPaths||['Audio gear','Parts','Plan'].includes(old.k)})
+}
+
 // ── Progress inside reference documents ──────────────────────────────────────
 // data.checks = { [document title]: { done: { [key]: label }, notes } }
 // The label is stored beside the key so that when a document is updated, a step

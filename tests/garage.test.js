@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
-import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs } from '../src/utils/audio.js'
+import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
   const range = parseRatio('400-500:1')
@@ -76,4 +76,12 @@ test('a document pack keeps progress, tasks and other documents', () => {
 test('malformed progress is rejected, older backups still load', () => {
   assert.throws(()=>validate({...sample(),checks:{Guide:{done:{a:1},notes:''}}}))
   assert.equal(validate(sample()).checks,undefined)
+})
+test('deleting a record keeps a copy in history and never empties a list', () => {
+  const d=sample(), extra={...d.rows.find(r=>r.k==='Audio gear'),id:'x',t:'Old controller'}
+  const next=removeRow({...d,rows:[...d.rows,extra]},{id:'x'})
+  assert.deepEqual(next.rows,d.rows)
+  assert.deepEqual([next.log[0].message,next.log[0].before],['Deleted · Old controller',extra])
+  assert.throws(()=>removeRow(d,{id:'Audio gear'}),/Keep at least one/)
+  assert.equal(removeRow(d,{id:'missing'}),d)
 })
