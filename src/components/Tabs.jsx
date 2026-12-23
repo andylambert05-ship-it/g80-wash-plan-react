@@ -167,7 +167,7 @@ export function TabInterior({ data, intDone, onToggle, onReset, onStartTimer, ch
         </div>
         <div className="prog-track"><div className="prog-bar" style={{ width: `${pct}%` }} /></div>
       </div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div className="actions spaced">
         <ResetButton onReset={onReset} label="Reset interior steps" />
         <ExpandToggle expanded={expandAll} onToggle={() => setExpandAll(x => !x)} />
       </div>
@@ -255,7 +255,7 @@ export function TabEngine({ data, engDone, onToggle, onReset, chemicals }) {
         </div>
         <div className="prog-track"><div className="prog-bar" style={{ width: `${pct}%` }} /></div>
       </div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div className="actions spaced">
         <ResetButton onReset={onReset} label="Reset engine steps" />
         <ExpandToggle expanded={expandAll} onToggle={() => setExpandAll(x => !x)} />
       </div>
