@@ -16,6 +16,12 @@ Live: https://andylambert05-ship-it.github.io/g80-wash-plan-react/
 
 `public/wash-plan.json`, `wash-plan.json` and `public/audio-build.json` are old copies the app no longer reads.
 
+## Ask
+
+Audio → Ask answers questions from the synced audio build and links each answer to its source. The Worker reads the newest copy from D1 and sends it to the Claude API with the question. It is read only, needs a connection and the plan token, and keeps the conversation only until the app is closed or reloaded.
+
+Merging updates the app only. Deploy the Worker too: `cd worker && npx wrangler deploy`.
+
 ## Work on it
 
 ```bash

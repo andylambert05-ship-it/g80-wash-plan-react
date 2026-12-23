@@ -1,11 +1,13 @@
 # m3care Worker
 
-Serves two things:
+Serves:
 
 | Route | Method | Purpose |
 |---|---|---|
 | `/api/plan` | `GET` | Read the plan document from D1. No auth. |
 | `/api/plan` | `PUT` | Replace the plan document. Requires `Authorization: Bearer $PLAN_TOKEN`. |
+| `/api/audio` | `GET`, `PUT` | Private audio build snapshots. Token required. |
+| `/api/ask` | `POST` | Questions about the audio build. Reads the newest snapshot and asks Claude. Token required, read only. |
 | `/*` | `POST` | Anthropic API proxy for Chemical Lookup. Unchanged. |
 
 ## Why this exists
@@ -69,6 +71,10 @@ npx wrangler deploy                       # ship changes
 npx wrangler tail                         # live logs
 npx wrangler d1 execute m3care --remote --command "SELECT length(data), updated_at FROM plan"
 ```
+
+## Ask
+
+`ask.js` sends the guides, plan, records and recent history to the Claude API with your question. The model name is at the top of the file. The guides are cached for five minutes, so follow-up questions cost less. Set a monthly spend limit in the Claude Console.
 
 ## Backup
 

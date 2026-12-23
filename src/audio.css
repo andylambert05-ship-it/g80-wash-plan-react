@@ -88,3 +88,8 @@
 .ag .ag-current { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:8px 2px 0; font-size:15px; line-height:1.35 }
 .ag-current span { flex:none; color:var(--t3); font-size:13px }
 .ag em { font-style:normal; font-weight:600 }
+.ag-ask form { margin-top:12px }
+.ag-ask textarea { width:100%; resize:vertical }
+.ag-ask .ag-sources { justify-content:flex-start }
+.ag-ask .ag-sources button { font-size:13px; color:var(--accent) }
+.ag .ag-fine { font-size:12px; color:var(--t3) }
