@@ -115,9 +115,9 @@ export default function TabHistory({ data, mode, done }) {
             { label: 'Deep Clean', value: deepCount },
             { label: 'Avg interval', value: avgInterval ? `${avgInterval}d` : '—' },
           ].map(s => (
-            <div key={s.label} style={{ background: 'var(--card)', border: '1px solid var(--bd)', padding: '10px 12px' }}>
+            <div key={s.label} style={{ background: 'var(--card)', borderRadius: 10, border: '1px solid var(--bd)', padding: '10px 12px' }}>
               <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--t1)', letterSpacing: '-0.5px' }}>{s.value}</div>
-              <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', marginTop: 2 }}>{s.label}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', marginTop: 2 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -125,18 +125,14 @@ export default function TabHistory({ data, mode, done }) {
 
       {/* Actions row */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-        <button
-          onClick={handleManualLog}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
-        >
+        <button className="gbtn primary"
+          onClick={handleManualLog}>
           <i className="ti ti-plus" aria-hidden="true" />
           Log wash now
         </button>
         {totalWashes > 0 && (
-          <button
-            onClick={handleClearAll}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: confirmDelete === 'all' ? '#cc1e1e' : 'transparent', color: confirmDelete === 'all' ? '#fff' : 'var(--t3)', border: '1px solid var(--bd2)', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
-          >
+          <button className={`gbtn${confirmDelete === 'all' ? ' danger solid' : ''}`}
+            onClick={handleClearAll}>
             <i className="ti ti-trash" aria-hidden="true" />
             {confirmDelete === 'all' ? 'Tap again to clear all' : 'Clear all'}
           </button>
@@ -145,9 +141,9 @@ export default function TabHistory({ data, mode, done }) {
 
       {/* Empty state */}
       {totalWashes === 0 && (
-        <div style={{ textAlign: 'center', padding: '48px 20px', background: 'var(--card)', border: '1px solid var(--bd)' }}>
-          <i className="ti ti-history" style={{ fontSize: 36, color: 'var(--t3)', display: 'block', marginBottom: 12 }} aria-hidden="true" />
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>No wash history yet</div>
+        <div style={{ textAlign: 'center', padding: '48px 20px', background: 'var(--card)', borderRadius: 10, border: '1px solid var(--bd)' }}>
+          <i className="ti ti-history" style={{ fontSize: 36, color: 'var(--t3)', display: 'block', width: '1em', margin: '0 auto 12px' }} aria-hidden="true" />
+          <div style={{ fontSize: 16, fontWeight: 650, color: 'var(--t1)', marginBottom: 6 }}>No wash history yet</div>
           <div style={{ fontSize: 12, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.6 }}>
             Complete a wash on the Steps tab to auto-log it,<br />or tap "Log wash now" to add a manual entry.
           </div>
@@ -158,19 +154,19 @@ export default function TabHistory({ data, mode, done }) {
       {history.map((entry, idx) => {
         const isNormal = entry.mode === 'normal'
         const pct = entry.stepsTotal > 0 ? Math.round((entry.stepsDone / entry.stepsTotal) * 100) : 0
-        const accentColor = isNormal ? '#0066b1' : 'var(--accent)'
+        const accentColor = isNormal ? 'var(--accent)' : '#d99a2b'
         return (
-          <div key={entry.id} style={{ background: 'var(--card)', border: '1px solid var(--bd)', marginBottom: 4, position: 'relative', overflow: 'hidden' }}>
+          <div key={entry.id} style={{ background: 'var(--card)', borderRadius: 10, border: '1px solid var(--bd)', marginBottom: 8, position: 'relative', overflow: 'hidden' }}>
             {/* Mode color left spine */}
             <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: accentColor }} />
             <div style={{ padding: '12px 14px 12px 18px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{entry.modeLabel}</div>
-                  <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, background: isNormal ? 'var(--blue-bg)' : 'var(--tint)', border: `1px solid ${isNormal ? 'var(--blue-bd)' : 'var(--accent)'}`, padding: '2px 7px' }}>
+                  <div style={{ fontSize: 14, fontWeight: 650, color: 'var(--t1)' }}>{entry.modeLabel}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', background: 'var(--tint)', borderRadius: 8, padding: '2px 7px' }}>
                     {daysSince(entry.date)}
                   </div>
-                  {idx === 0 && <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#cc1e1e', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', padding: '2px 7px' }}>Latest</div>}
+                  {idx === 0 && <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t2)', background: 'var(--card2)', borderRadius: 8, padding: '2px 7px' }}>Latest</div>}
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--t2)', fontWeight: 400, marginBottom: 8 }}>
                   {formatDate(entry.date)} &nbsp;·&nbsp; {formatTime(entry.date)}
@@ -180,7 +176,7 @@ export default function TabHistory({ data, mode, done }) {
                   <div style={{ flex: 1, height: 2, background: 'var(--bd2)', borderRadius: 1 }}>
                     <div style={{ height: '100%', width: `${pct}%`, background: accentColor, borderRadius: 1, transition: 'width 0.4s ease' }} />
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--t3)', fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: 13, color: 'var(--t3)', fontWeight: 700, whiteSpace: 'nowrap' }}>
                     {entry.stepsDone}/{entry.stepsTotal} steps
                   </div>
                 </div>
@@ -188,7 +184,7 @@ export default function TabHistory({ data, mode, done }) {
               {/* Delete button */}
               <button
                 onClick={() => handleDelete(entry.id)}
-                style={{ background: confirmDelete === entry.id ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDelete === entry.id ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDelete === entry.id ? '#fff' : 'var(--t3)', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
+                style={{ background: confirmDelete === entry.id ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDelete === entry.id ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDelete === entry.id ? '#fff' : 'var(--t3)', width: 36, height: 36, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
                 title={confirmDelete === entry.id ? 'Tap again to delete' : 'Delete entry'}
               >
                 {confirmDelete === entry.id ? '✓' : '×'}
