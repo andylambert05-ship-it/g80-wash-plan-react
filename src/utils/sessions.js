@@ -5,6 +5,7 @@
 // both sides of the car, or repeated every session, gets its own tick each time:
 //   { title, note, parts: [{ s:'3', sub:'B-pillar', phase:'Remove', nums:[1,2], as:'Left', note }] }
 // s = section number, sub = "###" heading, phase = bold line above a list.
+// doc = title of another guide to take the section from. Leave it out for this document.
 
 const plain = t => t.replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`\\]/g,'').replace(/\s+/g,' ').trim()
 function hash(t) {
@@ -52,14 +53,20 @@ export function parseGuide(text) {
 }
 
 const cache = new Map()
-export function sessionPlan(doc) {
+export function sessionPlan(doc, docs = []) {
   if (!doc?.sessions?.length) return []
-  if (cache.get(doc.title)?.doc === doc) return cache.get(doc.title).value
-  const guide = parseGuide(doc.text)
+  const hit = cache.get(doc.title)
+  if (hit?.doc === doc && hit.docs === docs) return hit.value
+  const parsed = new Map()
+  const sourceOf = title => title ? docs.find(x => x.title === title) : doc
+  const guideOf = source => {
+    if (!parsed.has(source)) parsed.set(source, source ? parseGuide(source.text) : [])
+    return parsed.get(source)
+  }
   const value = doc.sessions.map(session => {
     const shown = new Set()
     const parts = session.parts.map(part => {
-      const sec = part.s ? guide.find(x => x.s === part.s) : null
+      const source = sourceOf(part.doc), sec = part.s ? guideOf(source).find(x => x.s === part.s) : null
       const block = sec?.blocks.find(b => b.sub.startsWith(part.sub||'') && b.phase.startsWith(part.phase||''))
       if (!block) return {title:part.title||'', note:part.note||'', intro:'', lead:'', extra:'', steps:[], item:null}
       const where = [part.as, sec.title, part.phase ? '' : part.sub, part.phase].filter(Boolean).join(' · ')
@@ -67,15 +74,24 @@ export function sessionPlan(doc) {
       const label = part.title || where
       // One tick covers the group. Its mark includes every step, so changed wording clears it.
       const item = {
-        key:[part.as||'', part.s, block.sub, block.phase, part.nums?.join(',')||'all'].join('|'),
+        key:[...(part.doc?[part.doc]:[]), part.as||'', ...(part.doc?[session.title]:[]), part.s, block.sub, block.phase, part.nums?.join(',')||'all'].join('|'),
         label, mark:label+' #'+hash(steps.map(x => plain(x.text)).join('\n')),
       }
-      const intro = shown.has(part.s) ? '' : sec.intro
-      shown.add(part.s)
-      return {title:label, note:part.note||'', intro, lead:block.lead, extra:block.extra, steps, item}
+      const place = source.title+'|'+part.s, intro = shown.has(place) ? '' : sec.intro
+      shown.add(place)
+      return {title:label, note:part.note||'', source:{title:source.title, section:part.s, figures:source.figures}, intro, lead:block.lead, extra:block.extra, steps, item}
     })
-    return {title:session.title, note:session.note||'', parts, items:parts.flatMap(p => p.item || [])}
+    return {title:session.title, group:session.group||'', note:session.note||'', parts, items:parts.flatMap(p => p.item || [])}
   })
-  cache.set(doc.title, {doc, value})
+  cache.set(doc.title, {doc, docs, value})
   return value
+}
+
+// "Session 8 · Trunk" in the records opens the first of "Session 8A · …", "Session 8B · …".
+export function findSession(doc, name) {
+  const wanted = name.split(' · ')[0]
+  return doc?.sessions?.find(x => {
+    const short = x.title.split(' · ')[0]
+    return short === wanted || (short.startsWith(wanted) && /^[A-Z]$/.test(short.slice(wanted.length)))
+  })?.title
 }

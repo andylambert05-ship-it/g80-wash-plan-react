@@ -5,13 +5,14 @@ export function validate(d) {
   const str = x => typeof x === 'string'
   const marks = c => c && typeof c === 'object' && !Array.isArray(c) && Object.values(c).every(v =>
     v && str(v.notes) && v.done && typeof v.done === 'object' && !Array.isArray(v.done) && Object.values(v.done).every(str))
-  const plan = a => Array.isArray(a) && a.every(x => x && str(x.title) && Array.isArray(x.parts) && x.parts.every(p => p &&
-    ['s','sub','phase','as','title','note'].every(k => p[k]===undefined || str(p[k])) &&
+  const drawings = f => f && typeof f === 'object' && !Array.isArray(f) && Object.values(f).every(str)
+  const plan = a => Array.isArray(a) && a.every(x => x && str(x.title) && ['group','note'].every(k => x[k]===undefined || str(x[k])) && Array.isArray(x.parts) && x.parts.every(p => p &&
+    ['doc','s','sub','phase','as','title','note'].every(k => p[k]===undefined || str(p[k])) &&
     (p.nums===undefined || (Array.isArray(p.nums) && p.nums.every(Number.isInteger)))))
   const paths = a => Array.isArray(a) && a.every(p=>Array.isArray(p)&&p.length===2&&p.every(str))
   if ((d?.paths!==undefined && !paths(d.paths)) || (d?.checks!==undefined && !marks(d.checks)) || d?.format !== 'garage-1' || !str(d.release) || !Array.isArray(d.rows) ||
       !Array.isArray(d.docs) || !Array.isArray(d.log) ||
-      d.docs.some(x=>!str(x?.title)||!str(x.text)||!['html','text'].includes(x.type)||(x.sessions!==undefined&&!plan(x.sessions))) ||
+      d.docs.some(x=>!str(x?.title)||!str(x.text)||!['html','text'].includes(x.type)||(x.sessions!==undefined&&!plan(x.sessions))||(x.figures!==undefined&&!drawings(x.figures))) ||
       d.log.some(x=>!str(x?.at)||!str(x.message) ||
         (x.current && (!paths(x.current)||!paths(x.prior)||x.current.length!==x.prior.length))) ||
       d.rows.some(x=>!x || !kinds.includes(x.k)||![x.id,x.t,x.n,x.s,x.q].every(str)||
@@ -65,18 +66,29 @@ export function setNotes(d,title,notes) {
 
 // A document pack updates reference documents only. Tasks, stock, issues,
 // ticked steps and notes on this device are left alone.
+// garage-docs-2 can also retire documents by title, and puts its own documents
+// first, in its own order. Ticks and notes of a retired document stay in the backup.
+export const packFormats = ['garage-docs-1','garage-docs-2']
+export const planTitle = 'Install plan'
 export function applyDocs(d,pack) {
-  if(pack?.format!=='garage-docs-1'||!Array.isArray(pack.docs)||!pack.docs.length)
+  if(!packFormats.includes(pack?.format)||!Array.isArray(pack.docs)||!pack.docs.length)
     throw Error('Choose a G80 Garage document pack.')
-  const docs=[...d.docs]
-  for(const {title,type,text,sessions} of pack.docs){
-    const doc={title,type,text,...(sessions&&{sessions})}
+  const full=pack.format==='garage-docs-2', gone=full?pack.remove||[]:[]
+  if(!Array.isArray(gone)) throw Error('Choose a G80 Garage document pack.')
+  let docs=d.docs.filter(x=>!gone.includes(x.title))
+  const retired=d.docs.filter(x=>gone.includes(x.title)).map(x=>x.title)
+  for(const {title,type,text,sessions,figures} of pack.docs){
+    const doc={title,type,text,...(sessions&&{sessions}),...(figures&&{figures})}
     const i=docs.findIndex(x=>x.title===title)
     if(i<0) docs.push(doc)
     else docs[i]=doc
   }
+  if(full){
+    const order=pack.docs.map(x=>x.title), at=x=>order.includes(x.title)?order.indexOf(x.title):order.length
+    docs=docs.sort((a,b)=>at(a)-at(b))
+  }
   return validate({...d,docs,release:pack.release||d.release,
-    log:[{at:new Date().toISOString(),message:'Updated documents · '+pack.docs.map(x=>x.title).join(', ')},...d.log]})
+    log:[{at:new Date().toISOString(),message:'Updated documents · '+pack.docs.map(x=>x.title).join(', ')+(retired.length?' · Retired '+retired.join(', '):'')},...d.log]})
 }
 
 export async function sync(state,token,download=false) {
