@@ -22,7 +22,7 @@ The audio data and packs live in a separate private repo, never here. Its hourly
 
 ## Ask
 
-Audio → Ask answers questions from the synced audio build and links each answer to its source. The Worker reads the newest copy from D1 and sends it to the Claude API with the question. It is read only, needs a connection and the plan token, and keeps the conversation only until the app is closed or reloaded.
+The **Ask** button on every Audio page opens a window over the page. It answers from the synced audio build, knows which step or section is on screen, and opens guide sources inside the window. The Worker reads the newest copy from D1 and sends it to the Claude API with the question. It is read only, needs a connection and the plan token, and keeps the conversation only until the app is closed or reloaded.
 
 Merging updates the app only. Deploy the Worker too: `cd worker && npx wrangler deploy`.
 

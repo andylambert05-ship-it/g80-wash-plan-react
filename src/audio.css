@@ -88,9 +88,40 @@
 .ag .ag-current { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:8px 2px 0; font-size:15px; line-height:1.35 }
 .ag-current span { flex:none; color:var(--t3); font-size:13px }
 .ag em { font-style:normal; font-weight:600 }
-.ag-ask form { margin-top:12px }
-.ag-ask textarea { width:100%; resize:vertical }
-.ag-ask .ag-sources { justify-content:flex-start }
-.ag-ask .ag-sources button { font-size:13px; color:var(--accent) }
 .ag .ag-fine { font-size:12px; color:var(--t3) }
 .ag .ag-offer { border-color:var(--accent) }
+
+/* Ask: a button on every Audio page and a window over it */
+.ag-float { position:fixed; right:calc(16px + env(safe-area-inset-right,0px)); bottom:calc(78px + env(safe-area-inset-bottom,0px)); z-index:90; display:flex; gap:8px; max-width:calc(100vw - 32px) }
+.ag .ag-float button { border-radius:24px; min-height:48px; padding-inline:20px; box-shadow:0 4px 18px #0007; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.ag .ag-float .ag-primary { flex:none }
+body:has(.float-timer) .ag-float { bottom:calc(150px + env(safe-area-inset-bottom,0px)) }
+.ag-win { position:fixed; z-index:1000; inset:auto 0 var(--keys,0px); height:min(62dvh,calc(var(--room,100dvh) - 12px)); display:flex; flex-direction:column;
+  background:var(--card); border:1px solid var(--bd2); border-radius:18px 18px 0 0; box-shadow:0 -8px 40px #0009; overflow:hidden }
+.ag-win[hidden] { display:none }
+.ag-win.tall { height:calc(var(--room,100dvh) - 12px - env(safe-area-inset-top,0px)) }
+.ag-win header { display:flex; align-items:center; gap:6px; padding:8px 10px 8px 16px; border-bottom:1px solid var(--bd) }
+.ag-win header span { flex:1 }
+.ag-win header strong { font-size:16px; color:var(--t1) }
+.ag .ag-win header button { background:none; border:0; padding:8px 12px; color:var(--accent) }
+.ag-win-body { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:4px 16px 14px; outline:none }
+.ag-win-body section { padding:14px 0; border-bottom:1px solid var(--bd) }
+.ag-win-body section:last-child { border:0 }
+.ag .ag-win-body .garage-doc { margin-top:8px }
+.ag .ag-win-body .garage-doc > :first-child { margin-top:0 }
+.ag-win form { border-top:1px solid var(--bd); padding:10px 14px calc(8px + env(safe-area-inset-bottom,0px)) }
+.ag-ask-row { display:flex; gap:8px; align-items:flex-end }
+.ag-ask-row textarea { flex:1; min-width:0; resize:none; field-sizing:content; max-height:110px }
+.ag .ag-win form p { margin:6px 2px 0 }
+.ag .ag-win form [role=alert] { margin:0 2px 8px; color:var(--t1) }
+.ag-about { display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:13px; color:var(--t2) }
+.ag-about span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.ag .ag-about button { background:none; border:0; padding:4px 10px; min-height:32px; color:var(--t3) }
+.ag-sources button { font-size:13px }
+@media(max-width:920px) { .ag:has(.ag-win:not([hidden])) { padding-bottom:64dvh } }
+@media(min-width:921px) {
+  .ag-float { right:28px; bottom:28px }
+  .ag-win { inset:auto 28px 28px auto; width:430px; height:min(680px,calc(100dvh - 56px)); border-radius:18px }
+  .ag-win.tall { width:min(760px,calc(100vw - 56px)); height:calc(100dvh - 56px) }
+}
+@media print { .ag-float,.ag-win { display:none } }

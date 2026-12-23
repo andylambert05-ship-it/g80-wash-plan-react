@@ -11,7 +11,7 @@ import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
 
 let conversation=[] // Ask: kept while the app is open, never stored
-const views=['Overview','Install','Ask','Inventory','Plan','Issues','Library','History']
+const views=['Overview','Install','Inventory','Plan','Issues','Library','History']
 const inventory=kinds.slice(2,5)
 const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review','Planned','Confirmed','Open','In progress','Installed','Resolved']
 function initial(){
@@ -32,8 +32,8 @@ export default function TabAudio({theme}){
   const [state,set]=useState(initial), live=useRef(state)
   const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[busy,working]=useState(false)
-  const lock=useRef(false),input=useRef()
+  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
+  const lock=useRef(false),input=useRef(),root=useRef()
   const {data,dirty,rev}=state
   const doc=data?.docs.find(d=>d.title===docTitle)
   function save(next){
@@ -77,6 +77,37 @@ export default function TabAudio({theme}){
   },[state,busy,notice])
   function go(v,k=kind){change(v);category(k);query('');status('');read(null);atStep('');atSection(null);inform('')}
   function openDoc(title,{step:next='',section=null}={}){if(doc?.title===planTitle&&title!==planTitle)atBack(step);go('Library');read(title);atStep(next);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
+  // What is on screen behind the Ask window: the session and the group of steps, or the guide section.
+  function locate(win){
+    if(view!=='Library'||!doc||!root.current)return null
+    const line=Math.max(170,win&&innerWidth<=920?win.getBoundingClientRect().top*.55:innerHeight*.35)
+    const above=sel=>[...root.current.querySelectorAll(sel)].filter(x=>!x.closest('.ag-win')&&x.getBoundingClientRect().top<=line).at(-1)
+    if(doc.sessions?.length){
+      if(!step)return null
+      const group=above('.ag-session article:has(.ag-group)')?.querySelector('h3')?.textContent
+      return {label:shortTitle(step)+(group?' · '+group:''),text:doc.title+', '+step+(group?', the group "'+group+'"':'')}
+    }
+    const head=above('.garage-doc h3')?.textContent
+    return {label:head||doc.title,text:doc.title+(head?', section "'+head+'"':'')}
+  }
+  // A source outside the window moves the page, so remember the way back.
+  function follow(s){
+    const label=view!=='Library'?view:step?shortTitle(step):doc?.title||view
+    if(!spot)setSpot({label,view,kind,docTitle,step,section,back,y:window.scrollY||document.body.scrollTop})
+    askOpen(false)
+    if(s.doc)openDoc(s.doc,{step:s.step||'',section:s.section})
+    else{
+      if(inventory.includes(s.view))go('Inventory',s.view)
+      else go(s.view)
+      document.body.scrollTop=0;window.scrollTo(0,0)
+    }
+  }
+  function returnTo(){
+    const s=spot
+    setSpot(null);change(s.view);category(s.kind);query('');status('');read(s.docTitle);atStep(s.step);atSection(null);atBack(s.back)
+    // After the page has drawn and done its own scrolling.
+    setTimeout(()=>{window.scrollTo(0,s.y);if(!window.scrollY)document.body.scrollTop=s.y},80)
+  }
   const update=next=>save({...live.current,dirty:true,data:next})
   function savePaths(){
     if (form.source!==JSON.stringify(data.paths)) {
@@ -168,8 +199,8 @@ export default function TabAudio({theme}){
     {location.protocol!=='file:'&&<button disabled={busy} onClick={()=>send()}>{busy?'Syncing…':'Sync now'}</button>}
     {dirty&&location.protocol!=='file:'&&<button disabled={busy} onClick={()=>{if(confirm('Discard local edits and load the saved cloud copy?'))send(true)}}>Load cloud copy</button>}
   </div>
-  return <Theme.Provider value={theme}><section className="ag">
-    {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>go(v)}>{v}</button>)}</nav>}
+  return <Theme.Provider value={theme}><section className="ag" ref={root}>
+    {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>{setSpot(null);go(v)}}>{v}</button>)}</nav>}
     <div className="ag-row ag-meta"><span>{data?.release||'Private workspace'}</span>
     <span role="status">{busy?'Syncing…':location.protocol==='file:'||!getConfig().token?'Local only':dirty?'Saved locally · pending sync':rev?'Synced · v'+rev:'Connect to load'}</span></div>
     {notice&&<p role="alert">{notice}</p>}
@@ -213,8 +244,6 @@ export default function TabAudio({theme}){
         {x.tasks?.map((task,i)=><label key={i}><input type="checkbox" checked={x.done.includes(i)} onChange={e=>modify({...x,done:e.target.checked?[...x.done,i]:x.done.filter(j=>j!==i)},(e.target.checked?'Completed ':'Reopened ')+task)}/>{task}</label>)}
       </article>)}
     </>}
-    {view==='Ask'&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={f=>{conversation=f(conversation);setChat(conversation)}} sync={async()=>{await send();return !live.current.dirty}}
-      onOpen={s=>s.doc?openDoc(s.doc,{step:s.step||'',section:s.section}):inventory.includes(s.view)?go('Inventory',s.view):go(s.view)}/>}
     {view==='Library'&&<>
       <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>openDoc(x.title)}>{x.title}</button>)}</div>
       {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
@@ -228,6 +257,8 @@ export default function TabAudio({theme}){
       {x.current && <details><summary>View changes</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
       {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
       {r.tasks?.map((t,k)=><span key={k}><br/>{r.done.includes(k)?'✓':'○'} {t}</span>)}</p>)}</details>}</article>)}
+    {data&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={f=>{conversation=f(conversation);setChat(conversation)}} sync={async()=>{await send();return !live.current.dirty}}
+      open={asking} onToggle={askOpen} locate={locate} onOpen={follow} back={spot?.label} onBack={returnTo}/>}
     {form&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>open(null)}>
       {form.paths?<form onSubmit={e=>{e.preventDefault();savePaths()}}>
         <h2>Review system paths</h2>

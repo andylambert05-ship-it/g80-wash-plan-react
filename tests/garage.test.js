@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
 import { parseGuide, sessionPlan, findSession, tickReport } from '../src/utils/sessions.js'
-import { readAnswer } from '../src/utils/ask.js'
+import { readAnswer, sectionText, withPlace } from '../src/utils/ask.js'
 import { packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
 
@@ -265,4 +265,14 @@ test('a waiting guide update is offered once and never as a downgrade', () => {
   assert.equal(packWaiting({release:'r3',log:log('2026-12-23T11:00:00.000Z')},p),false)
   assert.equal(packWaiting({release:'r1',log:log('2026-12-23T11:00:00.000Z','Edited notes')},p),true)
   assert.equal(packWaiting({release:'r1',log:[]},null),false)
+})
+
+test('the Ask window reads one section and says what is on screen', () => {
+  const text='# G\n\n## 1. One\n\na\n\n### Sub\n\nb\n\n## 10. Ten\n\nc'
+  assert.equal(sectionText(text,'1'),'## 1. One\n\na\n\n### Sub\n\nb')
+  assert.equal(sectionText(text,'10'),'## 10. Ten\n\nc')
+  assert.equal(sectionText(text,'2'),'')
+  assert.equal(withPlace('Torque?',null),'Torque?')
+  assert.match(withPlace('Torque?',{label:'x',text:'Install plan, Session 1'}),/^\[On my screen now: Install plan, Session 1\..*\]\nTorque\?$/)
+  assert.ok(withPlace('q'.repeat(1600),{text:'x'.repeat(900)}).length<=2000)
 })

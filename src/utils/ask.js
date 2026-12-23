@@ -30,3 +30,12 @@ export function readAnswer(text, data) {
   })
   return {text:clean.trim(), sources, missing}
 }
+
+// One numbered section of a guide, heading included.
+export function sectionText(text, s) {
+  return text.split(/^(?=## )/m).find(x => x.startsWith('## '+s+'. '))?.trim() || ''
+}
+
+// Tells Claude what is on screen, so "what torque here?" makes sense.
+export const withPlace = (question, place) => place
+  ? `[On my screen now: ${place.text.slice(0,300)}. Use this only if the question depends on it.]\n${question}` : question
