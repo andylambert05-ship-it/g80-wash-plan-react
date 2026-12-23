@@ -2,7 +2,8 @@ import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
 import LibraryDocument from './LibraryDocument'
 import {useState,useEffect,useRef} from 'react'
-import {key,validate,kinds,sync,edit,stageProgress} from '../utils/audio'
+import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs} from '../utils/audio'
+import {outline} from '../utils/outline'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
 
@@ -27,7 +28,7 @@ export default function TabAudio({theme}){
   const [state,set]=useState(initial), live=useRef(state)
   const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(null),[notice,tell]=useState(''),[busy,working]=useState(false)
+  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[notice,tell]=useState(''),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef()
   const {data,dirty,rev}=state
   const doc=data?.docs.find(d=>d.title===docTitle)
@@ -63,7 +64,9 @@ export default function TabAudio({theme}){
     const t=setTimeout(()=>send(),1000)
     return ()=>clearTimeout(t)
   },[state,busy,notice])
-  function go(v,k=kind){change(v);category(k);query('');status('');read(null)}
+  function go(v,k=kind){change(v);category(k);query('');status('');read(null);atStep('');atSection(null)}
+  function openDoc(title,{step='',section=null}={}){go('Library');read(title);atStep(step);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
+  const update=next=>save({...live.current,dirty:true,data:next})
   function savePaths(){
     if (form.source!==JSON.stringify(data.paths)) {
       tell('System paths changed. Reopen the review.');open(null);return
@@ -83,7 +86,15 @@ export default function TabAudio({theme}){
     const file=e.target.files[0];e.target.value=''
     if(!file)return
     try{
-      const next=validate(JSON.parse(await file.text()))
+      const parsed=JSON.parse(await file.text())
+      if(parsed?.format==='garage-docs-1'){
+        if(!live.current.data)throw Error('Import your full backup first, then the document pack.')
+        if(update(applyDocs(live.current.data,parsed)))go('Library')
+        return
+      }
+      const next=validate(parsed)
+      // A backup made elsewhere may predate step tracking. Keep the ticks already here.
+      if(!next.checks&&data?.checks)next.checks=data.checks
       if(data&&!confirm('Replace this device’s audio records? This syncs when connected. Export a backup first.'))return
       if(save({data:next,dirty:true,rev:live.current.rev}))go('Overview')
     }catch(err){tell(err.message)}
@@ -92,6 +103,15 @@ export default function TabAudio({theme}){
   const rows=data?.rows||[], of=k=>rows.filter(x=>x.k===k)
   const stages=of('Stages'), total=stages.reduce((n,r)=>n+r.tasks.length,0),done=stages.reduce((n,r)=>n+r.done.length,0)
   const issues=of('Issues').filter(x=>x.s!=='Resolved')
+  const guides=(data?.docs||[]).map(doc=>({doc,steps:outline(doc).steps})).filter(x=>x.steps.length)
+  const guideCards=guides.map(({doc,steps})=>{
+    const record=recordFor(data,doc.title),count=countDone(record,steps),next=steps.find(x=>!isDone(record,x))
+    return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><strong>{count} / {steps.length} steps</strong></div>
+      <progress aria-label={doc.title+' progress'} value={count} max={steps.length}/>
+      <p>{next?'Next: '+next.label:'All steps done.'}</p>
+      <button className="ag-primary" onClick={()=>openDoc(doc.title,{step:next?.key})}>{!next?'Review guide':count?'Continue guide →':'Start guide →'}</button>
+    </article>})
+  const teardown=data?.docs.find(d=>d.title==='Teardown guide')
   const group=view==='Install'?'Stages':view==='Inventory'?kind:view
   const list=of(group).filter(x=>(!filter||x.s===filter)&&[x.t,x.n,x.s,x.q,...(x.tasks||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const controls=<div className="ag-row">
@@ -111,8 +131,9 @@ export default function TabAudio({theme}){
       <article><div className="ag-row"><h2>Installation progress</h2><strong>{done} / {total} tasks</strong></div>
         <progress value={done} max={total}/>
         <p>{stages.flatMap(x=>x.tasks.filter((_,i)=>!x.done.includes(i)))[0]||'All installation tasks checked.'}</p>
-        <button className="ag-primary" onClick={()=>go('Install')}>Open installation guide →</button>
+        <button className="ag-primary" onClick={()=>go('Install')}>Open task list →</button>
       </article>
+      {guideCards}
       <div className="ag-grid">{[...inventory,'Issues'].map(k=><button key={k} onClick={()=>go(k==='Issues'?k:'Inventory',k==='Issues'?kind:k)}>
         <b>{k==='Issues'?issues.length:of(k).length}</b>{k==='Issues'?'Open issues':k}</button>)}</div>
       <article><h2>System design</h2>
@@ -122,6 +143,7 @@ export default function TabAudio({theme}){
       <article><h2>Backup & sync</h2><p>Audio records are kept separately from the wash plan. Export before moving devices or clearing browser storage.</p>{controls}</article>
     </>}
     {view==='Inventory'&&<div className="ag-row">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k} · {of(k).length}</button>)}</div>}
+    {view==='Install'&&guideCards}
     {kinds.includes(group)&&<>
       <div className="ag-row"><input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>
       {group!=='Stages'&&<><select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
@@ -132,12 +154,16 @@ export default function TabAudio({theme}){
         {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
         {x.q&&<strong>{x.q}</strong>}
         {x.n.length>390?<details><summary>Details & instructions</summary><p>{x.n}</p></details>:<p>{x.n}</p>}
+        {teardown&&/Teardown guide/.test(x.n)&&<button onClick={()=>openDoc('Teardown guide',{section:x.n.match(/Teardown guide · Sections? (\d+)/)?.[1]})}>Open teardown guide</button>}
         {x.tasks?.map((task,i)=><label key={i}><input type="checkbox" checked={x.done.includes(i)} onChange={e=>modify({...x,done:e.target.checked?[...x.done,i]:x.done.filter(j=>j!==i)},(e.target.checked?'Completed ':'Reopened ')+task)}/>{task}</label>)}
       </article>)}
     </>}
     {view==='Library'&&<>
-      <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>read(x.title)}>{x.title}</button>)}</div>
-      {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}/>:<><p className="scope-note">Read-only reference. Track task completion under Install.</p><LibraryDocument doc={doc}/></>}
+      <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>openDoc(x.title)}>{x.title}</button>)}</div>
+      {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
+        record={recordFor(data,doc.title)} step={step} onStep={atStep}
+        onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
+        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:<><p className="scope-note">Read-only reference. Track task completion under Install.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </>}
     {view==='History'&&data.log.map((x,i)=><article key={i}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View paths</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}

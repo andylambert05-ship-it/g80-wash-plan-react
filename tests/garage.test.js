@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
-import { referenceText, stageProgress } from '../src/utils/audio.js'
+import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
   const range = parseRatio('400-500:1')
@@ -42,4 +42,38 @@ test('normalize displayed copies and preserve original notes', () => {
 })
 test('stage status follows task completion', () => {
   assert.deepEqual([[],[0],[0,1]].map(done=>stageProgress({tasks:['a','b'],done})),['Planned','In progress','Complete'])
+})
+
+const kinds = ['Plan','Stages','Audio gear','Parts','Tools','Issues']
+const sample = () => ({format:'garage-1',release:'r1',log:[],
+  docs:[{title:'Guide',type:'html',text:'old'},{title:'Parts list',type:'text',text:'old'}],
+  rows:kinds.map(k=>({id:k,k,t:k,n:'',s:'',q:'',...(k==='Stages'?{tasks:['a'],done:[0]}:{})}))})
+const step = {key:'step-6',label:'Step 6 · Drill the shelf'}
+
+test('guide ticks save, reopen, and clear when the step is rewritten', () => {
+  const d=setCheck(sample(),'Guide',step,true)
+  assert.equal(isDone(recordFor(d,'Guide'),step),true)
+  assert.equal(countDone(recordFor(d,'Guide'),[step,{key:'step-7',label:'x'}]),1)
+  assert.equal(isDone(recordFor(d,'Guide'),{...step,label:'Step 6 · Something new'}),false)
+  assert.match(d.log[0].message,/^Completed Step 6/)
+  assert.equal(isDone(recordFor(setCheck(d,'Guide',step,false),'Guide'),step),false)
+})
+test('notes and ticks do not overwrite each other', () => {
+  const d=setNotes(setCheck(sample(),'Guide',step,true),'Guide','foam 4.8 mm')
+  assert.deepEqual(recordFor(d,'Guide'),{done:{'step-6':step.label},notes:'foam 4.8 mm'})
+  assert.equal(recordFor(setCheck(d,'Guide',step,false),'Guide').notes,'foam 4.8 mm')
+})
+test('a document pack keeps progress, tasks and other documents', () => {
+  const before=setCheck(sample(),'Guide',step,true)
+  const d=applyDocs(before,{format:'garage-docs-1',release:'r2',docs:[
+    {title:'Guide',type:'html',text:'new'},{title:'Teardown guide',type:'text',text:'t'}]})
+  assert.deepEqual(d.docs.map(x=>[x.title,x.text]),[['Guide','new'],['Parts list','old'],['Teardown guide','t']])
+  assert.deepEqual(d.rows,before.rows)
+  assert.deepEqual(d.checks,before.checks)
+  assert.equal(d.release,'r2')
+  assert.throws(()=>applyDocs(before,{format:'garage-docs-1',docs:[{title:'x'}]}))
+})
+test('malformed progress is rejected, older backups still load', () => {
+  assert.throws(()=>validate({...sample(),checks:{Guide:{done:{a:1},notes:''}}}))
+  assert.equal(validate(sample()).checks,undefined)
 })

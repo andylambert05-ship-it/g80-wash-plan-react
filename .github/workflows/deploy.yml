@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Gate: the Worker suite must pass before anything is built or deployed.
+  # Gate: the app and Worker suites must pass before anything is built or deployed.
   test:
     uses: ./.github/workflows/test.yml
 

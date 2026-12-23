@@ -31,3 +31,8 @@ vite.config.js.timestamp-*.mjs
 *.njsproj
 *.sln
 *.sw?
+
+# Private audio data. This repo is public.
+*Garage-Audio*.json
+G80-Audio-*.json
+*document pack*.json

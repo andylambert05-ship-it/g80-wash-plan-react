@@ -3,8 +3,10 @@ export const endpoint = 'https://m3care-anthropic-proxy.andy-lambert05.workers.d
 export const kinds = ['Plan','Stages','Audio gear','Parts','Tools','Issues']
 export function validate(d) {
   const str = x => typeof x === 'string'
+  const marks = c => c && typeof c === 'object' && !Array.isArray(c) && Object.values(c).every(v =>
+    v && str(v.notes) && v.done && typeof v.done === 'object' && !Array.isArray(v.done) && Object.values(v.done).every(str))
   const paths = a => Array.isArray(a) && a.every(p=>Array.isArray(p)&&p.length===2&&p.every(str))
-  if ((d?.paths!==undefined && !paths(d.paths)) || d?.format !== 'garage-1' || !str(d.release) || !Array.isArray(d.rows) ||
+  if ((d?.paths!==undefined && !paths(d.paths)) || (d?.checks!==undefined && !marks(d.checks)) || d?.format !== 'garage-1' || !str(d.release) || !Array.isArray(d.rows) ||
       !Array.isArray(d.docs) || !Array.isArray(d.log) ||
       d.docs.some(x=>!str(x?.title)||!str(x.text)||!['html','text'].includes(x.type)) ||
       d.log.some(x=>!str(x?.at)||!str(x.message) ||
@@ -27,6 +29,42 @@ export function edit(d,row,action) {
     (!old || old.t !== row.t || old.n !== row.n || old.q !== row.q))
   return validate({...d,rows,log,reviewPaths})
 }
+
+// ── Progress inside reference documents ──────────────────────────────────────
+// data.checks = { [document title]: { done: { [key]: label }, notes } }
+// The label is stored beside the key so that when a document is updated, a step
+// whose wording changed shows as not done instead of silently staying ticked.
+const blank = {done:{},notes:''}
+export const recordFor = (d,title) => (d.checks && Object.hasOwn(d.checks,title) && d.checks[title]) || blank
+export const isDone = (record,item) => Object.hasOwn(record.done,item.key) && record.done[item.key]===item.label
+export const countDone = (record,items) => items.filter(x=>isDone(record,x)).length
+
+export function setCheck(d,title,item,on) {
+  const record=recordFor(d,title), done={...record.done}
+  if(on) done[item.key]=item.label
+  else delete done[item.key]
+  return validate({...d,checks:{...d.checks,[title]:{...record,done}},
+    log:[{at:new Date().toISOString(),message:(on?'Completed ':'Reopened ')+item.label+' · '+title},...d.log]})
+}
+export function setNotes(d,title,notes) {
+  return validate({...d,checks:{...d.checks,[title]:{...recordFor(d,title),notes}}})
+}
+
+// A document pack updates reference documents only. Tasks, stock, issues,
+// ticked steps and notes on this device are left alone.
+export function applyDocs(d,pack) {
+  if(pack?.format!=='garage-docs-1'||!Array.isArray(pack.docs)||!pack.docs.length)
+    throw Error('Choose a G80 Garage document pack.')
+  const docs=[...d.docs]
+  for(const {title,type,text} of pack.docs){
+    const i=docs.findIndex(x=>x.title===title)
+    if(i<0) docs.push({title,type,text})
+    else docs[i]={title,type,text}
+  }
+  return validate({...d,docs,release:pack.release||d.release,
+    log:[{at:new Date().toISOString(),message:'Updated documents · '+pack.docs.map(x=>x.title).join(', ')},...d.log]})
+}
+
 export async function sync(state,token,download=false) {
   const put=state.dirty&&!download
   const headers={Authorization:'Bearer '+token}

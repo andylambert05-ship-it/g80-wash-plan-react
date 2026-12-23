@@ -1,12 +1,20 @@
 // Service worker for offline support
-// Bump CACHE version on every deploy to purge stale assets
+// The deploy workflow sets CACHE to the commit, which purges the previous build.
 const CACHE = 'm3care-v5'
 const BASE = '/g80-wash-plan-react/'
+// Pre-cached files are requested with different headers than the page uses. Every
+// asset here is a static file, so a Vary header must not turn that into a miss.
+const ANY = { ignoreVary: true }
 
 // Core files to pre-cache on install
+// The page and its hashed JS, CSS and images. vite.config.js fills ASSETS in at
+// build time. Install fails if any of these is missing, so the previous complete
+// version stays in place instead of leaving a blank app offline.
+const ASSETS = []
+const SHELL = [BASE, BASE + 'index.html', ...ASSETS]
+
+// Nice to have: a miss here must not block offline support
 const PRECACHE = [
-  BASE,
-  BASE + 'index.html',
   BASE + 'manifest.webmanifest',
   BASE + 'icon-192.png',
   BASE + 'icon-512.png',
@@ -14,11 +22,13 @@ const PRECACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    // addAll() rejects atomically, so one missing asset would fail the whole
-    // install and silently kill offline support. Cache entries individually and
-    // tolerate misses instead.
+    // cache:'reload' skips the browser's own HTTP cache. Pages lets that hold
+    // index.html for 10 minutes, long enough to pair an old page with new assets.
     caches.open(CACHE)
-      .then((cache) => Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => {}))))
+      .then(async (cache) => {
+        await cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))
+        await Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => {})))
+      })
       .then(() => self.skipWaiting())
   )
 })
@@ -44,18 +54,20 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((cache) => cache.put(request, copy))
+          if (res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((cache) => cache.put(request, copy))
+          }
           return res
         })
-        .catch(() => caches.match(request))
+        .catch(async () => (await caches.match(request, ANY)) || caches.match(BASE + 'index.html', ANY))
     )
     return
   }
 
   // Cache-first for everything else (JS bundles, CSS, icons, fonts)
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, ANY).then((cached) => {
       if (cached) return cached
       return fetch(request).then((res) => {
         if (res.ok && url.origin === self.location.origin) {
