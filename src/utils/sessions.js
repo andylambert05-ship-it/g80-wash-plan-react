@@ -112,3 +112,8 @@ export function tickReport(doc, before, after) {
   const changed = done.filter(([k, mark]) => now.has(k) && now.get(k).mark !== mark).map(([k]) => now.get(k).label)
   return {kept:done.filter(([k, mark]) => now.get(k)?.mark === mark).length, changed, retired:done.filter(([k]) => !now.has(k)).length}
 }
+
+// Keep guide-defined session names visible without changing the stored selection.
+export function sessionOptionLabel(title, done, total) {
+  return (done === total ? '✓ ' : '') + title + ' · ' + done + '/' + total
+}

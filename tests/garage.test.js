@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume, recipeFor, formatRatio } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
-import { parseGuide, sessionPlan, findSession, tickReport } from '../src/utils/sessions.js'
+import { parseGuide, sessionPlan, findSession, tickReport, sessionOptionLabel } from '../src/utils/sessions.js'
 import { readAnswer, sectionText, withPlace } from '../src/utils/ask.js'
 import { packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
@@ -498,4 +498,11 @@ test('legacy queue entries without a base cannot overwrite the cloud',async t=>{
   assert.equal(await store.flushPending(),false)
   assert.equal(net.mock.calls.length,1)
   assert.equal(store.washDeviceState().conflict,true)
+})
+
+
+test('session dropdown includes guide-defined names and progress',()=>{
+  assert.equal(sessionOptionLabel('Session 1 · Left front cabin',0,16),'Session 1 · Left front cabin · 0/16')
+  assert.equal(sessionOptionLabel('Bench 2 · Finish the board and mount',9,9),'✓ Bench 2 · Finish the board and mount · 9/9')
+  assert.equal(sessionOptionLabel('New guide session',1,4),'New guide session · 1/4')
 })
