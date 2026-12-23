@@ -1,6 +1,6 @@
 import { Visit } from './components/Visit'
 import { washView } from './utils/records'
-import { useMemo, useState, useEffect, useCallback, Component } from 'react'
+import { useMemo, useState, useEffect, useCallback, useRef, Component } from 'react'
 
 class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null } }
@@ -36,7 +36,9 @@ import TabReminders from './components/TabReminders'
 import TabSettings from './components/TabSettings'
 import GarageSearch from './components/GarageSearch'
 import Dashboard from './components/Dashboard'
-import TabAudio from './components/TabAudio'
+import AskBuild from './components/AskBuild'
+import { Theme } from './components/LibraryDocument'
+import TabAudio, { readAudioSnapshot } from './components/TabAudio'
 import { AddChemicalForm, AddToolForm } from './components/SyncForm'
 import WeatherBanner from './components/WeatherBanner'
 import WashDayPicker from './components/WashDayPicker'
@@ -87,6 +89,16 @@ export default function App() {
   const [destination, setDestination] = useState(null)
   const [searching, setSearching] = useState(false)
   const [hit, setHit] = useState(null)
+  const audioTools = useRef(null)
+  const [snapshot, setSnapshot] = useState(readAudioSnapshot)
+  const [chat, setChat] = useState([])
+  const [asking, setAsking] = useState(false)
+  function followSource(source) {
+    setAsking(false)
+    if (audioTools.current) return audioTools.current.follow(source)
+    const kind = ['Audio gear','Parts','Tools'].includes(source.view) ? source.view : null
+    navigate('audio', source.doc ? 'Library' : kind ? 'Inventory' : source.view, {...source, kind})
+  }
   const [visit, setVisit] = useState(0)
   useEffect(() => {
     function shortcut(e) {
@@ -432,7 +444,7 @@ export default function App() {
 
         {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades hit={hit} initialSection={destination} data={data} /></ErrorBoundary>}
 
-        {activeTab === 'audio' && <ErrorBoundary><TabAudio hit={hit} initialView={destination} theme={theme} /></ErrorBoundary>}
+        {activeTab === 'audio' && <ErrorBoundary><TabAudio tools={audioTools} onSnapshot={setSnapshot} hit={hit} initialView={destination} theme={theme} /></ErrorBoundary>}
 
         {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory fromSearch={!!hit} data={data} mode={mode} done={done} /></ErrorBoundary>}
         {activeTab === 'more' && activeSub === 'settings' && <ErrorBoundary><TabSettings /></ErrorBoundary>}
@@ -451,6 +463,20 @@ export default function App() {
       </div>
 
       </Visit.Provider>
+
+      <ErrorBoundary><Theme.Provider value={theme}>
+        <div className="ag global-ask">
+          <AskBuild data={snapshot.data} dirty={snapshot.dirty} chat={chat} onChat={setChat}
+            open={asking} timerActive={!!timer} onToggle={open => {
+              if (open && !audioTools.current) setSnapshot(readAudioSnapshot())
+              setAsking(open)
+            }}
+            loadAudio={() => { setAsking(false); navigate('audio', 'Overview') }}
+            sync={() => audioTools.current?.sync() ?? false}
+            locate={win => audioTools.current?.locate(win)}
+            onOpen={followSource} />
+        </div>
+      </Theme.Provider></ErrorBoundary>
 
       {/* Floating timer */}
       {timer && <FloatingTimer timer={timer} onStop={stopTimer} onExtend={extendTimer} />}
