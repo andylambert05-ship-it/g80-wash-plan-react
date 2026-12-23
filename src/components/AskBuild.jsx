@@ -1,4 +1,3 @@
-import { useVisitState } from './Visit'
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -11,9 +10,8 @@ const here = ['What tools and parts do I need for this?','What torque applies he
 const Text = ({children}) => <div className="garage-doc"><Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>{children}</Markdown></div>
 
 // A window over the page. The page behind it stays usable, and sources open inside it.
-export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locate, open, onToggle, back, onBack}) {
-  const [launched, setLaunched] = useVisitState('asked',false)
-  const [text, setText] = useVisitState('askDraft',''), [asking, setAsking] = useState(''), [error, setError] = useState('')
+export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locate, open, onToggle, timerActive, loadAudio}) {
+  const [text, setText] = useState(''), [asking, setAsking] = useState(''), [error, setError] = useState('')
   const [source, setSource] = useState(null), [tall, setTall] = useState(false), [place, setPlace] = useState(null), [skip, setSkip] = useState(''), [fresh, setFresh] = useState(false)
   const win = useRef(null), body = useRef(null), last = useRef(null), box = useRef(null), button = useRef(null)
   const alive = useRef(true), shown = useRef(open), kept = useRef(0), find = useRef(locate)
@@ -27,7 +25,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
   // draw as well as on scroll, and always through the newest `locate`.
   function see() {
     const next = find.current(win.current)
-    setPlace(p => p?.text === next?.text ? p : next)
+    setPlace(p => p?.text === next?.text ? p : next || null)
     return next
   }
   useEffect(() => { if (open) see() })
@@ -59,7 +57,7 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
   }, [open])
   // Keep the minimized launcher above the phone navigation and any running wash timer.
   useEffect(() => {
-    if (open || !launched) return
+    if (open) return
     const launcher = button.current
     const nav = document.querySelector('.bottom-nav')
     const timer = document.querySelector('.float-timer')
@@ -73,11 +71,11 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
     position()
     window.addEventListener('resize', position)
     return () => { sizes.disconnect(); window.removeEventListener('resize', position) }
-  }, [open, launched])
+  }, [open, timerActive])
   function close() { onToggle(false); requestAnimationFrame(() => button.current?.focus({preventScroll:true})) }
   async function submit(question) {
     question = question.trim()
-    if (!question || busy) return
+    if (!question || busy || !data) return
     const { token } = getConfig()
     if (!token) return setError('Add your plan token in More → Settings to use this.')
     if (!navigator.onLine) return setError('Asking needs a connection. The guides still work offline.')
@@ -105,11 +103,11 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
   const suggestions = about?.prompts || (about ? here : examples)
   return <>
     {!open && <div className="ag-float">
-      {back && <button onClick={onBack}>← Back to {back}</button>}
-      <button ref={button} className={'ag-primary chat-bubble'+(launched ? ' minimized' : '')+(fresh ? ' has-answer' : '')}
-        aria-haspopup="dialog" aria-busy={!!busy} onClick={() => { setLaunched(true); onToggle(true) }}
-        aria-label={busy ? 'Ask · Reading' : fresh ? 'Ask · Answer ready' : 'Ask about your build'}
-        title={busy ? 'Reading…' : fresh ? 'Answer ready' : 'Ask about your build'}>
+
+      <button ref={button} className={'ag-primary chat-bubble minimized'+(fresh ? ' has-answer' : '')}
+        aria-haspopup="dialog" aria-busy={!!busy} onClick={() => { onToggle(true) }}
+        aria-label={busy ? 'Ask · Reading' : fresh ? 'Ask · Answer ready' : 'Ask about your audio build'}
+        title={busy ? 'Reading…' : fresh ? 'Answer ready' : 'Ask about your audio build'}>
         <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="currentColor">
           <path d="M21 11.3c0 4.65-4 8.15-9 8.15a10 10 0 0 1-3.5-.62L3 21l1.45-5.2A7.5 7.5 0 0 1 3 11.3C3 6.7 7 3 12 3s9 3.7 9 8.3Z"
             fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/>
@@ -117,16 +115,17 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
         </svg>
       </button>
     </div>}
-    <div className={'ag-win'+(tall ? ' tall' : '')} ref={win} hidden={!open} role="dialog" aria-label="Ask about your build">
+    <div className={'ag-win'+(tall ? ' tall' : '')} ref={win} hidden={!open} role="dialog" aria-label="Ask about your audio build">
       <header>
-        {source ? <button onClick={() => setSource(null)}>← Answer</button> : <strong>Ask</strong>}
+        {source ? <button onClick={() => setSource(null)}>← Answer</button> : <strong>Ask · Audio build</strong>}
         <span/>
         {!source && chat.length > 0 && <button disabled={busy} onClick={() => { onChat(() => []); setError('') }}>New</button>}
         <button className="ag-size" onClick={() => setTall(!tall)}>{tall ? 'Smaller' : 'Bigger'}</button>
         <button aria-label="Minimize chat" title="Minimize chat" onClick={close}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
       </header>
       <div className="ag-win-body" ref={body} tabIndex={-1}>
-        {source ? <Figures.Provider value={source.figures}><Text>{source.text}</Text>
+        {!data ? <><p>Load your audio build to ask about your guides, parts and notes.</p>
+          <button onClick={loadAudio}>Open Audio</button></> : source ? <Figures.Provider value={source.figures}><Text>{source.text}</Text>
           <div className="ag-row"><button onClick={() => onOpen(source)}>Open the full guide here</button></div></Figures.Provider>
         : <>
           {!chat.length && !busy && <>
@@ -148,7 +147,8 @@ export default function AskBuild({data, dirty, chat, onChat, sync, onOpen, locat
           {busy && <section ref={last}><h3>{asking}</h3><p role="status">Reading your build…</p></section>}
         </>}
       </div>
-      {!source && <form onSubmit={e => { e.preventDefault(); submit(text) }}>
+      {data && !source && <form onSubmit={e => { e.preventDefault(); submit(text) }}>
+        {dirty && <p className="ag-fine">Answers use synced records. Pending edits must sync before they can be included.</p>}
         {error && <p role="alert">{error}</p>}
         {about && <div className="ag-about"><span>Looking at: {about.label}</span><button type="button" aria-label="Don't include what I'm looking at" onClick={() => setSkip(about.label)}>✕</button></div>}
         <div className="ag-ask-row"><textarea ref={box} aria-label="Your question" rows={1} maxLength={1600} value={text} placeholder={chat.length ? 'Ask a follow-up…' : 'Type a question…'} onChange={e => setText(e.target.value)}
