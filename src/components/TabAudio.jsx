@@ -1,3 +1,4 @@
+import ProgressCount from './ProgressCount'
 import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
 import LibraryDocument,{Theme} from './LibraryDocument'
@@ -180,7 +181,7 @@ export default function TabAudio({theme}){
   const sessionCards=full=>planned.map(doc=>{
     const record=recordFor(data,doc.title),plan=sessionPlan(doc,data.docs),all=plan.flatMap(x=>x.items),count=countDone(record,all)
     const next=plan.find(x=>countDone(record,x.items)<x.items.length)
-    return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><strong>{count} / {all.length} done</strong></div>
+    return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><ProgressCount done={count} total={all.length} /></div>
       <progress aria-label={doc.title+' progress'} value={count} max={all.length}/>
       {full?<div className="ag-sessions">{plan.map((x,i)=>{const n=countDone(record,x.items)
         return <Fragment key={x.title}>{x.group&&x.group!==plan[i-1]?.group&&<h3>{x.group}</h3>}
@@ -199,10 +200,14 @@ export default function TabAudio({theme}){
     {location.protocol!=='file:'&&<button disabled={busy} onClick={()=>send()}>{busy?'Syncing…':'Sync now'}</button>}
     {dirty&&location.protocol!=='file:'&&<button disabled={busy} onClick={()=>{if(confirm('Discard local edits and load the saved cloud copy?'))send(true)}}>Load cloud copy</button>}
   </div>
-  return <Theme.Provider value={theme}><section className="ag" ref={root}>
+  return <Theme.Provider value={theme}><section className="ag" data-page={view} ref={root}>
     {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>{setSpot(null);go(v)}}>{v}</button>)}</nav>}
-    <div className="ag-row ag-meta"><span>{data?.release||'Private workspace'}</span>
+    <div className="audio-toolbar">
+      <div className="ag-meta"><span>{data?.release||'Private workspace'}</span>
     <span role="status">{busy?'Syncing…':location.protocol==='file:'||!getConfig().token?'Local only':dirty?'Saved locally · pending sync':rev?'Synced · v'+rev:'Connect to load'}</span></div>
+    {data&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={f=>{conversation=f(conversation);setChat(conversation)}} sync={async()=>{await send();return !live.current.dirty}}
+      open={asking} onToggle={askOpen} locate={locate} onOpen={follow} back={spot?.label} onBack={returnTo}/>}
+    </div>
     {notice&&<p role="alert">{notice}</p>}
     {info&&<p className="ag-note ag-info" role="status">{info}</p>}
     {data&&packWaiting(data,offer)&&<article className="ag-offer"><h2>Guide update ready</h2>
@@ -211,7 +216,7 @@ export default function TabAudio({theme}){
       <button className="ag-primary" disabled={busy} onClick={applyOffer}>{busy?'Please wait…':'Update now'}</button></article>}
     {!data&&<article><h2>Bring in your audio build</h2><p>Import your private Garage JSON backup or set your plan token in More → Settings and sync. Records stay on this device for offline use.</p>{controls}</article>}
     {data&&view==='Overview'&&<>
-      {!master&&<article><div className="ag-row"><h2>Installation progress</h2><strong>{done} / {total} tasks</strong></div>
+      {!master&&<article><div className="ag-row"><h2>Installation progress</h2><ProgressCount done={done} total={total} /></div>
         <progress value={done} max={total}/>
         <p>{stages.flatMap(x=>x.tasks.filter((_,i)=>!x.done.includes(i)))[0]||'All installation tasks checked.'}</p>
         <button className="ag-primary" onClick={()=>go('Install')}>Open task list →</button>
@@ -225,19 +230,21 @@ export default function TabAudio({theme}){
       <div className="ag-row"><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
       <article><h2>Backup & sync</h2><p>Changes sync by themselves. Backups also go to your private GitHub repo once it is set up. Use these buttons only if you need a copy by hand.</p>{controls}</article>
     </>}
-    {view==='Inventory'&&<div className="ag-row">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k} · {of(k).length}</button>)}</div>}
+    {view==='Inventory'&&<div className="ag-row stock-tabs">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k==='Audio gear'?'Gear':k} · {of(k).length}</button>)}</div>}
     {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}
     {view==='Plan'&&master&&!search&&!filter&&<article><h2>Sessions</h2><div className="ag-sessions">{sessionPlan(master,data.docs).map(x=>{const n=countDone(recordFor(data,master.title),x.items)
       return <button key={x.title} onClick={()=>openDoc(master.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button>})}</div></article>}
     {kinds.includes(group)&&!(master&&group==='Stages')&&<>
       <div className="ag-row"><input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>
       {group!=='Stages'&&<><select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
-      <button onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}>+ Add</button></>}</div>
+      <button className="add-action" onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}><i className="ti ti-plus" aria-hidden="true" /> Add {({'Audio gear':'gear', Parts:'part', Tools:'tool', Issues:'issue', Plan:'decision'})[group]}</button></>}</div>
       {!list.length&&<p>No matching records.</p>}
-      {list.map(x=><article key={x.id}><div className="ag-row"><h3>{x.t}</h3>
-        <button aria-label={'Edit '+x.t} onClick={()=>open({...x,source:JSON.stringify(x)})}>{x.tasks?stageProgress(x)+' · '+x.done.length+' / '+x.tasks.length:x.s||'Edit'} · Edit</button></div>
+      {list.map(x=><article className="audio-record" key={x.id}><div className="ag-row"><h3>{x.t}</h3>
+        {x.s && <span className="stock-badge" data-status={x.s}>{x.s}</span>}
+        <button aria-label={'Edit '+x.t} onClick={()=>open({...x,source:JSON.stringify(x)})}><i className="ti ti-pencil" aria-hidden="true" /></button></div>
         {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
-        {x.q&&<strong>{x.q}</strong>}
+        {x.tasks && <p>{stageProgress(x)} · {x.done.length} / {x.tasks.length}</p>}
+        {x.q&&<span className="record-qty">Qty · {x.q}</span>}
         {x.n.length>390?<details><summary>Details & instructions</summary><p>{x.n}</p></details>:<p>{x.n}</p>}
         {sessionFor(x)?<button onClick={()=>openDoc(sessionDoc.title,{step:sessionFor(x)})}>Open session checklist</button>
           :teardown&&/Teardown guide/.test(x.n)&&<button onClick={()=>openDoc('Teardown guide',{section:x.n.match(/Teardown guide · Sections? (\d+)/)?.[1]})}>Open teardown guide</button>}
@@ -257,8 +264,6 @@ export default function TabAudio({theme}){
       {x.current && <details><summary>View changes</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
       {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
       {r.tasks?.map((t,k)=><span key={k}><br/>{r.done.includes(k)?'✓':'○'} {t}</span>)}</p>)}</details>}</article>)}
-    {data&&<AskBuild data={data} dirty={dirty} chat={chat} onChat={f=>{conversation=f(conversation);setChat(conversation)}} sync={async()=>{await send();return !live.current.dirty}}
-      open={asking} onToggle={askOpen} locate={locate} onOpen={follow} back={spot?.label} onBack={returnTo}/>}
     {form&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>open(null)}>
       {form.paths?<form onSubmit={e=>{e.preventDefault();savePaths()}}>
         <h2>Review system paths</h2>

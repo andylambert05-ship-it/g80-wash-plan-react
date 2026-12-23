@@ -6,6 +6,9 @@ import { useEffect, useRef } from 'react'
 export default function Modal({ onClose, children, maxWidth = 600, label = 'Dialog' }) {
   const boxRef = useRef(null)
 
+  const dismiss = useRef(onClose)
+  dismiss.current = onClose
+
   useEffect(() => {
     const previouslyFocused = document.activeElement
 
@@ -23,7 +26,7 @@ export default function Modal({ onClose, children, maxWidth = 600, label = 'Dial
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        onClose()
+        dismiss.current()
         return
       }
       if (e.key === 'Tab') {
@@ -47,9 +50,9 @@ export default function Modal({ onClose, children, maxWidth = 600, label = 'Dial
     return () => {
       document.removeEventListener('keydown', onKeyDown, true)
       document.body.style.overflow = prevOverflow
-      if (previouslyFocused && previouslyFocused.focus) previouslyFocused.focus()
+      if (previouslyFocused && previouslyFocused.focus) previouslyFocused.focus({preventScroll:true})
     }
-  }, [onClose])
+  }, [])
 
   return (
     <div

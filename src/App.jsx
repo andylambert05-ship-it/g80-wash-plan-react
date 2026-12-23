@@ -188,7 +188,7 @@ export default function App() {
   const showMiniProgress = activeTab === 'wash' && activeSub === 'steps' && stepsDone > 0
 
   // Mode toggle only matters on Wash + Inventory
-  const showModeRow = activeTab === 'wash' || activeTab === 'inventory'
+  const showModeRow = activeTab === 'wash' || (activeTab === 'inventory' && activeSub === 'chems')
 
   // Contextual + button
   const addAction =
@@ -258,18 +258,14 @@ export default function App() {
             <button className="theme-toggle" onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-label="Toggle theme">
               <i className={`ti ${theme === 'dark' ? 'ti-sun' : 'ti-moon'}`} aria-hidden="true" />
             </button>
-            {addAction && (
-              <button className="theme-toggle" onClick={() => setAddForm(addAction)} title={`Add ${addAction}`} aria-label={`Add ${addAction}`}>
-                <i className="ti ti-plus" aria-hidden="true" />
-              </button>
-            )}
           </div>
         </div>
       </div>
-      <header className="garage">
+      <header className={`garage garage-${activeTab}${activeTab === 'wash' && activeSub === 'steps' ? ' garage-home' : ''}`}>
         <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
-        <h1>{{wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:'More'}[activeTab]}</h1>
-        {showModeRow && (
+        <h1>{{wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
+      </header>
+      {showModeRow && (
           <div className="mode-row">
             <button
               className={`mbtn ${mode === 'normal' ? 'normal' : ''}`}
@@ -284,8 +280,7 @@ export default function App() {
               <i className="ti ti-shield-check" aria-hidden="true" /> Deep Clean
             </button>
           </div>
-        )}
-      </header>
+      )}
 
       {error && <p role="status">Offline wash snapshot · reconnect to refresh.</p>}
       {pendingOps > 0 && (
@@ -315,6 +310,12 @@ export default function App() {
           ))}
         </div>
       )}
+
+      {addAction && <div className="section-actions">
+        <button className="add-action" onClick={() => setAddForm(addAction)}>
+          <i className="ti ti-plus" aria-hidden="true" /> Add {addAction}
+        </button>
+      </div>}
 
       {/* Panels — keyed div re-triggers fade on every tab/sub change */}
       <div key={panelKey} className="tab-panel">

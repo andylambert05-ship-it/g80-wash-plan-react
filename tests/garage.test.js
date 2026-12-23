@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
+import { calcProduct, parseRatio, volume, recipeFor, formatRatio } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
 import { parseGuide, sessionPlan, findSession, tickReport } from '../src/utils/sessions.js'
 import { readAnswer, sectionText, withPlace } from '../src/utils/ask.js'
@@ -275,4 +275,29 @@ test('the Ask window reads one section and says what is on screen', () => {
   assert.equal(withPlace('Torque?',null),'Torque?')
   assert.match(withPlace('Torque?',{label:'x',text:'Install plan, Session 1'}),/^\[On my screen now: Install plan, Session 1\..*\]\nTorque\?$/)
   assert.ok(withPlace('q'.repeat(1600),{text:'x'.repeat(900)}).length<=2000)
+})
+
+test('application selection keeps instructions and calculation together', () => {
+  const product = { name: 'Cleaner', usedOn: 'Multiple surfaces', dilutions: [
+    { context: 'Upholstery', ratio: '1%-2%' },
+    { context: 'Wheel arches', ratio: '5%–10%', note: 'Rinse' }
+  ] }
+  assert.equal(recipeFor(product), null)
+  assert.equal(recipeFor(product, 2), null)
+  const wheels = recipeFor(product, 1)
+  assert.equal(wheels.ctx, 'Wheel arches')
+  assert.equal(wheels.note, 'Rinse')
+  assert.equal(wheels.action, 'calculate')
+  assert.equal(formatRatio(wheels.ratio), '5–10%')
+  assert.deepEqual(calcProduct(parseRatio(wheels.ratio), 500),
+    { lo: 25, hi: 50, waterLo: 450, waterHi: 475 })
+  assert.equal(calcProduct(parseRatio(recipeFor(product, 0).ratio), 500).hi, 10)
+})
+
+test('ready and unrecognized directions stay out of the calculator', () => {
+  for (const ratio of ['RTU', 'Direct', 'Neat to 100%', 'See label']) {
+    const recipe = recipeFor({ dilutions: [{ ratio }] }, 0)
+    assert.equal(recipe.action, ratio === 'See label' ? 'reference' : 'ready')
+  }
+  assert.equal(formatRatio('15ml:6L'), '15 mL:6 L')
 })

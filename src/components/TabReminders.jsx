@@ -1,3 +1,4 @@
+import Modal from './Modal'
 import { mergeReminders } from '../utils/records'
 import { useState } from 'react'
 import { EditReminderForm, SyncStatus } from './SyncForm'
@@ -164,11 +165,11 @@ export default function TabReminders({ data }) {
     <div className="panel care-panel">
       <p className="scope-note">Completion dates and new custom reminders stay in this browser on this device.</p>
       {editingReminder && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, overflowY: 'auto', padding: 16 }}>
+        <Modal label="Edit reminder" onClose={() => setEditingReminder(null)}>
           <div style={{ maxWidth: 600, margin: '0 auto' }}>
             <EditReminderForm reminder={editingReminder} onClose={() => setEditingReminder(null)} />
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Summary notice */}
@@ -190,7 +191,7 @@ export default function TabReminders({ data }) {
       )}
 
       {/* Add button */}
-      <button className="care-add" onClick={() => setShowForm(s => !s)}>
+      <button className="add-action" onClick={() => setShowForm(s => !s)}>
         <i className="ti ti-plus" aria-hidden="true" /> {showForm ? 'Cancel' : 'Add reminder'}
       </button>
 

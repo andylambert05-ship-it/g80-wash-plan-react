@@ -1,23 +1,24 @@
-.ag{padding-bottom:100px;color:var(--t1);font-size:15px;line-height:1.5}
+.ag{--bar:60px;padding-bottom:24px;color:var(--t1);font-size:16px;line-height:1.5}
 .ag nav,.ag-row,.ag-grid{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:15px 0}
-.ag nav{border-bottom:1px solid var(--bd);padding-bottom:12px}
+.ag nav{border-bottom:1px solid var(--bd);gap:clamp(12px,2vw,28px);margin:6px 0 0}
 .ag button,.ag input,.ag select,.ag textarea{font:inherit;color:var(--t1);border:1px solid var(--bd2);border-radius:10px;background:var(--card2);padding:10px 13px;max-width:100%;min-height:44px}
 .ag button,.ag summary{cursor:pointer;font-size:14px;font-weight:600}
-.ag nav button{background:none;border-color:transparent;color:var(--t2)}
+.ag nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--t3);padding:14px 2px}
+.ag nav button[aria-pressed=true],.ag nav button:hover{background:none;border-color:var(--accent);color:var(--accent)}
 .ag button:hover,.ag button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
 .ag button.ag-primary{background:var(--accent);color:var(--bg);border:0}
 .ag article,.ag dialog,.ag-grid button{padding:clamp(15px,2vw,25px);background:var(--card);border:1px solid var(--bd);border-radius:16px;margin-bottom:12px;overflow-wrap:anywhere}
 .ag article>.ag-row{margin:0;justify-content:space-between}
-.ag .ag-meta{justify-content:space-between;font-size:13px;color:var(--t3)}
+.ag .ag-meta{display:flex;flex-direction:column;min-width:0;font-size:13px;color:var(--t3)}
 .ag p{white-space:pre-wrap;color:var(--t2);margin:10px 0 14px;overflow-wrap:anywhere}
 .ag p:last-child{margin-bottom:0}
-.ag h2,.ag h3{margin:0;font-size:20px;line-height:1.3;letter-spacing:-.4px}
-.ag h3{font-size:17px;flex:1 1 200px}
+.ag h2,.ag h3{margin:0;font-size:clamp(20px,2vw,22px);line-height:1.3;letter-spacing:-.4px}
+.ag h3{font-size:clamp(17px,1.7vw,18px);flex:1 1 200px}
 .ag strong,.ag summary,.ag small{color:var(--accent)}
 .ag progress{width:100%;accent-color:var(--accent);height:10px;margin-top:14px}
 .ag-grid{display:grid;grid-template-columns:repeat(4,1fr)}
 .ag-grid button{margin:0;text-align:left;color:var(--t2)}
-.ag-grid b{display:block;font-size:30px;font-weight:400;color:var(--accent)}
+.ag-grid b{display:block;font-size:30px;font-weight:400;color:var(--t1)}
 .ag input[type=search]{flex:1 1 200px;min-width:0}
 .ag label{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd);cursor:pointer}
 .ag input[type=checkbox]{appearance:auto;min-height:0;width:21px;height:21px;flex:none;accent-color:var(--accent)}
@@ -29,7 +30,7 @@
 .ag dialog label{align-items:stretch;flex-direction:column;gap:4px;border:none;padding:7px 0}
 .ag dialog .ag-row{justify-content:flex-end}
 .ag textarea,.ag input,.ag select{font-size:16px}
-@media(max-width:700px){.ag-grid{grid-template-columns:repeat(2,1fr)}.ag nav{gap:4px}.ag nav button{padding:7px 9px}.ag input[type=search]{flex-basis:100%}.ag h3{flex-basis:150px}}
+@media(max-width:700px){.ag-grid{grid-template-columns:repeat(2,1fr)}.ag nav{column-gap:16px;row-gap:0}.ag nav button{padding:8px 1px}.ag input[type=search]{flex-basis:100%}.ag h3{flex-basis:150px}}
 @media(min-width:921px) and (max-width:1080px){.bnav-btn{padding-inline:8px}}
 
 .ag .garage-doc { margin-top:16px; color:var(--t2); line-height:1.55 }
@@ -59,7 +60,7 @@
   .garage-doc td:first-child { color:var(--accent) }
 }
 
-.ag-steps { position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg); border-bottom:1px solid var(--bd); padding-block:8px; margin-bottom:12px; scroll-margin-top:0 }
+.ag-steps { position:sticky; top:calc(var(--bar) + env(safe-area-inset-top,0px)); z-index:5; background:var(--bg); border-bottom:1px solid var(--bd); padding-block:8px; margin-bottom:12px; scroll-margin-top:calc(var(--bar) + env(safe-area-inset-top,0px)) }
 .ag-steps .ag-row { margin:0; flex-wrap:nowrap }
 .ag-steps select { flex:1 1 auto; min-width:0 }
 .ag-steps button { flex:none; min-width:48px; font-size:22px; line-height:1 }
@@ -91,11 +92,32 @@
 .ag .ag-fine { font-size:12px; color:var(--t3) }
 .ag .ag-offer { border-color:var(--accent) }
 
-/* Ask: a button on every Audio page and a window over it */
-.ag-float { position:fixed; right:calc(16px + env(safe-area-inset-right,0px)); bottom:calc(78px + env(safe-area-inset-bottom,0px)); z-index:90; display:flex; gap:8px; max-width:calc(100vw - 32px) }
-.ag .ag-float button { border-radius:24px; min-height:48px; padding-inline:20px; box-shadow:0 4px 18px #0007; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.ag .ag-float .ag-primary { flex:none }
-body:has(.float-timer) .ag-float { bottom:calc(150px + env(safe-area-inset-bottom,0px)) }
+/* Keep Ask in the document flow, including on phones. */
+.audio-toolbar {display:flex;justify-content:space-between;align-items:center;gap:8px;height:var(--bar);
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:110;background:var(--bg);border-bottom:1px solid var(--bd);margin-bottom:16px}
+.ag-meta span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ag-float {display:flex;gap:6px;min-width:0}
+.ag .ag-float button {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 12px}
+.ag .ag-float .ag-primary {flex:none;min-width:76px}
+.audio-toolbar:has(.ag-float button+button) .ag-meta {display:none}
+.ag .garage-doc h3 {scroll-margin-top:calc(var(--bar) + 16px)}
+.ag-session article {scroll-margin-top:calc(var(--bar) + 132px)}
+.ag summary {padding-block:10px;min-height:44px}
+.ag details {margin-block:4px}
+.ag .ag-session ol,.ag article>p,.ag article.garage-doc>:is(ol,ul,blockquote) {max-width:78ch}
+.ag .audio-record h3 {flex:1 1 140px;min-width:0}
+.ag .audio-record .ag-row button {flex:none;min-width:44px;padding:8px}
+.ag .record-qty {display:block;font-size:14px;color:var(--t2);margin-top:6px}
+.ag .stock-tabs {width:fit-content;max-width:100%;gap:3px;background:var(--card);border:1px solid var(--bd2);border-radius:12px;padding:3px}
+.ag .stock-tabs button {background:none;color:var(--t2);border:0;padding-inline:10px}
+.ag .stock-tabs button[aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
+.ag .ag-sessions small,.ag .ag-current strong,.ag article>small {color:var(--t2)}
+.ag article>small {font-size:13px}
+.ag .ag-sessions small {font-variant-numeric:tabular-nums}
+.ag progress {display:block;appearance:none;background:var(--bd2);border:none;border-radius:8px;height:6px;overflow:hidden}
+.ag progress::-webkit-progress-bar {background:var(--bd2)}
+.ag progress::-webkit-progress-value {background:var(--accent);border-radius:8px}
+.ag progress::-moz-progress-bar {background:var(--accent);border-radius:8px}
 .ag-win { position:fixed; z-index:1000; inset:auto 0 var(--keys,0px); height:min(62dvh,calc(var(--room,100dvh) - 12px)); display:flex; flex-direction:column;
   background:var(--card); border:1px solid var(--bd2); border-radius:18px 18px 0 0; box-shadow:0 -8px 40px #0009; overflow:hidden }
 .ag-win[hidden] { display:none }
@@ -120,8 +142,20 @@ body:has(.float-timer) .ag-float { bottom:calc(150px + env(safe-area-inset-botto
 .ag-sources button { font-size:13px }
 @media(max-width:920px) { .ag:has(.ag-win:not([hidden])) { padding-bottom:64dvh } }
 @media(min-width:921px) {
-  .ag-float { right:28px; bottom:28px }
-  .ag-win { inset:auto 28px 28px auto; width:430px; height:min(680px,calc(100dvh - 56px)); border-radius:18px }
-  .ag-win.tall { width:min(760px,calc(100vw - 56px)); height:calc(100dvh - 56px) }
+  .ag-win { inset:16px 16px auto auto; width:var(--rail);height:calc(100dvh - 32px);border-radius:16px }
+  .app:has(.ag-win:not([hidden])) {--rail:min(400px,38vw);width:min(1120px,calc(100% - var(--rail) - 64px));margin-inline:auto max(calc((100% - 1120px + var(--rail) + 32px)/2),calc(var(--rail) + 32px))}
+  .app:has(.ag-win.tall:not([hidden])) {--rail:min(660px,48vw)}
+  .app:has(.ag-win:not([hidden])) .hdr-top {flex-wrap:wrap}
+  .app:has(.ag-win:not([hidden])) .bottom-nav {order:3;width:100%;flex-wrap:wrap;justify-content:start}
+  .app:has(.ag-win:not([hidden])) .bnav-btn {padding-inline:8px}
+  .app:has(.ag-win:not([hidden])) .garage::before {opacity:.6;left:38%}
+  .app:has(.ag-win:not([hidden])) .ag-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app:has(.ag-win:not([hidden])) .ag nav {gap:0 14px}
 }
-@media print { .ag-float,.ag-win { display:none } }
+@media(max-width:420px) {
+  .ag .stock-tabs {width:100%;flex-wrap:nowrap}
+  .ag .stock-tabs button {flex:1;white-space:nowrap;padding-inline:3px}
+  .ag .audio-record h3 {flex-basis:100%}
+  .ag .audio-record .ag-row {gap:4px}
+}
+@media print { .audio-toolbar { display:none } .ag-steps {position:static} .app:has(.ag-win:not([hidden])) {width:100%;margin:auto} }

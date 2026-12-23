@@ -1,3 +1,4 @@
+import ProgressCount from './ProgressCount'
 import { useState } from 'react'
 import StepCard, { PhaseHeader, ExpandToggle } from './StepCard'
 import ResetButton from './ResetButton'
@@ -35,7 +36,7 @@ export default function TabSteps({ data, mode, done, activeId, onToggle, onReset
       <div className="prog-wrap">
         <div className="prog-meta">
           <span className="prog-lbl">Wash progress</span>
-          <span className="prog-ct">{n} of {t} steps · {pct}%</span>
+          <ProgressCount done={n} total={t} />
         </div>
         <div className="prog-track">
           <div className="prog-bar" style={{ width: `${pct}%` }} />
