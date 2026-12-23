@@ -35,7 +35,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 }
 .garage::before {content:"";position:absolute;inset:0 -8% 0 30%;z-index:-1;
   background:linear-gradient(90deg,#0c1012,transparent 26%),url('./m3.webp') center/cover no-repeat}
-.model {font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7fe8c4}
+.model {font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7fe8c4}
 .garage h1 {
   font-size:clamp(28px,3.55vw,44px);
   font-weight:400;
@@ -96,7 +96,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .mod-row {border-radius:10px;margin-bottom:4px}
 .mod-row>button+div>div:first-child {font-size:15px!important;letter-spacing:0!important;text-transform:none!important;overflow-wrap:anywhere}
 .mod-row span,.mod-row button {border-radius:7px}
-.mod-row button:not([aria-pressed]) {min-height:32px;font-size:11px!important}
+.mod-row button:not([aria-pressed]) {min-height:32px;font-size:12px!important}
 footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 @media(max-width:960px) {
   .session {flex-direction:column;align-items:stretch;gap:16px}
@@ -104,18 +104,18 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
   .bnav-btn {padding-inline:9px}
 }
 @media(max-width:920px) {
-  .bnav-btn {font-size:10px;padding-inline:0;min-width:0}
+  .bnav-btn {font-size:12px;padding-inline:0;min-width:0}
   .app {padding-bottom:calc(75px + env(safe-area-inset-bottom))}
   .garage::before {left:29%;right:-17%;background-size:100% 100%,auto 100%}
   .garage {min-height:185px}
-  .model {font-size:10px;letter-spacing:1px}
+  .model {font-size:12px;letter-spacing:1px}
   .mbtn {font-size:12px;padding:10px}
 }
 @media(max-width:620px) {
   .hdr-top {padding:11px 0}
   .garage {padding:18px 14px 12px;min-height:198px;justify-content:space-between;border-radius:14px}
   .garage::before {inset:0 -22% 0 7%;background:linear-gradient(90deg,#0c1012 1%,transparent 44%),url('./m3.webp') center 46%/100% auto no-repeat}
-  .model {font-size:9px;text-shadow:0 1px 4px black}
+  .model {font-size:12px;text-shadow:0 1px 4px black}
   .garage h1 {flex:1;margin-top:6px}
   .mode-row {margin-top:35px;width:100%;background:#151a1df5;padding:3px}
   .mbtn {flex:1;justify-content:center;white-space:nowrap}
@@ -140,8 +140,8 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .au-fig,.au-fact {border-radius:12px}
 .au-svg {max-width:500px}
 .au-svg .au-t {font-size:14px}
-.au-svg .au-t2 {font-size:11px}
-.au-svg .au-m,.au-svg .au-mh {font-size:10px}
+.au-svg .au-t2 {font-size:12px}
+.au-svg .au-m,.au-svg .au-mh {font-size:12px}
 .au-figcap {font-size:14px}
 
 .install {max-width:900px;margin:auto}
@@ -273,3 +273,21 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .inventory-panel .calc-preset.active .calc-preset-sub {color:inherit}
 .inventory-panel :is(.calc-chem-ratio,.calc-result-value) {color:var(--accent)}
 .inventory-panel .calc-result:not(.calc-result-warn) {background:var(--tint);border-color:var(--bd)}
+
+.scope-note {color:var(--t2);font-size:14px;line-height:1.5;margin:0 0 16px}
+.app :is(button,input,select,textarea) {font-family:inherit;font-style:normal}
+.app button:not(.bnav-btn):not(.wdp-day) {font-size:max(14px,1em)}
+.app .mod-row button:not([aria-pressed]) {font-size:14px!important}
+.app .wdp-dow {letter-spacing:0;text-transform:none}
+.app .wdp-strip {grid-template-columns:repeat(7,minmax(0,1fr))}
+.app .wdp-day {min-width:0;padding-inline:0}
+.app .calc-mix-legend {flex-wrap:wrap;gap:6px}
+@media (max-width:760px) {
+  .app :is(textarea,select,input:not([type=checkbox],[type=radio])) {font-size:16px!important}
+  .app .bnav-btn {font-size:12px;letter-spacing:0;text-transform:none}
+  .app .model {letter-spacing:.5px}
+}
+@media (max-width:365px) {
+  .app .wdp-strip {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .app .bnav-btn {letter-spacing:-.5px}
+}

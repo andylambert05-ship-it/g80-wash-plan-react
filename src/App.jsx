@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, Component } from 'react'
+import { washView } from './utils/records'
+import { useMemo, useState, useEffect, useCallback, Component } from 'react'
 
 class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null } }
@@ -33,7 +34,7 @@ import TabHistory from './components/TabHistory'
 import TabReminders from './components/TabReminders'
 import TabSettings from './components/TabSettings'
 import TabAudio from './components/TabAudio'
-import { AddChemicalForm, AddToolForm, AddUpgradeForm } from './components/SyncForm'
+import { AddChemicalForm, AddToolForm } from './components/SyncForm'
 import WeatherBanner from './components/WeatherBanner'
 import WashDayPicker from './components/WashDayPicker'
 import Modal from './components/Modal'
@@ -72,7 +73,7 @@ const SUBTABS = {
 }
 
 export default function App() {
-  const [data, setData] = useState(() => window.__garageWash || null)
+  const [rawData, setData] = useState(() => window.__garageWash || null)
   const [error, setError] = useState(null)
   // Tab position is persisted so a reload - including the automatic one after a
   // deploy - puts you back where you were instead of on the landing tab.
@@ -85,8 +86,9 @@ export default function App() {
     catch { return DEFAULT_SUB }
   })
   const { mode, setMode, done, toggleStep, resetSteps, engDone, toggleEng, resetEng, intDone, toggleInt, resetInt } = useWashState()
+  const data = useMemo(() => washView(rawData), [rawData])
   const [theme, setTheme] = useState(() => localStorage.getItem('gwp_theme') || 'dark')
-  const [addForm, setAddForm] = useState(null) // 'chemical' | 'tool' | 'upgrade'
+  const [addForm, setAddForm] = useState(null) // 'chemical' | 'tool'
   const [pendingOps, setPendingOps] = useState(getPendingOps)
 
   const activeSub = sub[activeTab] || null
@@ -192,7 +194,7 @@ export default function App() {
   const addAction =
     activeTab === 'inventory' && activeSub === 'chems' ? 'chemical' :
     activeTab === 'inventory' && activeSub === 'tools' ? 'tool' :
-    activeTab === 'upgrades' ? 'upgrade' : null
+    null
 
   return (
     <div className="app">
@@ -353,7 +355,7 @@ export default function App() {
 
         {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades data={data} /></ErrorBoundary>}
 
-        {activeTab === 'audio' && <ErrorBoundary><TabAudio /></ErrorBoundary>}
+        {activeTab === 'audio' && <ErrorBoundary><TabAudio theme={theme} /></ErrorBoundary>}
 
         {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory data={data} mode={mode} done={done} /></ErrorBoundary>}
         {activeTab === 'more' && activeSub === 'settings' && <ErrorBoundary><TabSettings /></ErrorBoundary>}
@@ -369,18 +371,13 @@ export default function App() {
             <AddToolForm data={data} onClose={() => setAddForm(null)} />
           </Modal>
         )}
-        {addForm === 'upgrade' && (
-          <Modal onClose={() => setAddForm(null)} label="Add upgrade">
-            <AddUpgradeForm data={data} onClose={() => setAddForm(null)} />
-          </Modal>
-        )}
       </div>
 
       {/* Floating timer */}
       {timer && <FloatingTimer timer={timer} onStop={stopTimer} onExtend={extendTimer} />}
 
 
-      <footer>Plan v{meta.version} · Updated {meta.lastUpdated} · Build {__COMMIT__}</footer>
+      <footer>Wash plan v{meta.version} · Updated {meta.lastUpdated} · Build {__COMMIT__}</footer>
     </div>
   )
 }

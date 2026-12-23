@@ -106,7 +106,7 @@ export default function TabHistory({ data, mode, done }) {
   return (
     <div className="panel">
 
-      {/* Stats row */}
+      <p className="scope-note">Wash history is saved only in this browser on this device.</p>
       {totalWashes > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 16 }}>
           {[
@@ -117,7 +117,7 @@ export default function TabHistory({ data, mode, done }) {
           ].map(s => (
             <div key={s.label} style={{ background: 'var(--card)', border: '1px solid var(--bd)', padding: '10px 12px' }}>
               <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--t1)', letterSpacing: '-0.5px' }}>{s.value}</div>
-              <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', marginTop: 2 }}>{s.label}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', marginTop: 2 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -127,7 +127,7 @@ export default function TabHistory({ data, mode, done }) {
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
         <button
           onClick={handleManualLog}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#0066b1', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
         >
           <i className="ti ti-plus" aria-hidden="true" />
           Log wash now
@@ -135,7 +135,7 @@ export default function TabHistory({ data, mode, done }) {
         {totalWashes > 0 && (
           <button
             onClick={handleClearAll}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: confirmDelete === 'all' ? '#cc1e1e' : 'transparent', color: confirmDelete === 'all' ? '#fff' : 'var(--t3)', border: '1px solid var(--bd2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: confirmDelete === 'all' ? '#cc1e1e' : 'transparent', color: confirmDelete === 'all' ? '#fff' : 'var(--t3)', border: '1px solid var(--bd2)', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}
           >
             <i className="ti ti-trash" aria-hidden="true" />
             {confirmDelete === 'all' ? 'Tap again to clear all' : 'Clear all'}
@@ -167,12 +167,12 @@ export default function TabHistory({ data, mode, done }) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{entry.modeLabel}</div>
-                  <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, background: isNormal ? 'var(--blue-bg)' : 'var(--iom-bg)', border: `1px solid ${isNormal ? 'var(--blue-bd)' : 'var(--iom-bd)'}`, padding: '2px 7px' }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, background: isNormal ? 'var(--blue-bg)' : 'var(--iom-bg)', border: `1px solid ${isNormal ? 'var(--blue-bd)' : 'var(--iom-bd)'}`, padding: '2px 7px' }}>
                     {daysSince(entry.date)}
                   </div>
-                  {idx === 0 && <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#cc1e1e', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', padding: '2px 7px' }}>Latest</div>}
+                  {idx === 0 && <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#cc1e1e', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', padding: '2px 7px' }}>Latest</div>}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 400, marginBottom: 8 }}>
+                <div style={{ fontSize: 13, color: 'var(--t2)', fontWeight: 400, marginBottom: 8 }}>
                   {formatDate(entry.date)} &nbsp;·&nbsp; {formatTime(entry.date)}
                 </div>
                 {/* Progress bar */}
@@ -180,7 +180,7 @@ export default function TabHistory({ data, mode, done }) {
                   <div style={{ flex: 1, height: 2, background: 'var(--bd2)', borderRadius: 1 }}>
                     <div style={{ height: '100%', width: `${pct}%`, background: accentColor, borderRadius: 1, transition: 'width 0.4s ease' }} />
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--t3)', fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: 13, color: 'var(--t3)', fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>
                     {entry.stepsDone}/{entry.stepsTotal} steps
                   </div>
                 </div>

@@ -1,0 +1,45 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
+import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
+import { referenceText, stageProgress } from '../src/utils/audio.js'
+
+test('ratio shorthands agree, water plus product matches total', () => {
+  const range = parseRatio('400-500:1')
+  assert.deepEqual(range,parseRatio('400:1–500:1'))
+  const r = calcProduct(range,6000)
+  assert.equal(volume(r.lo,r.hi),'12–15 mL')
+  assert.equal(r.lo+r.waterHi,6000)
+  const single = calcProduct(parseRatio('1:10'),500)
+  assert.equal(volume(single.lo),'45.5 mL')
+  assert.equal(volume(single.waterLo),'454.5 mL')
+  assert.equal(parseRatio('1:0'),null)
+})
+test('fixed water, percentage and small ranges stay distinct', () => {
+  const r=calcProduct(parseRatio('60-90ml : 950ml water'),950)
+  assert.equal(volume(r.lo,r.hi),'60–90 mL')
+  assert.equal(r.waterHi,950)
+  const pct=calcProduct(parseRatio('1%-2%'),15000)
+  assert.equal(volume(pct.lo,pct.hi),'150–300 mL')
+  assert.equal(volume(.01,.02),'0.01–0.02 mL')
+})
+test('calendar days stay local', () => {
+  const evening=new Date(2026,11,22,21)
+  assert.equal(localDay(evening),'2026-12-22')
+  assert.equal(historyDate('2026-12-22'),evening.toLocaleDateString())
+})
+test('an empty plan is authoritative and hidden defaults stay removed', () => {
+  const defaults=[{id:'a'},{id:'b'}]
+  assert.deepEqual(mergeReminders([],defaults,defaults,[]),[])
+  assert.deepEqual(mergeReminders(defaults,[],defaults,['a']).map(x=>x.id),['b'])
+  assert.equal(mergeReminders(defaults,[{id:'a',lastDone:'today'}],[],[])[0].lastDone,'today')
+})
+test('normalize displayed copies and preserve original notes', () => {
+  const record={seasonalNotes:['ION Green 50 degF']}
+  assert.equal(washView(record).seasonalNotes[0],'Isle of Man Green 50°F')
+  assert.equal(record.seasonalNotes[0],'ION Green 50 degF')
+  assert.equal(referenceText('cable holes C2–C9',['C2','C9']),'2 cable holes C2 and C9')
+})
+test('stage status follows task completion', () => {
+  assert.deepEqual([[],[0],[0,1]].map(done=>stageProgress({tasks:['a','b'],done})),['Planned','In progress','Complete'])
+})

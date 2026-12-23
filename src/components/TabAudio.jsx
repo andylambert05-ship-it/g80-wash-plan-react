@@ -1,6 +1,8 @@
+import ReferenceFrame from './ReferenceFrame'
+import {historyDate, localDay} from '../utils/records'
 import LibraryDocument from './LibraryDocument'
 import {useState,useEffect,useRef} from 'react'
-import {key,validate,kinds,sync,edit} from '../utils/audio'
+import {key,validate,kinds,sync,edit,stageProgress} from '../utils/audio'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
 
@@ -10,24 +12,25 @@ const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review'
 function initial(){
   try {
     const saved=JSON.parse(localStorage.getItem(key))
-    if(saved){validate(saved.data);return saved}
+    if(saved){return {...saved,data:validate(saved.data)}}
   }catch{return {blocked:true}}
-  return {data:window.__garageAudio,dirty:!!window.__garageAudio,rev:0}
+  return {data:window.__garageAudio && validate(window.__garageAudio),dirty:!!window.__garageAudio,rev:0}
 }
 function backup(data){
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
-  a.download='G80-Audio-'+new Date().toISOString().slice(0,10)+'.json'
+  a.download='G80-Audio-'+localDay()+'.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-export default function TabAudio(){
+export default function TabAudio({theme}){
   const [state,set]=useState(initial), live=useRef(state)
   const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [doc,read]=useState(null),[notice,tell]=useState(''),[busy,working]=useState(false)
+  const [docTitle,read]=useState(null),[notice,tell]=useState(''),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef()
   const {data,dirty,rev}=state
+  const doc=data?.docs.find(d=>d.title===docTitle)
   function save(next){
     try{localStorage.setItem(key,JSON.stringify(next))}
     catch{tell('Storage full or unavailable. Your change was not saved. Export a backup.');return false}
@@ -61,6 +64,13 @@ export default function TabAudio(){
     return ()=>clearTimeout(t)
   },[state,busy,notice])
   function go(v,k=kind){change(v);category(k);query('');status('');read(null)}
+  function savePaths(){
+    if (form.source!==JSON.stringify(data.paths)) {
+      tell('System paths changed. Reopen the review.');open(null);return
+    }
+    const entry={at:new Date().toISOString(),message:'Reviewed system paths',prior:data.paths,current:form.paths}
+    if(save({...live.current,dirty:true,data:{...data,paths:form.paths,reviewPaths:false,log:[entry,...data.log]}}))open(null)
+  }
   function modify(row,action){
     const previous=data.rows.find(x=>x.id===row.id)
     if(form&&previous&&row.id===form.id&&form.source&&JSON.stringify(previous)!==form.source){
@@ -105,7 +115,9 @@ export default function TabAudio(){
       </article>
       <div className="ag-grid">{[...inventory,'Issues'].map(k=><button key={k} onClick={()=>go(k==='Issues'?k:'Inventory',k==='Issues'?kind:k)}>
         <b>{k==='Issues'?issues.length:of(k).length}</b>{k==='Issues'?'Open issues':k}</button>)}</div>
-      <article><h2>System design</h2>{data.paths?.map(([title,path])=><p key={title}><strong>{title}</strong><br/>{path}</p>)}
+      <article><h2>System design</h2>
+      {data.reviewPaths && <p role="status">Build records changed. Review these reference paths against the current plan.</p>}
+      {data.paths?.length>0 && <button onClick={()=>open({paths:data.paths.map(pair=>[...pair]),source:JSON.stringify(data.paths)})}>Review system paths</button>}{data.paths?.map(([title,path])=><p key={title}><strong>{title}</strong><br/>{path}</p>)}
       <div className="ag-row"><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
       <article><h2>Backup & sync</h2><p>Audio records are kept separately from the wash plan. Export before moving devices or clearing browser storage.</p>{controls}</article>
     </>}
@@ -116,25 +128,33 @@ export default function TabAudio(){
       <button onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}>+ Add</button></>}</div>
       {!list.length&&<p>No matching records.</p>}
       {list.map(x=><article key={x.id}><div className="ag-row"><h3>{x.t}</h3>
-        <button aria-label={'Edit '+x.t} onClick={()=>open({...x,source:JSON.stringify(x)})}>{x.tasks?x.done.length+' / '+x.tasks.length:x.s||'Edit'} · Edit</button></div>
+        <button aria-label={'Edit '+x.t} onClick={()=>open({...x,source:JSON.stringify(x)})}>{x.tasks?stageProgress(x)+' · '+x.done.length+' / '+x.tasks.length:x.s||'Edit'} · Edit</button></div>
+        {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
         {x.q&&<strong>{x.q}</strong>}
         {x.n.length>390?<details><summary>Details & instructions</summary><p>{x.n}</p></details>:<p>{x.n}</p>}
         {x.tasks?.map((task,i)=><label key={i}><input type="checkbox" checked={x.done.includes(i)} onChange={e=>modify({...x,done:e.target.checked?[...x.done,i]:x.done.filter(j=>j!==i)},(e.target.checked?'Completed ':'Reopened ')+task)}/>{task}</label>)}
       </article>)}
     </>}
     {view==='Library'&&<>
-      <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>read(x)}>{x.title}</button>)}</div>
-      {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<iframe sandbox="" title={doc.title} srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src '+ "'none'; style-src 'unsafe-inline'; img-src data:"+'">'+doc.text}/>:<LibraryDocument doc={doc}/>}
+      <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>read(x.title)}>{x.title}</button>)}</div>
+      {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}/>:<><p className="scope-note">Read-only reference. Track task completion under Install.</p><LibraryDocument doc={doc}/></>}
     </>}
-    {view==='History'&&data.log.map((x,i)=><article key={i}><small>{new Date(x.at).toLocaleString()}</small><h3>{x.message}</h3>
-      {x.after&&<details><summary>View changes</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{j?'After':'Before'} · {r.s} {r.q}</strong><br/>{r.n}</p>)}</details>}</article>)}
+    {view==='History'&&data.log.map((x,i)=><article key={i}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
+      {x.current && <details><summary>View paths</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
+      {x.after&&<details><summary>View changes</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
+      {r.tasks?.map((t,k)=><span key={k}><br/>{r.done.includes(k)?'✓':'○'} {t}</span>)}</p>)}</details>}</article>)}
     {form&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>open(null)}>
-      <form onSubmit={e=>{e.preventDefault();if(form.t.trim())modify(form,'Saved')}}>
+      {form.paths?<form onSubmit={e=>{e.preventDefault();savePaths()}}>
+        <h2>Review system paths</h2>
+        {form.paths.map(([name,value],i)=><label key={i}>{name}<textarea required rows={3} value={value}
+          onChange={e=>open({...form,paths:form.paths.map((pair,j)=>i===j?[name,e.target.value]:pair)})}/></label>)}
+        <div className="ag-row"><button type="button" onClick={()=>open(null)}>Cancel</button><button className="ag-primary">Save reviewed paths</button></div>
+      </form>:<form onSubmit={e=>{e.preventDefault();if(form.t.trim())modify(form,'Saved')}}>
         <h2>{form.k}</h2>
-        {['t','q','s','n'].map((k,i)=>{const props={value:form[k],onChange:e=>open({...form,[k]:e.target.value})}
+        {['t','q','s','n'].map((k,i)=>{if(form.tasks && k==='s')return null;const props={value:form[k],onChange:e=>open({...form,[k]:e.target.value})}
           return <label key={k}>{['Name','Quantity / reference','Status','Notes'][i]}
             {k==='n'?<textarea rows={7} {...props}/>:k==='s'?<select {...props}><option value="">Unset</option>{labels.map(v=><option key={v}>{v}</option>)}</select>:<input required={!i} {...props}/>}</label>})}
         <div className="ag-row"><button type="button" onClick={()=>open(null)}>Cancel</button><button className="ag-primary" disabled={!form.t.trim()}>Save changes</button></div>
-      </form></dialog>}
+      </form>}</dialog>}
   </section>
 }
