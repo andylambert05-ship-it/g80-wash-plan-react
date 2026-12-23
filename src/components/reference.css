@@ -1,3 +1,4 @@
+@import '../palette.css';
 body, body *:not(svg *) {
   font-family:"Avenir Next", Avenir, system-ui, sans-serif!important;
   font-style:normal!important;
@@ -10,7 +11,10 @@ svg text {font-family:"Avenir Next", Avenir, system-ui, sans-serif!important}
   body {width:100%;max-width:100%;background:#f4f6f5;color:#111a14}
   [data-theme=dark] body {background:#101416;color:#f3f6f6}
   [data-theme=dark] section:not(.step) {background:#15191c;color:#f3f6f6;border-color:#394348}
-  [data-theme=dark] h3 {color:#60e2b6}
+  body h3,body a:not(.toc a) {color:var(--accent)}
+  body header:has(+ section) {background:var(--tint);color:inherit}
+  body header small {color:var(--accent)}
+  body input[type=checkbox] {accent-color:var(--accent)}
   [data-theme=dark] small {color:#c1cbcd}
   [data-theme=dark] :is(article,label,th,td) {border-color:#394348}
   .wide {background:#fff;border-radius:8px;overflow-x:auto}
@@ -35,6 +39,8 @@ svg text {font-family:"Avenir Next", Avenir, system-ui, sans-serif!important}
 @media print {
   :root {color-scheme:light!important}
   body {color:black;background:white}
+  body h3 {color:var(--pine)}
+  body input[type=checkbox] {accent-color:var(--pine)}
   .toc {display:none}
   #printnotes {white-space:pre-wrap;overflow-wrap:anywhere}
 }

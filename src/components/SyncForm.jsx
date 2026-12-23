@@ -7,7 +7,7 @@ export function SyncStatus({ status }) {
   if (!status) return null
   const map = {
     saving: { color: '#0066b1', bg: 'var(--blue-bg)', bd: 'var(--blue-bd)', icon: 'ti-loader-2', spin: true, text: 'Saving…' },
-    success: { color: '#1a9e62', bg: 'var(--green-bg)', bd: 'var(--iom-bd)', icon: 'ti-circle-check', text: 'Saved.' },
+    success: { color: 'var(--accent)', bg: 'var(--tint)', bd: 'var(--accent)', icon: 'ti-circle-check', text: 'Saved.' },
     queued: { color: '#c8860a', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-cloud-off', text: 'No connection — saved locally, will sync automatically.' },
     error: { color: '#cc1e1e', bg: 'var(--red-bg)', bd: 'var(--red-bd)', icon: 'ti-alert-circle', text: null },
     notoken: { color: '#c8860a', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-alert-triangle', text: 'No plan token configured. Go to Settings tab to set up.' },
@@ -111,13 +111,13 @@ export function ChemicalLookup({ onResult }) {
         <div style={{ padding: '10px 12px', background: 'var(--amber-bg)', border: '1px solid var(--amber-bd)', fontSize: 12, color: 'var(--amber)', marginBottom: 10 }}>{error}</div>
       )}
       {preview && (
-        <div style={{ background: 'var(--card2)', border: '1px solid var(--iom-bd)', padding: 14, marginBottom: 6 }}>
+        <div style={{ background: 'var(--card2)', border: '1px solid var(--accent)', padding: 14, marginBottom: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 2 }}>{preview.name}</div>
               <div style={{ fontSize: 13, color: 'var(--t3)' }}>{preview.category}</div>
             </div>
-            <span style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '2px 8px', background: 'var(--iom-bg)', color: 'var(--iom)', border: '1px solid var(--iom-bd)' }}>Found</span>
+            <span style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '2px 8px', background: 'var(--tint)', color: 'var(--accent)', border: '1px solid var(--accent)' }}>Found</span>
           </div>
           {preview.usedOn && <div style={{ fontSize: 13, color: 'var(--t2)', marginBottom: 8, fontWeight: 400, lineHeight: 1.5 }}>{preview.usedOn}</div>}
           {preview.dilutions?.map((d, i) => (
@@ -126,7 +126,7 @@ export function ChemicalLookup({ onResult }) {
             </div>
           ))}
           <button onClick={() => onResult(preview)}
-            style={{ width: '100%', marginTop: 12, padding: '9px', background: '#1a9e62', color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}>
+            style={{ width: '100%', marginTop: 12, padding: '9px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer' }}>
             + Add to inventory
           </button>
         </div>
@@ -249,7 +249,7 @@ export function AddChemicalForm({ data, onClose }) {
           <div style={{ fontSize: 13, color: '#cc1e1e', marginTop: 6 }}>Select at least one wash mode.</div>
         )}
         {form.modes.length === 2 && (
-          <div style={{ fontSize: 13, color: 'var(--iom)', marginTop: 6 }}>✓ Will appear in both washes</div>
+          <div style={{ fontSize: 13, color: 'var(--accent)', marginTop: 6 }}>✓ Will appear in both washes</div>
         )}
         {form.modes.length === 1 && (
           <div style={{ fontSize: 13, color: '#c8860a', marginTop: 6 }}>Will only appear in {form.modes[0] === 'normal' ? 'Bi-weekly Wash' : 'Deep Clean'}</div>

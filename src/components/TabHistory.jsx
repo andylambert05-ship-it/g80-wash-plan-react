@@ -158,7 +158,7 @@ export default function TabHistory({ data, mode, done }) {
       {history.map((entry, idx) => {
         const isNormal = entry.mode === 'normal'
         const pct = entry.stepsTotal > 0 ? Math.round((entry.stepsDone / entry.stepsTotal) * 100) : 0
-        const accentColor = isNormal ? '#0066b1' : '#1a9e62'
+        const accentColor = isNormal ? '#0066b1' : 'var(--accent)'
         return (
           <div key={entry.id} style={{ background: 'var(--card)', border: '1px solid var(--bd)', marginBottom: 4, position: 'relative', overflow: 'hidden' }}>
             {/* Mode color left spine */}
@@ -167,7 +167,7 @@ export default function TabHistory({ data, mode, done }) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{entry.modeLabel}</div>
-                  <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, background: isNormal ? 'var(--blue-bg)' : 'var(--iom-bg)', border: `1px solid ${isNormal ? 'var(--blue-bd)' : 'var(--iom-bd)'}`, padding: '2px 7px' }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: accentColor, background: isNormal ? 'var(--blue-bg)' : 'var(--tint)', border: `1px solid ${isNormal ? 'var(--blue-bd)' : 'var(--accent)'}`, padding: '2px 7px' }}>
                     {daysSince(entry.date)}
                   </div>
                   {idx === 0 && <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#cc1e1e', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', padding: '2px 7px' }}>Latest</div>}

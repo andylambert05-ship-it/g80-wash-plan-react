@@ -43,7 +43,7 @@ function statusInfo(reminder) {
   const until = daysUntil(reminder.lastDone, reminder.interval)
   if (until < 0) return { status: 'overdue', label: `${Math.abs(until)}d overdue`, color: '#cc1e1e' }
   if (until <= 5) return { status: 'soon', label: `Due in ${until}d`, color: '#c8860a' }
-  return { status: 'ok', label: `Due in ${until}d`, color: '#1a9e62' }
+  return { status: 'ok', label: `Due in ${until}d`, color: 'var(--accent)' }
 }
 
 function formatShortDate(iso) {

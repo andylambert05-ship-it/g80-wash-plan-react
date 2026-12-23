@@ -41,7 +41,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
         title={isDone ? 'Mark not done' : 'Mark done'}
       >
         {isDone
-          ? <i className="ti ti-check" style={{ fontSize: 12, color: 'var(--green)' }} aria-hidden="true" />
+          ? <i className="ti ti-check" style={{ fontSize: 12, color: 'var(--accent)' }} aria-hidden="true" />
           : index + 1}
       </button>
       <div className="step-b" onClick={() => setExpanded(x => !x)}>
