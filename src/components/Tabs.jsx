@@ -1,10 +1,11 @@
+import { useInventory, StatusPicker } from './InventoryControls'
 import Modal from './Modal'
 import ProgressCount from './ProgressCount'
 import StepCard, { ExpandToggle } from './StepCard'
 import ResetButton from './ResetButton'
 import { useState } from 'react'
 import { EditToolForm, SyncStatus } from './SyncForm'
-import { getConfig, deleteTool } from '../utils/PlanStore'
+import { getConfig, deleteTool, setToolStatus } from '../utils/PlanStore'
 
 // Resolve a chem entry — supports both legacy strings and new { chemId, usage } objects
 function resolveChemLabel(chem, chemicals) {
@@ -97,13 +98,30 @@ export function TabTools({ data }) {
     }
   }
 
-  const cats = {}
-  data.tools.forEach(t => {
-    if (!cats[t.category]) cats[t.category] = []
-    cats[t.category].push(t)
+  const {rows,controls,order} = useInventory(data.tools, 'tools', {grouped:true})
+  const [saving, setSaving] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  async function changeStatus(tool, value) {
+    const config = getConfig()
+    if (!config.token) return setFeedback('Add your plan token in Settings to save tool status.')
+    setSaving(true)
+    setFeedback('Saving '+tool.name+'…')
+    try {
+      const result = await setToolStatus(config, tool, value)
+      setFeedback(tool.name+' · '+(value || 'Unset')+(result === 'queued' ? ' · Pending sync' : ''))
+    } catch (e) { setFeedback(e.message) }
+    finally { setSaving(false) }
+  }
+  const cats = Object.create(null)
+  rows.forEach(t => {
+    const key = order ? 'Tools' : t.category
+    if (!cats[key]) cats[key] = []
+    cats[key].push(t)
   })
   return (
     <div className="panel inventory-panel">
+      {controls}
+      {feedback && <div className="inv-feedback" role="status">{feedback}</div>}
       {editingTool && (
         <Modal label="Edit tool" onClose={() => setEditingTool(null)}>
           <div style={{ maxWidth: 600, margin: '0 auto' }}>
@@ -121,7 +139,10 @@ export function TabTools({ data }) {
             {tools.map(t => (
               <div key={t.name} data-result={t.name}>
                 <div className="tr tc3">
-                  <div className="td">{t.name}</div>
+                  <div className="td">{t.name}
+                    <StatusPicker name={t.name} value={t.status} disabled={saving}
+                      choices={['On hand','Needed','Purchased','Check','Replace']} change={value=>changeStatus(t,value)} />
+                  </div>
                   <div className="td m tool-qty">{t.qty}</div>
                   <div className="td m">{t.usedFor}</div>
                   <div className="td garage-actions">

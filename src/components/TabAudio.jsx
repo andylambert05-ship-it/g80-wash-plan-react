@@ -1,3 +1,4 @@
+import { useInventory, StatusPicker } from './InventoryControls'
 import ProgressCount from './ProgressCount'
 import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
@@ -48,6 +49,7 @@ export default function TabAudio({theme,initialView,hit}){
   const [docTitle,read]=useState(hit?.doc || null),[step,atStep]=useState(hit?.step || ''),[section,atSection]=useState(hit?.section || null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef(),root=useRef()
   const {data,dirty,rev}=state
+  const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase())
   const doc=data?.docs.find(d=>d.title===docTitle)
   function save(next){
     try{localStorage.setItem(key,JSON.stringify(next))}
@@ -88,7 +90,7 @@ export default function TabAudio({theme,initialView,hit}){
     const t=setTimeout(()=>send(),1000)
     return ()=>clearTimeout(t)
   },[state,busy,notice])
-  function go(v,k=kind){change(v);category(k);query('');status('');read(null);atStep('');atSection(null);inform('')}
+  function go(v,k=kind){stock.reset();change(v);category(k);query('');status('');read(null);atStep('');atSection(null);inform('')}
   function openDoc(title,{step:next='',section=null}={}){if(doc?.title===planTitle&&title!==planTitle)atBack(step);go('Library');read(title);atStep(next);atSection(section);document.body.scrollTop=0;window.scrollTo(0,0)}
   // What is on screen behind the Ask window: the session and the group of steps, or the guide section.
   function locate(win){
@@ -136,6 +138,15 @@ export default function TabAudio({theme,initialView,hit}){
     }
     const {source,...record}=row
     if(save({...live.current,dirty:true,data:edit(live.current.data,record,action)}))open(null)
+  }
+  function quickStatus(row, next) {
+    const current = live.current.data.rows.find(x=>x.id===row.id)
+    if (!current || current.s !== row.s) {
+      tell('Status changed on another device. Check the record and try again.')
+      return
+    }
+    const action = (current.s || 'Unset')+' → '+(next || 'Unset')
+    if (update(edit(live.current.data, {...current,s:next}, action))) inform(current.t+' · '+action)
   }
   function remove(){
     const current=live.current.data.rows.find(x=>x.id===form.id)
@@ -203,7 +214,7 @@ export default function TabAudio({theme,initialView,hit}){
   const teardown=data?.docs.find(d=>d.title==='Teardown guide'), sessionDoc=master||teardown
   const sessionFor=row=>findSession(sessionDoc,row.t)
   const group=view==='Install'?'Stages':view==='Inventory'?kind:view
-  const list=of(group).filter(x=>(!filter||x.s===filter)&&[x.t,x.n,x.s,x.q,...(x.tasks||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const list=view==='Inventory' ? stock.rows : of(group).filter(x=>(!filter||x.s===filter)&&[x.t,x.n,x.s,x.q,...(x.tasks||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const controls=<div className="ag-row">
     <input hidden ref={input} type="file" accept=".json" onChange={load}/>
     <button disabled={busy} onClick={()=>input.current.click()}>Import backup</button>
@@ -246,12 +257,14 @@ export default function TabAudio({theme,initialView,hit}){
     {view==='Plan'&&master&&!search&&!filter&&<article><h2>Sessions</h2><div className="ag-sessions">{sessionPlan(master,data.docs).map(x=>{const n=countDone(recordFor(data,master.title),x.items)
       return <button key={x.title} onClick={()=>openDoc(master.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button>})}</div></article>}
     {kinds.includes(group)&&!(master&&group==='Stages')&&<>
-      <div className="ag-row"><input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>
-      {group!=='Stages'&&<><select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
+      {view==='Inventory' && stock.controls}
+      <div className="ag-row">{view!=='Inventory' && <input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>}
+      {group!=='Stages'&&<>{view!=='Inventory' && <select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>}
       <button className="add-action" onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}><i className="ti ti-plus" aria-hidden="true" /> Add {({'Audio gear':'gear', Parts:'part', Tools:'tool', Issues:'issue', Plan:'decision'})[group]}</button></>}</div>
-      {!list.length&&<p>No matching records.</p>}
+      {view!=='Inventory'&&!list.length&&<p>No matching records.</p>}
       {list.map(x=><article className="audio-record" data-result={x.id} key={x.id}><div className="ag-row"><h3>{x.t}</h3>
-        {x.s && <span className="stock-badge" data-status={x.s}>{x.s}</span>}
+        {view==='Inventory' ? <StatusPicker name={x.t} value={x.s} choices={labels} change={next=>quickStatus(x,next)} />
+          : x.s && <span className="stock-badge" data-status={x.s}>{x.s}</span>}
         <button aria-label={'Edit '+x.t} onClick={()=>open({...x,source:JSON.stringify(x)})}><i className="ti ti-pencil" aria-hidden="true" /></button></div>
         {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
         {x.tasks && <p>{stageProgress(x)} · {x.done.length} / {x.tasks.length}</p>}
