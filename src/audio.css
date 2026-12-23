@@ -31,3 +31,30 @@
 .ag textarea,.ag input,.ag select{font-size:16px}
 @media(max-width:700px){.ag-grid{grid-template-columns:repeat(2,1fr)}.ag nav{gap:4px}.ag nav button{padding:7px 9px}.ag input[type=search]{flex-basis:100%}.ag h3{flex-basis:150px}}
 @media(min-width:921px) and (max-width:1080px){.bnav-btn{padding-inline:8px}}
+
+.ag .garage-doc { margin-top:16px; color:var(--t2); line-height:1.55 }
+.garage-doc :is(h2,h3,h4) { color:var(--t1); margin:1.6em 0 .65em }
+.ag .garage-doc h2 { font-size:clamp(20px,2.5vw,26px); margin-top:0 }
+.ag .garage-doc h3 { font-size:19px; margin-top:1.7em }
+.ag .garage-doc p { white-space:normal }
+.garage-doc em { color:var(--t3); font-style:normal }
+.garage-doc code { white-space:normal; overflow-wrap:anywhere }
+.garage-doc :is(ul,ol) { padding-left:1.45em }
+.garage-doc li { margin-block:.6em }
+.garage-doc li::marker { color:var(--accent) }
+.garage-doc .contains-task-list { list-style:none; padding-left:0 }
+.garage-doc .task-list-item input { vertical-align:middle; margin-right:8px }
+.garage-doc table { width:100%; border:1px solid var(--bd2); border-spacing:0; border-radius:12px; overflow:hidden; font-size:14px }
+.garage-doc :is(th,td) { text-align:left; vertical-align:top; padding:12px; overflow-wrap:anywhere }
+.garage-doc th { color:var(--accent); background:var(--tint); font-weight:650 }
+.garage-doc td { border-top:1px solid var(--bd) }
+.garage-doc td:first-child { color:var(--t1); font-weight:600 }
+.garage-doc tbody tr:nth-child(even) { background:var(--card2) }
+@media(max-width:760px) {
+  .garage-doc table,.garage-doc tbody,.garage-doc tr { display:block; border:0 }
+  .garage-doc thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .garage-doc tbody tr { border:1px solid var(--bd2); border-radius:12px; margin-bottom:12px; padding:9px 12px }
+  .garage-doc td { display:flow-root; padding:6px 0 6px 35%; min-height:34px; border:0; text-align:left!important }
+  .garage-doc td::before { content:attr(data-label); float:left; margin-left:-53.84%; width:49%; color:var(--t3); font-size:13px; font-weight:500 }
+  .garage-doc td:first-child { color:var(--accent) }
+}

@@ -1,3 +1,4 @@
+import LibraryDocument from './LibraryDocument'
 import {useState,useEffect,useRef} from 'react'
 import {key,validate,kinds,sync,edit} from '../utils/audio'
 import {getConfig} from '../utils/PlanStore'
@@ -123,7 +124,7 @@ export default function TabAudio(){
     </>}
     {view==='Library'&&<>
       <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>read(x)}>{x.title}</button>)}</div>
-      {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<iframe sandbox="" title={doc.title} srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src '+ "'none'; style-src 'unsafe-inline'; img-src data:"+'">'+doc.text}/>:<article><h2>{doc.title}</h2><p>{doc.text}</p></article>}
+      {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<iframe sandbox="" title={doc.title} srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src '+ "'none'; style-src 'unsafe-inline'; img-src data:"+'">'+doc.text}/>:<LibraryDocument doc={doc}/>}
     </>}
     {view==='History'&&data.log.map((x,i)=><article key={i}><small>{new Date(x.at).toLocaleString()}</small><h3>{x.message}</h3>
       {x.after&&<details><summary>View changes</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{j?'After':'Before'} · {r.s} {r.q}</strong><br/>{r.n}</p>)}</details>}</article>)}
