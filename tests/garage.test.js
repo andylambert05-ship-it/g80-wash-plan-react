@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
-import { parseGuide, sessionPlan, findSession } from '../src/utils/sessions.js'
+import { parseGuide, sessionPlan, findSession, tickReport } from '../src/utils/sessions.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
@@ -170,4 +170,38 @@ test('a library pack retires old documents, sets the order and keeps ticks and n
   assert.match(d.log[0].message,/Retired Guide/)
   assert.throws(()=>applyDocs(before,{...pack,docs:[{...master,figures:{board:1}}]}))
   assert.throws(()=>applyDocs(before,{...pack,remove:'Guide'}))
+})
+
+test('setup tables stay in view and changing one reopens its check', () => {
+  const text=n=>'# G\n\n## 1. Filters\n\nShort intro.\n\n| Need | x |\n| --- | --- |\n| Tools | a |\n\n| Channel | Filter |\n| --- | --- |\n| Tweeter | '+n+' |\n\n**Steps**\n\n1. Enter them.\n'
+  const doc=n=>({title:'F',type:'text',text:text(n),sessions:[{title:'S',parts:[{s:'1',phase:'Steps'}]}]})
+  const [part]=sessionPlan(doc('2.7 kHz'))[0].parts
+  assert.match(part.tables,/Tweeter/);assert.doesNotMatch(part.tables,/Need/)
+  assert.match(part.intro,/Short intro[^]*Need/)
+  assert.notEqual(part.item.mark,sessionPlan(doc('5 kHz'))[0].parts[0].item.mark)
+})
+test('notes keep their earlier text in history without an entry per keystroke', () => {
+  let d=setNotes(sample(),'Install plan · Session 0','a');const size=d.log.length
+  d=setNotes(setNotes(d,'Install plan · Session 0','ab'),'Install plan · Session 0','abc')
+  assert.equal(d.log.length,size)
+  assert.deepEqual([d.log[0].prior[0][1],d.log[0].current[0][1]],['','abc'])
+  assert.equal(setNotes(d,'Install plan · Session 0','abc'),d)
+  assert.equal(setNotes(d,'Install plan','x').log.length,size+1)
+})
+test('a pack corrects untouched records, keeps edited ones and reports ticks', () => {
+  const [a,b]=sample().rows, base={...sample(),docs:[guideDoc()]}
+  const ticked=setCheck(setCheck(base,'Teardown',sessionPlan(guideDoc())[0].items[0],true),'Teardown',sessionPlan(guideDoc())[0].items[1],true)
+  const pack={format:'garage-docs-3',docs:[guideDoc(guideText.replace('2.6 Nm','3 Nm'))],rows:{
+    set:[{id:a.id,was:a.n,n:'new'},{id:b.id,was:'something else',n:'no'}],add:[{...a,id:'fresh',t:'Fresh'}]}}
+  const d=applyDocs(ticked,pack)
+  assert.equal(d.rows.find(x=>x.id===a.id).n,'new')
+  assert.equal(d.rows.find(x=>x.id===b.id).n,b.n)
+  assert.ok(d.rows.some(x=>x.id==='fresh'))
+  assert.ok(d.log.some(x=>x.message.startsWith('Left alone')))
+  assert.equal(applyDocs(d,{...pack,rows:{set:[{id:a.id,was:a.n,n:'new'}]}}).log.filter(x=>x.message.startsWith('Left alone')).length,1)
+  const gone=applyDocs(d,{...pack,rows:{remove:[{id:'fresh',was:a.n}]}})
+  assert.ok(!gone.rows.some(x=>x.id==='fresh'));assert.ok(gone.log.some(x=>x.before?.id==='fresh'))
+  assert.ok(!applyDocs(gone,pack).rows.some(x=>x.id==='fresh'))
+  const r=tickReport(d.docs[0],ticked,d)
+  assert.deepEqual([r.kept,r.changed.length,r.retired],[1,1,0])
 })

@@ -4,7 +4,7 @@ import LibraryDocument,{Theme} from './LibraryDocument'
 import {Fragment,useState,useEffect,useRef} from 'react'
 import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,planTitle} from '../utils/audio'
 import {outline} from '../utils/outline'
-import {sessionPlan,findSession} from '../utils/sessions'
+import {sessionPlan,findSession,tickReport,shortTitle} from '../utils/sessions'
 import SessionGuide from './SessionGuide'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
@@ -100,7 +100,13 @@ export default function TabAudio({theme}){
       const parsed=JSON.parse(await file.text())
       if(packFormats.includes(parsed?.format)){
         if(!live.current.data)throw Error('Import your full backup first, then the document pack.')
-        if(update(applyDocs(live.current.data,parsed)))go('Library')
+        const before=live.current.data, after=applyDocs(before,parsed)
+        if(!update(after))return
+        go('Library')
+        const plan=after.docs.find(x=>x.title===planTitle), ticks=plan&&tickReport(plan,before,after)
+        const skipped=after.log.find(x=>x.message.startsWith('Left alone'))
+        tell('Imported '+after.release+'.'+(ticks?` Checks kept: ${ticks.kept}. Reopened because the steps changed: ${ticks.changed.length}${ticks.changed.length?' ('+ticks.changed.join(', ')+')':''}. Retired: ${ticks.retired}.`:'')
+          +(skipped&&!before.log.includes(skipped)?' '+skipped.message+'.':''))
         return
       }
       const next=validate(parsed)
@@ -133,7 +139,7 @@ export default function TabAudio({theme}){
       {full?<div className="ag-sessions">{plan.map((x,i)=>{const n=countDone(record,x.items)
         return <Fragment key={x.title}>{x.group&&x.group!==plan[i-1]?.group&&<h3>{x.group}</h3>}
           <button onClick={()=>openDoc(doc.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button></Fragment>})}</div>
-      :<><p>{next?'Next: '+next.title:'All sessions done.'}</p>
+      :<><p>{next?'Next: '+next.title:'All sessions done.'}</p>{next?.note&&<p className="ag-note">{next.note}</p>}
       <button className="ag-primary" onClick={()=>openDoc(doc.title,{step:next?.title})}>{!next?'Review guide':countDone(record,next.items)?'Continue session →':'Start session →'}</button></>}
     </article>})
   const teardown=data?.docs.find(d=>d.title==='Teardown guide'), sessionDoc=master||teardown
@@ -170,6 +176,8 @@ export default function TabAudio({theme}){
     </>}
     {view==='Inventory'&&<div className="ag-row">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k} · {of(k).length}</button>)}</div>}
     {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}
+    {view==='Plan'&&master&&!search&&!filter&&<article><h2>Sessions</h2><div className="ag-sessions">{sessionPlan(master,data.docs).map(x=>{const n=countDone(recordFor(data,master.title),x.items)
+      return <button key={x.title} onClick={()=>openDoc(master.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button>})}</div></article>}
     {kinds.includes(group)&&!(master&&group==='Stages')&&<>
       <div className="ag-row"><input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>
       {group!=='Stages'&&<><select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
@@ -192,10 +200,10 @@ export default function TabAudio({theme}){
         onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
         onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
         onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
-        onNotes={doc===master?notes=>update(setNotes(live.current.data,doc.title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+back.split(' · ')[0]:'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
+        checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+shortTitle(back):'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </>}
     {view==='History'&&data.log.map((x,i)=><article key={i}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
-      {x.current && <details><summary>View paths</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
+      {x.current && <details><summary>View changes</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
       {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
       {r.tasks?.map((t,k)=><span key={k}><br/>{r.done.includes(k)?'✓':'○'} {t}</span>)}</p>)}</details>}</article>)}
     {form&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>open(null)}>

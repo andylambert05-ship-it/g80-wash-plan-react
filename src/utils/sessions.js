@@ -52,6 +52,12 @@ export function parseGuide(text) {
   return sections
 }
 
+// Setup tables (channels, filters) must stay in view. Only the tools and parts table folds away.
+function splitIntro(intro) {
+  const setup = p => p.startsWith('|') && !/^\| Need \|/.test(p), all = intro.split('\n\n')
+  return {tables:all.filter(setup).join('\n\n'), supplies:all.filter(p => !setup(p)).join('\n\n')}
+}
+
 const cache = new Map()
 export function sessionPlan(doc, docs = []) {
   if (!doc?.sessions?.length) return []
@@ -68,18 +74,19 @@ export function sessionPlan(doc, docs = []) {
     const parts = session.parts.map(part => {
       const source = sourceOf(part.doc), sec = part.s ? guideOf(source).find(x => x.s === part.s) : null
       const block = sec?.blocks.find(b => b.sub.startsWith(part.sub||'') && b.phase.startsWith(part.phase||''))
-      if (!block) return {title:part.title||'', note:part.note||'', intro:'', lead:'', extra:'', steps:[], item:null}
+      if (!block) return {title:part.title||'', note:part.note||'', intro:'', tables:'', lead:'', extra:'', steps:[], item:null}
       const where = [part.as, sec.title, part.phase ? '' : part.sub, part.phase].filter(Boolean).join(' · ')
       const steps = block.items.map((text,i) => ({n:i+1, text})).filter(x => !part.nums || part.nums.includes(x.n))
       const label = part.title || where
+      const {tables, supplies} = splitIntro(sec.intro)
       // One tick covers the group. Its mark includes every step, so changed wording clears it.
       const item = {
         key:[...(part.doc?[part.doc]:[]), part.as||'', ...(part.doc?[session.title]:[]), part.s, block.sub, block.phase, part.nums?.join(',')||'all'].join('|'),
-        label, mark:label+' #'+hash(steps.map(x => plain(x.text)).join('\n')),
+        label, mark:label+' #'+hash(steps.map(x => plain(x.text)).join('\n')+(tables && '\n'+plain(tables))),
       }
-      const place = source.title+'|'+part.s, intro = shown.has(place) ? '' : sec.intro
+      const place = source.title+'|'+part.s, intro = shown.has(place) ? '' : supplies
       shown.add(place)
-      return {title:label, note:part.note||'', source:{title:source.title, section:part.s, figures:source.figures}, intro, lead:block.lead, extra:block.extra, steps, item}
+      return {title:label, note:part.note||'', source:{title:source.title, section:part.s, figures:source.figures}, intro, tables, lead:block.lead, extra:block.extra, steps, item}
     })
     return {title:session.title, group:session.group||'', note:session.note||'', parts, items:parts.flatMap(p => p.item || [])}
   })
@@ -94,4 +101,14 @@ export function findSession(doc, name) {
     const short = x.title.split(' · ')[0]
     return short === wanted || (short.startsWith(wanted) && /^[A-Z]$/.test(short.slice(wanted.length)))
   })?.title
+}
+
+export const shortTitle = title => title.split(' · ')[0]
+
+// What an import did to the ticks: kept, reopened because the steps changed, or retired.
+export function tickReport(doc, before, after) {
+  const now = new Map(sessionPlan(doc, after.docs).flatMap(x => x.items).map(x => [x.key, x]))
+  const done = Object.entries(before.checks?.[doc.title]?.done || {})
+  const changed = done.filter(([k, mark]) => now.has(k) && now.get(k).mark !== mark).map(([k]) => now.get(k).label)
+  return {kept:done.filter(([k, mark]) => now.get(k)?.mark === mark).length, changed, retired:done.filter(([k]) => !now.has(k)).length}
 }

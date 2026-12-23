@@ -85,3 +85,6 @@
 .garage-doc .ag-figure { display:block; max-width:720px; overflow-x:auto; margin:14px auto; padding:10px; background:var(--card2); border:1px solid var(--bd); border-radius:12px }
 .ag-sessions h3 { font-size:14px; color:var(--t3); margin:10px 0 0; flex:none }
 .ag .ag-source { background:none; border:0; padding:8px 0; color:var(--accent); font-size:13px; text-align:left }
+.ag .ag-current { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:8px 2px 0; font-size:15px; line-height:1.35 }
+.ag-current span { flex:none; color:var(--t3); font-size:13px }
+.ag em { font-style:normal; font-weight:600 }

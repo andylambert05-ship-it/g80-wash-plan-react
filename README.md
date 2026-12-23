@@ -30,9 +30,10 @@ Open a pull request: both test suites run there and again before every deploy. T
 
 ## Audio documents
 
-Audio > Overview > **Import backup** accepts three kinds of file:
+Audio > Overview > **Import backup** accepts these files:
 
 - `garage-1`: a full backup. It replaces the audio records on that device.
+- `garage-docs-3`: a library pack that can also correct, add or remove records. Each change names the note it was written against, so a record edited in the app is left alone. Every change is logged in History.
 - `garage-docs-2`: a library pack. It adds or updates documents by title, and can retire old documents by title, set the library order and carry drawings. Ticks and notes are never removed.
 - `garage-docs-1`: a document pack. It adds or updates reference documents by title and leaves tasks, stock, ticks and notes alone.
 
