@@ -2,7 +2,7 @@ import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
 import LibraryDocument,{Theme} from './LibraryDocument'
 import {Fragment,useState,useEffect,useRef} from 'react'
-import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,planTitle} from '../utils/audio'
+import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,packWaiting,fetchPack,planTitle} from '../utils/audio'
 import {outline} from '../utils/outline'
 import {sessionPlan,findSession,tickReport,shortTitle} from '../utils/sessions'
 import SessionGuide from './SessionGuide'
@@ -32,7 +32,7 @@ export default function TabAudio({theme}){
   const [state,set]=useState(initial), live=useRef(state)
   const [view,change]=useState('Overview'), [kind,category]=useState('Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[busy,working]=useState(false)
+  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef()
   const {data,dirty,rev}=state
   const doc=data?.docs.find(d=>d.title===docTitle)
@@ -56,6 +56,8 @@ export default function TabAudio({theme}){
         if(data)save({...next,data,dirty:true})
       }
       if(merged)inform('Changes from two devices were combined.')
+      // An older server has no packs. That is not worth a message.
+      fetchPack(token).then(setOffer,()=>{})
     }catch(e){tell(e instanceof TypeError?'No connection. Your changes are saved on this device and sync when you are back online.':e.message)}
     finally{lock.current=false;working(false)}
   }
@@ -100,22 +102,28 @@ export default function TabAudio({theme}){
     try{if(update(removeRow(live.current.data,current)))open(null)}
     catch(e){open(null);tell(e.message)}
   }
+  function importPack(pack){
+    if(!live.current.data)throw Error('Import your full backup first, then the document pack.')
+    const before=live.current.data, after=applyDocs(before,pack)
+    if(!update(after))return
+    go('Library')
+    const plan=after.docs.find(x=>x.title===planTitle), ticks=plan&&tickReport(plan,before,after)
+    const skipped=after.log.find(x=>x.message.startsWith('Left alone'))
+    inform('Imported '+after.release+'.'+(ticks?` Checks kept: ${ticks.kept}. Reopened because the steps changed: ${ticks.changed.length}${ticks.changed.length?' ('+ticks.changed.join(', ')+')':''}. Retired: ${ticks.retired}.`:'')
+      +(skipped&&!before.log.includes(skipped)?' '+skipped.message+'.':''))
+  }
+  async function applyOffer(){
+    working(true)
+    try{importPack(await fetchPack(getConfig().token,offer.id))}
+    catch(e){tell(e instanceof TypeError||e.name==='TimeoutError'?'No connection. Try the update again when you are back online.':e.message)}
+    finally{working(false)}
+  }
   async function load(e){
     const file=e.target.files[0];e.target.value=''
     if(!file)return
     try{
       const parsed=JSON.parse(await file.text())
-      if(packFormats.includes(parsed?.format)){
-        if(!live.current.data)throw Error('Import your full backup first, then the document pack.')
-        const before=live.current.data, after=applyDocs(before,parsed)
-        if(!update(after))return
-        go('Library')
-        const plan=after.docs.find(x=>x.title===planTitle), ticks=plan&&tickReport(plan,before,after)
-        const skipped=after.log.find(x=>x.message.startsWith('Left alone'))
-        inform('Imported '+after.release+'.'+(ticks?` Checks kept: ${ticks.kept}. Reopened because the steps changed: ${ticks.changed.length}${ticks.changed.length?' ('+ticks.changed.join(', ')+')':''}. Retired: ${ticks.retired}.`:'')
-          +(skipped&&!before.log.includes(skipped)?' '+skipped.message+'.':''))
-        return
-      }
+      if(packFormats.includes(parsed?.format)){importPack(parsed);return}
       const next=validate(parsed)
       // A backup made elsewhere may predate step tracking. Keep the ticks already here.
       if(!next.checks&&data?.checks)next.checks=data.checks
@@ -166,6 +174,10 @@ export default function TabAudio({theme}){
     <span role="status">{busy?'Syncing…':location.protocol==='file:'||!getConfig().token?'Local only':dirty?'Saved locally · pending sync':rev?'Synced · v'+rev:'Connect to load'}</span></div>
     {notice&&<p role="alert">{notice}</p>}
     {info&&<p className="ag-note ag-info" role="status">{info}</p>}
+    {data&&packWaiting(data,offer)&&<article className="ag-offer"><h2>Guide update ready</h2>
+      <p><strong>{offer.release}</strong>{offer.summary&&<><br/>{offer.summary}</>}</p>
+      <p className="ag-fine">Your ticks and notes stay. A step that changed is unticked so you can check it again.</p>
+      <button className="ag-primary" disabled={busy} onClick={applyOffer}>{busy?'Please wait…':'Update now'}</button></article>}
     {!data&&<article><h2>Bring in your audio build</h2><p>Import your private Garage JSON backup or set your plan token in More → Settings and sync. Records stay on this device for offline use.</p>{controls}</article>}
     {data&&view==='Overview'&&<>
       {!master&&<article><div className="ag-row"><h2>Installation progress</h2><strong>{done} / {total} tasks</strong></div>
@@ -180,7 +192,7 @@ export default function TabAudio({theme}){
       {data.reviewPaths && <p role="status">Build records changed. Review these reference paths against the current plan.</p>}
       {data.paths?.length>0 && <button onClick={()=>open({paths:data.paths.map(pair=>[...pair]),source:JSON.stringify(data.paths)})}>Review system paths</button>}{data.paths?.map(([title,path])=><p key={title}><strong>{title}</strong><br/>{path}</p>)}
       <div className="ag-row"><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
-      <article><h2>Backup & sync</h2><p>Audio records are kept separately from the wash plan. Export before moving devices or clearing browser storage.</p>{controls}</article>
+      <article><h2>Backup & sync</h2><p>Changes sync by themselves. Backups also go to your private GitHub repo once it is set up. Use these buttons only if you need a copy by hand.</p>{controls}</article>
     </>}
     {view==='Inventory'&&<div className="ag-row">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k} · {of(k).length}</button>)}</div>}
     {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}

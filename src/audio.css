@@ -93,3 +93,4 @@
 .ag-ask .ag-sources { justify-content:flex-start }
 .ag-ask .ag-sources button { font-size:13px; color:var(--accent) }
 .ag .ag-fine { font-size:12px; color:var(--t3) }
+.ag .ag-offer { border-color:var(--accent) }
