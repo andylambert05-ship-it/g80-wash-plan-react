@@ -85,17 +85,29 @@ const SOURCE_BD = { Self: 'transparent', Shop: 'var(--bd2)' }
 
 const emptyUpgrade = { phase: '', customPhase: '', group: '', customGroup: '', item: '', source: 'Self', notes: '' }
 
-export default function TabUpgrades({ data }) {
+function loadEdits() {
+  try { return JSON.parse(localStorage.getItem('gwp_upgrade_edits') || '{}') } catch { return {} }
+}
+
+export function upgradeSummary(data) {
+  if (!data.upgrades) return null
+  const edits = loadEdits()
+  const done = loadDoneCache()
+  const items = [...(data.upgrades.items || []), ...loadCustomUpgrades()].filter(i => !edits[i.id]?._deleted)
+  const remaining = items.filter(i => !(done[i.id] ?? i.done))
+  return { total: items.length, count: items.length - remaining.length,
+    next: remaining.length ? (edits[remaining[0].id]?.item || remaining[0].item) : null }
+}
+
+export default function TabUpgrades({ data, initialSection }) {
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
   const [filter, setFilter] = useState('All')
-  const [section, setSection] = useState(() => localStorage.getItem('gwp_upgrades_section') || 'mods')
+  const [section, setSection] = useState(() => initialSection || localStorage.getItem('gwp_upgrades_section') || 'mods')
   // Local done overrides — instantly written to localStorage on every tap
   const [doneCache, setDoneCache] = useState(loadDoneCache)
   // Local edits cache: { id: { item, phase, source, notes } }
-  const [editCache, setEditCache] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('gwp_upgrade_edits') || '{}') } catch { return {} }
-  })
+  const [editCache, setEditCache] = useState(loadEdits)
   const saveEditCache = (cache) => {
     try { localStorage.setItem('gwp_upgrade_edits', JSON.stringify(cache)) } catch {}
   }
