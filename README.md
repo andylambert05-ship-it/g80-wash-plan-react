@@ -41,4 +41,12 @@ Audio > Overview > **Import backup** accepts two kinds of file:
 
 `type` is `text` (Markdown) or `html`. In an HTML document, `<section class="step" id="step-1">` with an `<h2>` becomes a tracked step, each checkbox inside a `<label>` becomes a saved check, and a `<textarea>` becomes a saved notes box. If a step's title changes, its tick clears so you check it again.
 
+A Markdown document can also carry `sessions`, which turns its numbered lists into a checklist per work session. Each part points at a list in the guide and can be used more than once, for example for the left and right side:
+
+```json
+"sessions": [{ "title": "Session 1 · Left front cabin", "parts": [{ "s": "3", "phase": "Remove", "as": "Left" }] }]
+```
+
+`s` is the section number, `sub` a `###` heading, `phase` the bold line above the list, and `nums` picks steps. If a step's wording changes, only that tick clears.
+
 More detail: `TECH_STACK.md`.

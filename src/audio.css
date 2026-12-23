@@ -69,3 +69,12 @@
 .ag .garage-doc > select { width:100%; margin-top:14px }
 .ag select { appearance:none; -webkit-appearance:none; padding-right:34px; background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 18px center/6px 6px no-repeat,linear-gradient(135deg,currentColor 50%,transparent 50%) right 12px center/6px 6px no-repeat,var(--card2) }
 .ag dialog .ag-delete { margin-right:auto; color:var(--red) }
+.ag-steps progress { margin-top:8px; height:6px }
+.ag-sessions { display:grid; gap:8px; margin-top:14px }
+.ag-sessions button { display:flex; justify-content:space-between; align-items:center; gap:12px; text-align:left }
+.ag-sessions small { flex:none }
+.ag-session label { align-items:flex-start; cursor:pointer }
+.ag-session label > div { flex:1; min-width:0 }
+.ag-session label p { margin:0; color:inherit; white-space:normal }
+.ag-session .ag-num { flex:none; min-width:1.4em; color:var(--accent); font-weight:700 }
+.ag .ag-note { padding:10px 14px; border-left:3px solid var(--amber); background:var(--card2); color:var(--t1); white-space:pre-wrap }

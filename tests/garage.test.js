@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calcProduct, parseRatio, volume } from '../src/utils/dilution.js'
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
+import { parseGuide, sessionPlan } from '../src/utils/sessions.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
@@ -84,4 +85,57 @@ test('deleting a record keeps a copy in history and never empties a list', () =>
   assert.deepEqual([next.log[0].message,next.log[0].before],['Deleted · Old controller',extra])
   assert.throws(()=>removeRow(d,{id:'Audio gear'}),/Keep at least one/)
   assert.equal(removeRow(d,{id:'missing'}),d)
+})
+
+const guideText = `# Guide
+
+## 1. Door
+
+Intro.
+
+**Remove**
+
+1. Pull the **handle**.
+2. Lift it off. 2.6 Nm
+
+**Treat while open.** Take care.
+
+- [Clean](https://example.com) it
+
+**Note:** not a list name.
+
+## 6. Pillars
+
+### B-pillar (AIR)
+
+1. Unclip.
+
+**Footwell trim** (AIR)
+
+One paragraph between.
+
+1. Left first.
+2. Both sides.
+`
+const guideDoc = (text=guideText) => ({title:'Teardown',type:'text',text,sessions:[
+  {title:'Session 1',parts:[{s:'1',phase:'Remove',as:'Left'},{s:'6',phase:'Footwell',nums:[2],as:'Left'},{s:'',title:'Go elsewhere',note:'n'}]},
+  {title:'Session 2',parts:[{s:'1',phase:'Remove',as:'Right'},{s:'1',phase:'Treat'}]}]})
+
+test('a guide splits into named lists and notes', () => {
+  const [door,pillars]=parseGuide(guideText)
+  assert.deepEqual(door.blocks.map(b=>[b.phase,b.items.length,b.lead,b.extra]),[['Remove',2,'',''],['Treat while open',1,'Take care.','**Note:** not a list name.']])
+  assert.deepEqual(pillars.blocks.map(b=>[b.sub,b.phase,b.items.length]),[['B-pillar (AIR)','',1],['B-pillar (AIR)','Footwell trim',2]])
+})
+test('each side keeps its own ticks, and changed wording clears only that step', () => {
+  const plan=sessionPlan(guideDoc()), base={...sample(),docs:[guideDoc()]}
+  assert.deepEqual(plan.map(x=>x.items.length),[3,3])
+  const d=setCheck(base,'Teardown',plan[0].items[1],true), r=recordFor(d,'Teardown')
+  assert.deepEqual(plan.map(x=>countDone(r,x.items)),[1,0])
+  assert.equal(countDone(r,sessionPlan(guideDoc(guideText.replace('2.6 Nm','3 Nm')))[0].items),0)
+  assert.equal(countDone(r,sessionPlan(guideDoc(guideText.replace('Unclip','Release')))[0].items),1)
+})
+test('a pack carries its session plan, and a bad plan is refused', () => {
+  const pack={format:'garage-docs-1',docs:[guideDoc()]}
+  assert.equal(applyDocs(sample(),pack).docs.at(-1).sessions.length,2)
+  assert.throws(()=>applyDocs(sample(),{...pack,docs:[{...guideDoc(),sessions:[{title:1}]}]}))
 })

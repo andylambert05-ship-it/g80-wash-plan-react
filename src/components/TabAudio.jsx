@@ -4,6 +4,8 @@ import LibraryDocument from './LibraryDocument'
 import {useState,useEffect,useRef} from 'react'
 import {key,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow} from '../utils/audio'
 import {outline} from '../utils/outline'
+import {sessionPlan} from '../utils/sessions'
+import SessionGuide from './SessionGuide'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
 
@@ -120,6 +122,18 @@ export default function TabAudio({theme}){
       <p>{next?'Next: '+next.label:'All steps done.'}</p>
       <button className="ag-primary" onClick={()=>openDoc(doc.title,{step:next?.key})}>{!next?'Review guide':count?'Continue guide →':'Start guide →'}</button>
     </article>})
+  const planned=(data?.docs||[]).filter(doc=>doc.sessions?.length)
+  const sessionCards=full=>planned.map(doc=>{
+    const record=recordFor(data,doc.title),plan=sessionPlan(doc),all=plan.flatMap(x=>x.items),count=countDone(record,all)
+    const next=plan.find(x=>countDone(record,x.items)<x.items.length)
+    return <article key={doc.title}><div className="ag-row"><h2>{doc.title}</h2><strong>{count} / {all.length} steps</strong></div>
+      <progress aria-label={doc.title+' progress'} value={count} max={all.length}/>
+      {full?<div className="ag-sessions">{plan.map(x=>{const n=countDone(record,x.items)
+        return <button key={x.title} onClick={()=>openDoc(doc.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button>})}</div>
+      :<><p>{next?'Next: '+next.title:'All sessions done.'}</p>
+      <button className="ag-primary" onClick={()=>openDoc(doc.title,{step:next?.title})}>{!next?'Review guide':countDone(record,next.items)?'Continue session →':'Start session →'}</button></>}
+    </article>})
+  const sessionFor=row=>teardown?.sessions?.find(x=>x.title.split(' · ')[0]===row.t.split(' · ')[0])?.title
   const teardown=data?.docs.find(d=>d.title==='Teardown guide')
   const group=view==='Install'?'Stages':view==='Inventory'?kind:view
   const list=of(group).filter(x=>(!filter||x.s===filter)&&[x.t,x.n,x.s,x.q,...(x.tasks||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
@@ -142,7 +156,7 @@ export default function TabAudio({theme}){
         <p>{stages.flatMap(x=>x.tasks.filter((_,i)=>!x.done.includes(i)))[0]||'All installation tasks checked.'}</p>
         <button className="ag-primary" onClick={()=>go('Install')}>Open task list →</button>
       </article>
-      {guideCards}
+      {guideCards}{sessionCards(false)}
       <div className="ag-grid">{[...inventory,'Issues'].map(k=><button key={k} onClick={()=>go(k==='Issues'?k:'Inventory',k==='Issues'?kind:k)}>
         <b>{k==='Issues'?issues.length:of(k).length}</b>{k==='Issues'?'Open issues':k}</button>)}</div>
       <article><h2>System design</h2>
@@ -152,7 +166,7 @@ export default function TabAudio({theme}){
       <article><h2>Backup & sync</h2><p>Audio records are kept separately from the wash plan. Export before moving devices or clearing browser storage.</p>{controls}</article>
     </>}
     {view==='Inventory'&&<div className="ag-row">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k} · {of(k).length}</button>)}</div>}
-    {view==='Install'&&guideCards}
+    {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}
     {kinds.includes(group)&&<>
       <div className="ag-row"><input type="search" placeholder={'Search '+group.toLowerCase()} aria-label="Search records" value={search} onChange={e=>query(e.target.value)}/>
       {group!=='Stages'&&<><select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
@@ -163,7 +177,7 @@ export default function TabAudio({theme}){
         {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
         {x.q&&<strong>{x.q}</strong>}
         {x.n.length>390?<details><summary>Details & instructions</summary><p>{x.n}</p></details>:<p>{x.n}</p>}
-        {teardown&&/Teardown guide/.test(x.n)&&<button onClick={()=>openDoc('Teardown guide',{section:x.n.match(/Teardown guide · Sections? (\d+)/)?.[1]})}>Open teardown guide</button>}
+        {teardown&&/Teardown guide/.test(x.n)&&<button onClick={()=>openDoc('Teardown guide',{step:sessionFor(x)||'',section:x.n.match(/Teardown guide · Sections? (\d+)/)?.[1]})}>{sessionFor(x)?'Open session checklist':'Open teardown guide'}</button>}
         {x.tasks?.map((task,i)=><label key={i}><input type="checkbox" checked={x.done.includes(i)} onChange={e=>modify({...x,done:e.target.checked?[...x.done,i]:x.done.filter(j=>j!==i)},(e.target.checked?'Completed ':'Reopened ')+task)}/>{task}</label>)}
       </article>)}
     </>}
@@ -172,7 +186,8 @@ export default function TabAudio({theme}){
       {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
         record={recordFor(data,doc.title)} step={step} onStep={atStep}
         onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
-        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:<><p className="scope-note">Read-only reference. Track task completion under Install.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
+        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide key={doc.title} doc={doc} record={recordFor(data,doc.title)} session={step} section={section}
+        onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}/>:<><p className="scope-note">Read-only reference. Track task completion under Install.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </>}
     {view==='History'&&data.log.map((x,i)=><article key={i}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View paths</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}

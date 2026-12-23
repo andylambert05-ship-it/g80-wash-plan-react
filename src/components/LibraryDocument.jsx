@@ -31,6 +31,8 @@ const elements = {
   img: ({alt}) => <span>{alt}</span>,
 }
 
+export const markdownProps = {rehypePlugins:[mobileLabels], components:elements}
+
 export default function LibraryDocument({doc, section}) {
   const root = useRef(null)
   // Same rule as the renderer: "## " at the start of a line, outside code fences.
