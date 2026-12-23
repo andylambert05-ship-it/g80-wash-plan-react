@@ -1,3 +1,4 @@
+import { Visit } from './components/Visit'
 import { washView } from './utils/records'
 import { useMemo, useState, useEffect, useCallback, Component } from 'react'
 
@@ -97,7 +98,16 @@ export default function App() {
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [])
+  const [pages] = useState(() => new Map())
+  const [restore, setRestore] = useState(null)
   function navigate(tab, target = null, result = null) {
+    page.set('scroll', document.body.scrollTop || window.scrollY)
+    const next = tab+'/' + (SUBTABS[tab] ? target || sub[tab] : '')
+    const resume = !result && !target && tab !== activeTab
+    const subResume = !result && tab === activeTab && target && target !== activeSub
+    setRestore(resume || subResume ? pages.get(next)?.get('scroll') ?? null : null)
+    if (result && tab !== 'audio') pages.delete(next)
+    if (target && tab !== activeTab) pages.get(next)?.delete('scroll')
     setHit(result)
     if (result) setVisit(n => n + 1)
     setDestination(target)
@@ -123,6 +133,9 @@ export default function App() {
 
   const activeSub = sub[activeTab] || null
   const setActiveSub = (id) => navigate(activeTab, id)
+  const pageId = activeTab+'/'+(activeSub || '')
+  if (!pages.has(pageId)) pages.set(pageId, new Map())
+  const page = pages.get(pageId)
   const panelKey = `${activeTab}-${activeSub || ''}-${visit}`
   useEffect(() => {
     if (!hit) return
@@ -158,7 +171,7 @@ export default function App() {
   const refreshData = useCallback(() => {
     return fetchFile()
       .then(({ content }) => { setData(content); setError(null) })
-      .catch(() => {})
+      .catch(err => setError(err.message))
   }, [])
   const pullState = usePullToRefresh(refreshData)
 
@@ -170,8 +183,13 @@ export default function App() {
   }, [activeTab, sub])
 
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [panelKey])
+    if (restore == null || hit) return
+    const frame = requestAnimationFrame(() => {
+      document.body.scrollTop = restore
+      if (!document.body.scrollTop) window.scrollTo(0, restore)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [panelKey, restore, hit])
 
   // Re-read the plan whenever the app regains focus, so an edit made on another
   // device shows up without a pull-to-refresh. Only touches `data` - unsaved
@@ -215,6 +233,7 @@ export default function App() {
         <i className="ti ti-alert-triangle" style={{ fontSize: 32, color: 'var(--red)', marginBottom: 12, display: 'block' }} aria-hidden="true" />
         <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--t1)', marginBottom: 8 }}>Could not load plan</div>
         <div style={{ fontSize: 12, color: 'var(--t3)' }}>{error}</div>
+          <button className="add-action" onClick={refreshData}>Try again</button>
       </div>
     </div>
   )
@@ -371,6 +390,7 @@ export default function App() {
       </div>}
 
       {/* Panels — keyed div re-triggers fade on every tab/sub change */}
+      <Visit.Provider value={page}>
       <div key={panelKey} className="tab-panel">
         {activeTab === 'home' && <ErrorBoundary>
           <Dashboard data={data} mode={mode} steps={visibleSteps} done={done} navigate={navigate} />
@@ -429,6 +449,8 @@ export default function App() {
           </Modal>
         )}
       </div>
+
+      </Visit.Provider>
 
       {/* Floating timer */}
       {timer && <FloatingTimer timer={timer} onStop={stopTimer} onExtend={extendTimer} />}
