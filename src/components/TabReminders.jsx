@@ -166,7 +166,7 @@ export default function TabReminders({ data }) {
   const soonCount = sorted.filter(r => statusInfo(r).status === 'soon').length
 
   return (
-    <div className="panel">
+    <div className="panel care-panel">
       {editingReminder && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, overflowY: 'auto', padding: 16 }}>
           <div style={{ maxWidth: 600, margin: '0 auto' }}>
@@ -194,14 +194,14 @@ export default function TabReminders({ data }) {
       )}
 
       {/* Add button */}
-      <button className="rbtn" onClick={() => setShowForm(s => !s)} style={{ marginBottom: 14, color: 'var(--t1)' }}>
+      <button className="care-add" onClick={() => setShowForm(s => !s)}>
         <i className="ti ti-plus" aria-hidden="true" /> {showForm ? 'Cancel' : 'Add reminder'}
       </button>
 
       {/* Add form */}
       {showForm && (
-        <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', padding: 16, marginBottom: 14 }}>
-          <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--t3)', marginBottom: 12 }}>New Reminder</div>
+        <div className="care-form">
+          <h3>New reminder</h3>
           {[
             { label: 'Product / Task *', key: 'name', placeholder: 'e.g. CarPro Reset Stock Check' },
             { label: 'Interval (days) *', key: 'interval', placeholder: 'e.g. 14', type: 'number' },
@@ -209,20 +209,19 @@ export default function TabReminders({ data }) {
             { label: 'Notes', key: 'notes', placeholder: 'Optional notes' },
           ].map(f => (
             <div key={f.key} style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{f.label}</label>
+              <label htmlFor={`reminder-${f.key}`}>{f.label}</label>
               <input
-                type={f.type || 'text'}
+                id={`reminder-${f.key}`} type={f.type || 'text'}
                 value={form[f.key]}
                 onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
                 placeholder={f.placeholder}
-                style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}
               />
             </div>
           ))}
           <button
             onClick={addReminder}
             disabled={!form.name.trim() || !form.interval}
-            style={{ background: '#0066b1', color: '#fff', border: 'none', padding: '8px 18px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', opacity: (!form.name.trim() || !form.interval) ? 0.4 : 1 }}
+            className="care-add"
           >
             Add Reminder
           </button>
@@ -231,68 +230,34 @@ export default function TabReminders({ data }) {
 
       {/* Reminder cards */}
       {sorted.map(reminder => {
-        const { status, label, color } = statusInfo(reminder)
+        const { status, label } = statusInfo(reminder)
         const since = daysSince(reminder.lastDone)
         return (
-          <div key={reminder.id} style={{ background: 'var(--card)', border: '1px solid var(--bd)', marginBottom: 4, position: 'relative', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: color }} />
-            <div style={{ padding: '12px 14px 12px 18px' }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {/* Title row */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 3 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--t1)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{reminder.name}</div>
-                    <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '2px 7px', color, background: status === 'overdue' ? 'var(--red-bg)' : status === 'soon' ? 'var(--amber-bg)' : status === 'never' ? 'var(--card2)' : 'var(--iom-bg)', border: `1px solid ${color}` }}>
-                      {label}
-                    </span>
-                    {reminder.custom && <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '2px 6px', color: 'var(--t3)', background: 'var(--card2)', border: '1px solid var(--bd2)' }}>Custom</span>}
-                  </div>
-                  {/* Interval */}
-                  <div style={{ fontSize: 10, color: 'var(--t3)', marginBottom: 5, fontWeight: 500, letterSpacing: '0.04em' }}>
-                    {reminder.intervalLabel}
-                  </div>
-                  {/* Last done */}
-                  <div style={{ fontSize: 11, color: 'var(--t2)', fontWeight: 400, marginBottom: reminder.notes ? 6 : 0 }}>
-                    {reminder.lastDone
-                      ? `Last done: ${formatShortDate(reminder.lastDone)} (${since === 0 ? 'today' : since === 1 ? 'yesterday' : `${since} days ago`})`
-                      : 'Never recorded'}
-                  </div>
-                  {/* Notes */}
-                  {reminder.notes && (
-                    <div style={{ fontSize: 11, color: 'var(--t3)', fontWeight: 400, lineHeight: 1.6, marginBottom: 8 }}>{reminder.notes}</div>
-                  )}
-                  {/* Action buttons */}
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-                    <button
-                      onClick={() => markDone(reminder.id)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: '#1a9e62', color: '#fff', border: 'none', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}
-                    >
-                      <i className="ti ti-check" aria-hidden="true" /> Done today
-                    </button>
-                    <button
-                      onClick={() => generateICS(reminder)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: 'transparent', color: '#0066b1', border: '1px solid var(--blue-bd)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}
-                    >
-                      <i className="ti ti-calendar" aria-hidden="true" /> Add to Calendar
-                    </button>
-                  </div>
-                </div>
-                {/* Delete */}
-                <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                  <button onClick={() => setEditingReminder(reminder)} title="Edit"
-                    style={{ background: 'transparent', border: '1px solid var(--bd2)', color: 'var(--t3)', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12 }}>
-                    <i className="ti ti-pencil" aria-hidden="true" />
-                  </button>
-                  <button onClick={() => handleDelete(reminder.id)}
-                    style={{ background: confirmDelete === reminder.id ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDelete === reminder.id ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDelete === reminder.id ? '#fff' : 'var(--t3)', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12 }}
-                    title={confirmDelete === reminder.id ? 'Tap again to delete' : 'Delete reminder'}>
-                    <i className={`ti ${confirmDelete === reminder.id ? 'ti-check' : 'ti-trash'}`} aria-hidden="true" />
-                  </button>
-                </div>
-                {delStatus[reminder.id] && <SyncStatus status={delStatus[reminder.id]} />}
-              </div>
+          <article className="care-reminder" key={reminder.id}>
+            <div className="care-title">
+              <h3>{reminder.name}</h3>
+              <span className={`care-status ${status}`}>{label}</span>
+              {reminder.custom && <span className="care-status">Custom</span>}
             </div>
-          </div>
+            <div className="garage-actions">
+              <button onClick={() => setEditingReminder(reminder)} title="Edit" aria-label={`Edit ${reminder.name}`}>
+                <i className="ti ti-pencil" aria-hidden="true" />
+              </button>
+              <button onClick={() => handleDelete(reminder.id)} className={confirmDelete === reminder.id ? 'confirming' : ''}
+                title={confirmDelete === reminder.id ? 'Tap again to delete' : 'Delete reminder'}>
+                <i className={`ti ${confirmDelete === reminder.id ? 'ti-check' : 'ti-trash'}`} aria-hidden="true" />
+              </button>
+            </div>
+            <p className="care-interval">{reminder.intervalLabel}</p>
+            {reminder.lastDone && <p>{`Last done: ${formatShortDate(reminder.lastDone)} (${since === 0 ? 'today' : since === 1 ? 'yesterday' : `${since} days ago`})`
+            }</p>}
+            {reminder.notes && <p>{reminder.notes}</p>}
+            <div className="care-buttons">
+              <button onClick={() => markDone(reminder.id)}><i className="ti ti-check" aria-hidden="true" /> Done today</button>
+              <button onClick={() => generateICS(reminder)}><i className="ti ti-calendar" aria-hidden="true" /> Add to calendar</button>
+            </div>
+            {delStatus[reminder.id] && <SyncStatus status={delStatus[reminder.id]} />}
+          </article>
         )
       })}
     </div>
