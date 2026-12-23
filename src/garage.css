@@ -398,3 +398,22 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
   .dash {grid-template-columns:minmax(0,1fr);gap:12px;padding-block:14px}
   .dash-card {padding:8px 16px 12px;gap:6px}
 }
+
+/* Cross-section search */
+.garage-search {background:var(--card);border:1px solid var(--bd2);border-radius:var(--r);padding:16px;
+  display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.find-bar {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.find-bar input,.find-bar select {border:1px solid var(--bd2);border-radius:9px;color:var(--t1);background:var(--bg);padding:10px;min-height:44px;font-size:16px;min-width:0}
+.find-bar input {flex:1}
+.garage-search button {background:none;border:0;color:var(--accent);min-height:44px;cursor:pointer;font-weight:600}
+.garage-search :is(button,input,select):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.garage-search p,.find-bar span,.find-list span {color:var(--t2);font-size:14px;line-height:1.5;margin:0;font-weight:400}
+.find-list {overflow-y:auto;overscroll-behavior:contain}
+.find-list button {display:grid;gap:4px;text-align:left;padding:14px 10px;width:100%;border-top:1px solid var(--bd);overflow-wrap:anywhere}
+.find-list small {font-size:13px}
+.find-list strong {color:var(--t1);font-size:17px}
+.find-list button:hover,.find-list button:focus-visible {background:var(--tint)}
+.search-destination {scroll-margin-block:90px;animation:find-target 3s ease-out}
+@keyframes find-target {from,60% {box-shadow:inset 0 0 0 2px var(--accent)} to {box-shadow:none}}
+@media(min-width:921px) and (max-width:1100px) { .app .bnav-btn {padding-inline:6px;gap:4px} }
+@media(max-width:365px) { .garage-home-link .brand {font-size:18px} .garage-home-link {gap:10px} .garage-search {padding:10px} }

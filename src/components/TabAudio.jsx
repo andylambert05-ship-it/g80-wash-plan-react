@@ -41,11 +41,11 @@ function backup(data){
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-export default function TabAudio({theme,initialView}){
+export default function TabAudio({theme,initialView,hit}){
   const [state,set]=useState(readAudioSnapshot), live=useRef(state)
-  const [view,change]=useState(initialView || 'Overview'), [kind,category]=useState('Audio gear')
+  const [view,change]=useState(initialView || 'Overview'), [kind,category]=useState(hit?.kind || 'Audio gear')
   const [search,query]=useState(''), [filter,status]=useState(''), [form,open]=useState(null)
-  const [docTitle,read]=useState(null),[step,atStep]=useState(''),[section,atSection]=useState(null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
+  const [docTitle,read]=useState(hit?.doc || null),[step,atStep]=useState(hit?.step || ''),[section,atSection]=useState(hit?.section || null),[back,atBack]=useState(''),[chat,setChat]=useState(conversation),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[asking,askOpen]=useState(false),[spot,setSpot]=useState(null),[busy,working]=useState(false)
   const lock=useRef(false),input=useRef(),root=useRef()
   const {data,dirty,rev}=state
   const doc=data?.docs.find(d=>d.title===docTitle)
@@ -250,7 +250,7 @@ export default function TabAudio({theme,initialView}){
       {group!=='Stages'&&<><select aria-label="Filter status" value={filter} onChange={e=>status(e.target.value)}><option value="">All statuses</option>{[...new Set(of(group).map(x=>x.s))].filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
       <button className="add-action" onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}><i className="ti ti-plus" aria-hidden="true" /> Add {({'Audio gear':'gear', Parts:'part', Tools:'tool', Issues:'issue', Plan:'decision'})[group]}</button></>}</div>
       {!list.length&&<p>No matching records.</p>}
-      {list.map(x=><article className="audio-record" key={x.id}><div className="ag-row"><h3>{x.t}</h3>
+      {list.map(x=><article className="audio-record" data-result={x.id} key={x.id}><div className="ag-row"><h3>{x.t}</h3>
         {x.s && <span className="stock-badge" data-status={x.s}>{x.s}</span>}
         <button aria-label={'Edit '+x.t} onClick={()=>open({...x,source:JSON.stringify(x)})}><i className="ti ti-pencil" aria-hidden="true" /></button></div>
         {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
@@ -271,7 +271,7 @@ export default function TabAudio({theme,initialView}){
         onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
         checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+shortTitle(back):'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </>}
-    {view==='History'&&data.log.map((x,i)=><article key={i}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
+    {view==='History'&&data.log.map((x,i)=><article key={i} data-result={x.at}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View changes</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
       {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
       {r.tasks?.map((t,k)=><span key={k}><br/>{r.done.includes(k)?'✓':'○'} {t}</span>)}</p>)}</details>}</article>)}
