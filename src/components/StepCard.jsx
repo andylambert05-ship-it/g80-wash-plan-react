@@ -58,7 +58,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
         {step.dwellMin && (
           <div className="step-timing">
             <span className="step-meta step-dwell">
-              <i className="ti ti-clock" style={{ fontSize: 10 }} aria-hidden="true" />
+              <i className="ti ti-clock" style={{ fontSize: 13 }} aria-hidden="true" />
               {step.dwellMin === step.dwellMax
                 ? fmtTime(step.dwellMin)
                 : `${fmtTime(step.dwellMin)}–${fmtTime(step.dwellMax)}`} dwell
@@ -69,7 +69,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
         {step.dwellMins && !step.dwellMin && (
           <div className="step-timing">
             <span className="step-meta step-dwell">
-              <i className="ti ti-clock" style={{ fontSize: 10 }} aria-hidden="true" />
+              <i className="ti ti-clock" style={{ fontSize: 13 }} aria-hidden="true" />
               {step.dwellMins} dwell
             </span>
           </div>
@@ -83,7 +83,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
               <div className="tags">
                 {(step.tools || []).map(t => (
                   <span key={t} className="tag tl">
-                    <i className="ti ti-tool" style={{ fontSize: 10, marginRight: 2 }} aria-hidden="true" />{t}
+                    <i className="ti ti-tool" style={{ fontSize: 13, marginRight: 2 }} aria-hidden="true" />{t}
                   </span>
                 ))}
                 {(step.chems || []).map((c, i) => {
@@ -91,7 +91,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
                   const key = typeof c === 'string' ? c : (c.chemId || c.usage || i)
                   return (
                     <span key={key} className="tag tc">
-                      <i className="ti ti-flask" style={{ fontSize: 10, marginRight: 2 }} aria-hidden="true" />{label}
+                      <i className="ti ti-flask" style={{ fontSize: 13, marginRight: 2 }} aria-hidden="true" />{label}
                     </span>
                   )
                 })}
@@ -105,7 +105,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
                     className="timer-btn"
                     onClick={() => onStartTimer(step.dwellMin, step.title.substring(0, 30), step.id)}
                   >
-                    <i className="ti ti-clock" style={{ fontSize: 11 }} aria-hidden="true" />
+                    <i className="ti ti-clock" style={{ fontSize: 13 }} aria-hidden="true" />
                     Start {fmtTime(step.dwellMin)}
                   </button>
                 ) : (
@@ -114,14 +114,14 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
                       className="timer-btn"
                       onClick={() => onStartTimer(step.dwellMin, step.title.substring(0, 30), step.id)}
                     >
-                      <i className="ti ti-clock" style={{ fontSize: 11 }} aria-hidden="true" />
+                      <i className="ti ti-clock" style={{ fontSize: 13 }} aria-hidden="true" />
                       {fmtTime(step.dwellMin)}
                     </button>
                     <button
                       className="timer-btn"
                       onClick={() => onStartTimer(step.dwellMax, step.title.substring(0, 30), step.id)}
                     >
-                      <i className="ti ti-clock" style={{ fontSize: 11 }} aria-hidden="true" />
+                      <i className="ti ti-clock" style={{ fontSize: 13 }} aria-hidden="true" />
                       {fmtTime(step.dwellMax)}
                     </button>
                   </>
@@ -139,7 +139,7 @@ export default function StepCard({ step, index, isDone, isActive, onToggle, onSt
 export function ExpandToggle({ expanded, onToggle }) {
   return (
     <button className="expand-toggle" onClick={onToggle}>
-      <i className={`ti ${expanded ? 'ti-arrows-diagonal-minimize-2' : 'ti-arrows-diagonal'}`} style={{ fontSize: 11 }} aria-hidden="true" />
+      <i className={`ti ${expanded ? 'ti-arrows-diagonal-minimize-2' : 'ti-arrows-diagonal'}`} style={{ fontSize: 13 }} aria-hidden="true" />
       {expanded ? 'Collapse all' : 'Expand all'}
     </button>
   )

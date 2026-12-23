@@ -1,0 +1,40 @@
+body, body *:not(svg *) {
+  font-family:"Avenir Next", Avenir, system-ui, sans-serif!important;
+  font-style:normal!important;
+  overflow-wrap:anywhere;
+}
+svg text {font-family:"Avenir Next", Avenir, system-ui, sans-serif!important}
+@media screen {
+  :root[data-theme=dark] {color-scheme:dark}
+  :root[data-theme=light] {color-scheme:light}
+  body {width:100%;max-width:100%;background:#f4f6f5;color:#111a14}
+  [data-theme=dark] body {background:#101416;color:#f3f6f6}
+  [data-theme=dark] section:not(.step) {background:#15191c;color:#f3f6f6;border-color:#394348}
+  [data-theme=dark] h3 {color:#60e2b6}
+  [data-theme=dark] small {color:#c1cbcd}
+  [data-theme=dark] :is(article,label,th,td) {border-color:#394348}
+  .wide {background:#fff;border-radius:8px;overflow-x:auto}
+  .note {color:#663900}
+  table {display:block;overflow-x:auto}
+  .toc {flex-wrap:wrap}
+  .toc a {min-width:36px;min-height:36px}
+  .step {scroll-margin-top:8px}
+}
+@media screen and (max-width:700px) {
+  body {padding:8px}
+  header,section:not(.step) {padding:14px}
+  .wrap {padding-inline:4px}
+  .top .wrap {flex-wrap:wrap;font-size:16px}
+  .ttl,h1 {font-size:25px;line-height:1.2;letter-spacing:0}
+  .hero,.tgrid,.pgrid {grid-template-columns:minmax(0,1fr)}
+  .bar {font-size:16px;padding:8px}
+  .toc {position:static}
+  .wide,figure {max-width:100%;overflow-x:auto}
+  table {overflow-wrap:normal}
+}
+@media print {
+  :root {color-scheme:light!important}
+  body {color:black;background:white}
+  .toc {display:none}
+  #printnotes {white-space:pre-wrap;overflow-wrap:anywhere}
+}

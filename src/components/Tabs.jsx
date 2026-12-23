@@ -234,13 +234,13 @@ export function TabEngine({ data, engDone, onToggle, onReset, chemicals }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {coverBeforeWater.bagAndTape && (
-              <div style={{ fontSize: 11, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 13, lineHeight: 1.6 }}>
                 <div style={{ fontWeight: 600, marginBottom: 3 }}>Bag &amp; tape — critical</div>
                 {coverBeforeWater.bagAndTape.map(item => <div key={item}>{item}</div>)}
               </div>
             )}
             {coverBeforeWater.avoidDirectSpray && (
-              <div style={{ fontSize: 11, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 13, lineHeight: 1.6 }}>
                 <div style={{ fontWeight: 600, marginBottom: 3 }}>Avoid direct spray</div>
                 {coverBeforeWater.avoidDirectSpray.map(item => <div key={item}>{item}</div>)}
               </div>
@@ -293,12 +293,12 @@ export function TabBetweenWash({ data }) {
             <div className="tags">
               {(s.tools || []).map(t => (
                 <span key={t} className="tag tl">
-                  <i className="ti ti-tool" style={{ fontSize: 10, marginRight: 2 }} aria-hidden="true" />{t}
+                  <i className="ti ti-tool" style={{ fontSize: 13, marginRight: 2 }} aria-hidden="true" />{t}
                 </span>
               ))}
               {(s.chems || []).map((c, i) => (
                 <span key={chemKey(c, i)} className="tag tc">
-                  <i className="ti ti-flask" style={{ fontSize: 10, marginRight: 2 }} aria-hidden="true" />{resolveChemLabel(c, data.chemicals)}
+                  <i className="ti ti-flask" style={{ fontSize: 13, marginRight: 2 }} aria-hidden="true" />{resolveChemLabel(c, data.chemicals)}
                 </span>
               ))}
             </div>

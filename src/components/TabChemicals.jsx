@@ -3,66 +3,7 @@ import { getBrand, getShortName, CAT_ORDER } from '../constants'
 import { EditChemicalForm, SyncStatus } from './SyncForm'
 import { getConfig, deleteChemical, toggleChemicalStatus, cycleChemicalMode } from '../utils/PlanStore'
 
-// ── Ratio parser ─────────────────────────────────────────────────────────────
-function parseRatio(ratio) {
-  if (!ratio) return null
-  const r = ratio.trim()
-  if (['RTU', 'Direct', 'Neat to 100%'].includes(r)) return { type: 'rtu' }
-  const fixedMatch = r.match(/^([\d.\u20133-]+)ml\s*:\s*([\d.]+)\s*(L|ml)/i)
-  if (fixedMatch) {
-    const raw = fixedMatch[1].replace('\u2013', '-')
-    const productMl = raw.includes('-') ? raw.split('-').map(Number) : [parseFloat(raw), parseFloat(raw)]
-    const waterMl = fixedMatch[3].toLowerCase() === 'l' ? parseFloat(fixedMatch[2]) * 1000 : parseFloat(fixedMatch[2])
-    return { type: 'fixed', productMl, waterMl }
-  }
-  const pirMatch = r.match(/([\d.]+)%(?:[\u2013-]([\d.]+)%)?/)
-  if (pirMatch && (r.includes('PIR') || r.includes('%'))) {
-    return { type: 'pir', lo: parseFloat(pirMatch[1]), hi: pirMatch[2] ? parseFloat(pirMatch[2]) : parseFloat(pirMatch[1]) }
-  }
-  const xto1 = r.match(/^([\d.]+):1(?:[\u2013-]([\d.]+):1)?$/)
-  if (xto1) return { type: 'xto1', lo: parseFloat(xto1[1]), hi: xto1[2] ? parseFloat(xto1[2]) : parseFloat(xto1[1]) }
-  const oto1 = r.match(/^1:([\d.]+)$/)
-  if (oto1) return { type: '1tox', x: parseFloat(oto1[1]) }
-  const pctMatch = r.match(/^([\d.]+)%(?:[\u2013-]([\d.]+)%)?$/)
-  if (pctMatch) return { type: 'pct', lo: parseFloat(pctMatch[1]), hi: pctMatch[2] ? parseFloat(pctMatch[2]) : parseFloat(pctMatch[1]) }
-  return null
-}
-
-function calcProduct(parsed, containerMl) {
-  if (!parsed || !containerMl || containerMl <= 0) return null
-  switch (parsed.type) {
-    case 'rtu': return { type: 'rtu' }
-    case 'pir':
-    case 'pct': return { lo: (parsed.lo / 100) * containerMl, hi: (parsed.hi / 100) * containerMl }
-    case 'xto1': {
-      const lo = containerMl / (parsed.lo + 1), hi = containerMl / (parsed.hi + 1)
-      return { lo: Math.min(lo, hi), hi: Math.max(lo, hi) }
-    }
-    case '1tox': { const p = containerMl / (parsed.x + 1); return { lo: p, hi: p } }
-    case 'fixed': {
-      const scale = containerMl / parsed.waterMl
-      return { lo: parsed.productMl[0] * scale, hi: parsed.productMl[parsed.productMl.length - 1] * scale }
-    }
-    default: return null
-  }
-}
-
-function fmtMl(n) {
-  if (n >= 1000) return (n / 1000).toFixed(2).replace(/\.?0+$/, '') + 'L'
-  return n < 10 ? n.toFixed(1) + 'ml' : Math.round(n) + 'ml'
-}
-
-function ratioLabel(type) {
-  switch (type) {
-    case 'rtu': return 'Ready to use — no dilution needed'
-    case 'pir': return 'PIR = product-in-ratio (% of total solution)'
-    case 'pct': return '% = product as percentage of total'
-    case 'xto1': return 'X:1 = X parts water to 1 part product'
-    case '1tox': return '1:X = 1 part product to X parts water'
-    case 'fixed': return 'Fixed reference amount'
-    default: return ''
-  }
-}
+import { parseRatio, calcProduct, volume } from '../utils/dilution'
 
 // ── Calc Modal ───────────────────────────────────────────────────────────────
 // Container presets — Andy's actual tooling
@@ -101,7 +42,14 @@ function CalcModal({ selected, onClose }) {
 
   // Average ml of product for mix-ratio visualization
   const productAvg = result && result.type !== 'rtu' ? (result.lo + result.hi) / 2 : 0
-  const productPct = containerMl > 0 ? Math.max(0.5, Math.min(100, (productAvg / containerMl) * 100)) : 0
+  const fixed = parsed?.type === 'fixed'
+  const total = fixed ? containerMl + productAvg : containerMl
+  const productPct = total > 0 ? 100 * productAvg / total : 0
+  function changeUnit(next) {
+    if (unit === next) return
+    if (containerVal) setContainerVal(String(Number((next === 'L' ? containerMl / 1000 : containerMl).toPrecision(12))))
+    setUnit(next)
+  }
 
   return (
     <div className="calc-overlay" onClick={onClose}>
@@ -135,16 +83,16 @@ function CalcModal({ selected, onClose }) {
         )}
 
         {/* Container presets */}
-        <div className="calc-section-label">Container</div>
+        <div className="calc-section-label">{fixed ? 'Starting water volume' : 'Finished volume'}</div>
         <div className="calc-presets">
           {CONTAINER_PRESETS.map(p => (
             <button
-              key={p.label}
+              key={p.ml}
               onClick={() => setPreset(p.ml)}
               className={`calc-preset${activePreset?.ml === p.ml ? ' active' : ''}`}
             >
               <span className="calc-preset-main">{p.label}</span>
-              <span className="calc-preset-sub">{p.ml >= 1000 ? `${p.ml/1000}L` : `${p.ml}ml`}</span>
+              <span className="calc-preset-sub">{p.ml >= 1000 ? `${p.ml/1000} L` : `${p.ml} mL`}</span>
             </button>
           ))}
         </div>
@@ -152,15 +100,15 @@ function CalcModal({ selected, onClose }) {
         {/* Custom container input */}
         <div className="calc-custom-row">
           <input
-            type="number" min="0" placeholder="Custom amount"
+            type="number" min="0" step="any" aria-label="Volume" placeholder="Custom amount"
             value={containerVal}
             onChange={e => setContainerVal(e.target.value)}
             className="calc-custom-input"
           />
           <div className="calc-unit-toggle">
             {['ml', 'L'].map(u => (
-              <button key={u} onClick={() => setUnit(u)}
-                className={`calc-unit${unit === u ? ' active' : ''}`}>{u}</button>
+              <button key={u} onClick={() => changeUnit(u)}
+                className={`calc-unit${unit === u ? ' active' : ''}`}>{u === 'ml' ? 'mL' : u}</button>
             ))}
           </div>
         </div>
@@ -170,14 +118,14 @@ function CalcModal({ selected, onClose }) {
           <div className="calc-result">
             <div className="calc-result-label">Add product</div>
             <div className="calc-result-value">
-              {Math.abs(result.lo - result.hi) < 0.5 ? fmtMl(result.lo) : `${fmtMl(result.lo)}–${fmtMl(result.hi)}`}
-              <span className="calc-result-unit">ml</span>
+              {volume(result.lo, result.hi)}
             </div>
+            {fixed && <p>Finished volume {volume(containerMl + result.lo, containerMl + result.hi)}</p>}
             {/* Mix ratio bar */}
             <div className="calc-mix">
               <div className="calc-mix-legend">
                 <span><span className="calc-dot calc-dot-product" /> Product</span>
-                <span><span className="calc-dot calc-dot-water" /> Water {containerVal}{unit}</span>
+                <span><span className="calc-dot calc-dot-water" /> Water {volume(result.waterLo, result.waterHi)}</span>
               </div>
               <div className="calc-mix-bar">
                 <div className="calc-mix-fill" style={{ width: `${productPct}%` }} />
@@ -285,7 +233,7 @@ function ChemCard({ chem, onSelectDil, onToggleStatus, onCycleMode }) {
           {/* Mode cycle button — only for active chemicals */}
           {chem.status !== 'inactive' && (
             <button onClick={() => !cycling && onCycleMode(chem.name, setCycling)} title="Cycle wash mode">
-              <i className="ti ti-refresh" style={{ fontSize: 10 }} aria-hidden="true" />
+              <i className="ti ti-refresh" style={{ fontSize: 13 }} aria-hidden="true" />
               {chem.modes?.includes('normal') && chem.modes?.includes('maint') ? 'Both' : chem.modes?.includes('normal') ? 'Bi-weekly' : 'Deep Clean'}
             </button>
           )}

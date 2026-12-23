@@ -1,3 +1,4 @@
+import { mergeReminders } from '../utils/records'
 import { useState } from 'react'
 import { EditReminderForm, SyncStatus } from './SyncForm'
 import { getConfig, deleteReminder } from '../utils/PlanStore'
@@ -13,15 +14,13 @@ const DEFAULT_REMINDERS = [
   { id: 'darkside', name: 'CarPro Darkside Reapplication', interval: 60, intervalLabel: 'Every 6–8 weeks', lastDone: null, notes: 'Apply to clean dry sidewalls only. Min 1–2 hrs dry before driving.' },
 ]
 
-function loadReminders() {
+const HIDDEN_KEY = 'gwp_hidden_reminders'
+function loadList(key) {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
-    if (!stored) return DEFAULT_REMINDERS
-    // Merge stored with defaults — add any new defaults not in stored
-    const storedIds = new Set(stored.map(r => r.id))
-    const newDefaults = DEFAULT_REMINDERS.filter(r => !storedIds.has(r.id))
-    return [...stored, ...newDefaults]
-  } catch { return DEFAULT_REMINDERS }
+    const list = JSON.parse(localStorage.getItem(key))
+    if (Array.isArray(list)) return list
+  } catch {}
+  return []
 }
 
 function saveReminders(reminders) {
@@ -90,19 +89,9 @@ function generateICS(reminder) {
 const STATUS_ORDER = { overdue: 0, never: 1, soon: 2, ok: 3 }
 
 export default function TabReminders({ data }) {
-  // Merge JSON reminders (source of truth for definitions) with localStorage (last done dates)
-  const initReminders = () => {
-    const jsonReminders = data?.reminders || []
-    const stored = loadReminders()
-    const storedMap = Object.fromEntries(stored.map(r => [r.id, r]))
-    // JSON reminders take precedence for name/interval/notes; localStorage provides lastDone
-    const merged = jsonReminders.map(jr => ({ ...jr, lastDone: storedMap[jr.id]?.lastDone || jr.lastDone || null }))
-    // Keep any localStorage-only custom reminders not in JSON
-    const jsonIds = new Set(jsonReminders.map(r => r.id))
-    const localOnly = stored.filter(r => !jsonIds.has(r.id))
-    return [...merged, ...localOnly]
-  }
-  const [reminders, setReminders] = useState(initReminders)
+  const [stored, setReminders] = useState(() => loadList(STORAGE_KEY))
+  const [hidden, setHidden] = useState(() => loadList(HIDDEN_KEY))
+  const reminders = mergeReminders(data?.reminders, stored, DEFAULT_REMINDERS, hidden)
   const [editingReminder, setEditingReminder] = useState(null)
   const [delStatus, setDelStatus] = useState({})
   const [showForm, setShowForm] = useState(false)
@@ -118,7 +107,8 @@ export default function TabReminders({ data }) {
   const handleDelete = async (id) => {
     if (confirmDelete === id) {
       const config = getConfig()
-      if (config.token) {
+      const inPlan = data?.reminders?.some(r => r.id === id)
+      if (config.token && inPlan) {
         setDelStatus(s => ({ ...s, [id]: { type: 'saving' } }))
         try {
           await deleteReminder(config, id)
@@ -127,6 +117,11 @@ export default function TabReminders({ data }) {
           setDelStatus(s => ({ ...s, [id]: { type: 'error', message: e.message } }))
           return
         }
+      }
+      if (!config.token || !inPlan) {
+        const next = [...hidden,id]
+        localStorage.setItem(HIDDEN_KEY, JSON.stringify(next))
+        setHidden(next)
       }
       update(reminders.filter(r => r.id !== id))
       setConfirmDelete(null)
@@ -167,6 +162,7 @@ export default function TabReminders({ data }) {
 
   return (
     <div className="panel care-panel">
+      <p className="scope-note">Completion dates and new custom reminders stay in this browser on this device.</p>
       {editingReminder && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, overflowY: 'auto', padding: 16 }}>
           <div style={{ maxWidth: 600, margin: '0 auto' }}>
