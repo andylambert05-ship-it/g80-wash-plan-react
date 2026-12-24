@@ -88,7 +88,7 @@ export default function FocusMode({ steps, done, onToggle, onStartTimer, chemica
       {/* Top bar */}
       <div className="fm-top">
         <div className="fm-count">{doneCount} / {total} done</div>
-        <div className="fm-phase" style={{ color: phaseColor }}>
+        <div className="fm-phase">
           <span className="fm-phase-dot" style={{ background: phaseColor }} />
           {step.phase || 'Wash'}
         </div>

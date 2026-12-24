@@ -162,7 +162,7 @@ function FactoryPartForm({ part, onClose }) {
             <i className="ti ti-archive" style={{ marginRight: 6, color: 'var(--accent)' }} aria-hidden="true" />
             {isEdit ? 'Edit factory part' : 'Log factory part'}
           </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 18 }}>×</button>
+          <button className="form-close" aria-label="Close" onClick={onClose}>×</button>
         </div>
 
         {inp('Component *', 'component', { placeholder: 'e.g. OEM front kidney grilles (pair)' })}
