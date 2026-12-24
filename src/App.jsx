@@ -19,6 +19,7 @@ class ErrorBoundary extends Component {
 import './index.css'
 import './icons.css'
 import './garage.css'
+import carPhoto from './m3.webp'
 import { useTimer } from './hooks/useTimer'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { useWakeLock } from './hooks/useWakeLock'
@@ -49,8 +50,8 @@ import { fetchFile, flushPending } from './utils/PlanStore'
 
 // ── 6 top-level tabs with sub-navigation ────────────────────────────────────
 const TABS = [
+  { id: 'home', label: 'Home', icon: 'ti-home' },
   { id: 'wash', label: 'Wash', icon: 'ti-droplet' },
-  { id: 'inventory', label: 'Inventory', icon: 'ti-flask' },
   { id: 'care', label: 'Care', icon: 'ti-calendar-event' },
   { id: 'upgrades', label: 'Upgrades', icon: 'ti-tools' },
   { id: 'audio', label: 'Audio', icon: 'ti-device-speaker' },
@@ -63,8 +64,6 @@ const SUBTABS = {
     { id: 'shortlist', label: 'Shortlist' },
     { id: 'interior', label: 'Interior' },
     { id: 'engine', label: 'Engine Bay' },
-  ],
-  inventory: [
     { id: 'chems', label: 'Chemicals' },
     { id: 'tools', label: 'Tools' },
   ],
@@ -84,9 +83,10 @@ export default function App() {
   const [error, setError] = useState(null)
   // Tab position is persisted so a reload - including the automatic one after a
   // deploy - puts you back where you were instead of on the landing tab.
-  const DEFAULT_SUB = { wash: 'steps', inventory: 'chems', care: 'reminders', more: 'history' }
+  const DEFAULT_SUB = { wash: 'steps', care: 'reminders', more: 'history' }
   const [activeTab, setActiveTab] = useState(() => {
-    try { return localStorage.getItem('gwp_tab') || 'home' } catch { return 'home' }
+    // Chemicals and wash tools used to have a tab of their own.
+    try { return (localStorage.getItem('gwp_tab') || 'home').replace('inventory','wash') } catch { return 'home' }
   })
   const [destination, setDestination] = useState(null)
   const [searching, setSearching] = useState(false)
@@ -132,7 +132,11 @@ export default function App() {
     window.scrollTo(0, 0)
   }
   const [sub, setSub] = useState(() => {
-    try { return { ...DEFAULT_SUB, ...JSON.parse(localStorage.getItem('gwp_sub') || '{}') } }
+    try {
+      const { inventory, ...saved } = JSON.parse(localStorage.getItem('gwp_sub') || '{}')
+      if (localStorage.getItem('gwp_tab') === 'inventory' && inventory) saved.wash = inventory
+      return { ...DEFAULT_SUB, ...saved }
+    }
     catch { return DEFAULT_SUB }
   })
   const { mode: savedMode, setMode: saveMode, done, toggleStep, resetSteps, engDone, toggleEng, resetEng, intDone, toggleInt, resetInt } = useWashState()
@@ -151,6 +155,12 @@ export default function App() {
   const pageId = activeTab+'/'+(activeSub || '')
   if (!pages.has(pageId)) pages.set(pageId, new Map())
   const page = pages.get(pageId)
+  const subnav = useRef(null)
+  // Six Wash sections do not fit on a phone. Keep the open one in view.
+  useEffect(() => {
+    const bar = subnav.current, tab = bar?.querySelector('.active')
+    if (tab) bar.scrollLeft = tab.offsetLeft - bar.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2
+  }, [activeTab, activeSub, !data])
   const panelKey = `${activeTab}-${activeSub || ''}-${visit}`
   useEffect(() => {
     if (!hit) return
@@ -262,13 +272,13 @@ export default function App() {
   const stepsPct = visibleSteps.length > 0 ? Math.round((stepsDone / visibleSteps.length) * 100) : 0
   const showMiniProgress = activeTab === 'wash' && activeSub === 'steps' && stepsDone > 0
 
-  // Mode toggle only matters on Wash + Inventory
-  const showModeRow = activeTab === 'wash' || (activeTab === 'inventory' && activeSub === 'chems')
+  const supplies = activeTab === 'wash' && ['chems','tools'].includes(activeSub)
+  const showModeRow = activeTab === 'wash' && activeSub !== 'tools'
 
   // Contextual + button
   const addAction =
-    activeTab === 'inventory' && activeSub === 'chems' ? 'chemical' :
-    activeTab === 'inventory' && activeSub === 'tools' ? 'tool' :
+    activeTab === 'wash' && activeSub === 'chems' ? 'chemical' :
+    activeTab === 'wash' && activeSub === 'tools' ? 'tool' :
     null
 
   return (
@@ -300,14 +310,11 @@ export default function App() {
       <div className="hdr" style={{ position: 'relative' }}>
         <div className="hdr-top">
           <button className="hdr-left garage-home-link" onClick={() => navigate('home')}
-            aria-label="G80 Garage dashboard" aria-current={activeTab === 'home' ? 'page' : undefined}>
+            aria-label="G80 Garage home" aria-current={activeTab === 'home' ? 'page' : undefined}>
             <span className="m-stripe" aria-hidden="true">
               <span className="ms ms1" /><span className="ms ms2" /><span className="ms ms3" />
             </span>
             <strong className="brand">G80 Garage</strong>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z" />
-            </svg>
           </button>
       <nav className="bottom-nav" role="tablist" aria-label="Primary">
         {TABS.map(tab => {
@@ -341,10 +348,11 @@ export default function App() {
       </div>
       {searching && <GarageSearch data={data} mode={savedMode} onClose={() => setSearching(false)}
         onChoose={result => { setSearching(false); navigate(result.tab, result.target, result) }} />}
+      {activeTab === 'home' ? <img className="garage-photo" src={carPhoto} alt="Isle of Man Green M3 Competition in a dark garage" /> :
       <header className="garage">
         <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
-        <h1>{{home:'Dashboard', wash:'Wash plan', upgrades:'Upgrades', inventory:'Inventory', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
-      </header>
+        <h1>{{wash:supplies ? 'Wash supplies' : 'Wash plan', upgrades:'Upgrades', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
+      </header>}
       <DeviceStatus openAudio={()=>navigate('audio','Overview')} />
       {showModeRow && (
           <div className="mode-row">
@@ -365,7 +373,7 @@ export default function App() {
 
       {/* Sub-navigation */}
       {SUBTABS[activeTab] && (
-        <div className="subnav">
+        <div className="subnav" ref={subnav}>
           {SUBTABS[activeTab].map(st => (
             <button
               key={st.id}
@@ -394,7 +402,7 @@ export default function App() {
         {activeTab === 'home' && <ErrorBoundary>
           <Dashboard data={data} mode={mode} steps={visibleSteps} done={done} navigate={navigate} />
         </ErrorBoundary>}
-        {activeTab === 'wash' && <WeatherBanner />}
+        {activeTab === 'wash' && !supplies && <WeatherBanner />}
         {activeTab === 'wash' && activeSub === 'steps' && <WashDayPicker />}
         {activeTab === 'wash' && activeSub === 'steps' && (
           <TabSteps
@@ -418,12 +426,12 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'inventory' && activeSub === 'chems' && (
+        {activeTab === 'wash' && activeSub === 'chems' && (
           <div className="panel-full">
             <TabChemicals data={data} mode={mode} />
           </div>
         )}
-        {activeTab === 'inventory' && activeSub === 'tools' && <TabTools data={data} />}
+        {activeTab === 'wash' && activeSub === 'tools' && <TabTools data={data} />}
 
         {activeTab === 'care' && activeSub === 'reminders' && <ErrorBoundary><TabReminders data={data} /></ErrorBoundary>}
         {activeTab === 'care' && activeSub === 'between' && <TabBetweenWash data={data} />}

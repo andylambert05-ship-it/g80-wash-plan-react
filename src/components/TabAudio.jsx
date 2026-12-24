@@ -54,7 +54,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
   const direct = !!initialView || !!hit
   const [view,change] = useVisitState('view',initialView || 'Overview',direct)
   const [kind,category] = useVisitState('kind',hit?.kind || 'Audio gear',direct)
-  const [installMode,setInstallMode] = useVisitState('installMode',false)
+  const [installMode,setInstallMode] = useVisitState('installMode',!!hit?.install,!!hit?.install)
   const [locations] = useVisitState('locations',new Map(),direct)
   const [docTitle,read] = useVisitState('doc',hit?.doc || null,direct)
   const [step,atStep] = useVisitState('step',hit?.step || '',direct)

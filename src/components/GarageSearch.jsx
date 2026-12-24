@@ -11,7 +11,7 @@ import { resolveChemLabel } from './StepCard'
 import { shortTitle } from '../utils/sessions'
 import { planTitle } from '../utils/audio'
 
-const areas = { wash:'Wash', inventory:'Inventory', care:'Care', upgrades:'Upgrades', audio:'Audio', more:'Wash history' }
+const areas = { wash:'Wash', care:'Care', upgrades:'Upgrades', audio:'Audio', more:'Wash history' }
 const normalize = value => value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const compact = value => normalize(value).replaceAll(' ', '')
@@ -39,10 +39,10 @@ function indexGarage(data, mode) {
   for (const c of data.chemicals || []) {
     const selected = c.modes?.includes(mode) || c.status === 'inactive' ? mode : c.modes?.[0]
     const label = c.status === 'inactive' ? 'Inactive chemicals' : c.modes?.length === 1 ? modeName(selected)+' chemicals' : 'Chemicals'
-    add('inventory','chems',label,c.name,[c.usedOn,c.category,c.tool,c.storageNote,
+    add('wash','chems',label,c.name,[c.usedOn,c.category,c.tool,c.storageNote,
       c.dilutions?.map(d => [d.context,d.ratio,d.amount,d.note])],{anchor:c.name,mode:selected})
   }
-  for (const t of data.tools || []) add('inventory','tools','Tools',t.name,[t.category,t.usedFor,t.qty],{anchor:t.name})
+  for (const t of data.tools || []) add('wash','tools','Tools',t.name,[t.category,t.usedFor,t.qty],{anchor:t.name})
   for (const r of readReminders(data)) add('care','reminders','Reminders',r.name,[r.notes,r.intervalLabel],{anchor:r.id})
   for (const s of data.betweenWash?.steps || []) step('care','between','Between washes',s)
   for (const s of data.seasonalNotes?.seasons || []) add('care','seasonal','Seasonal',s.season,s.notes,{anchor:s.season})
