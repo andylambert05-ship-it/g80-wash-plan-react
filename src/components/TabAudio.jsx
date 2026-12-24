@@ -7,10 +7,12 @@ import ProgressCount from './ProgressCount'
 import ReferenceFrame from './ReferenceFrame'
 import {historyDate, localDay} from '../utils/records'
 import LibraryDocument,{Theme,GuideInventory} from './LibraryDocument'
-import {Fragment,useState,useEffect,useRef,useImperativeHandle} from 'react'
+import {Fragment,useMemo,useState,useEffect,useRef,useImperativeHandle} from 'react'
 import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone,countDone,setCheck,setNotes,applyDocs,removeRow,packFormats,packWaiting,fetchPack,planTitle} from '../utils/audio'
 import {outline} from '../utils/outline'
 import {sessionPlan,findSession,tickReport,shortTitle} from '../utils/sessions'
+import SystemMap from './SystemMap'
+import {readSystem} from '../utils/systemMap'
 import SessionGuide from './SessionGuide'
 import {BatteryCheck} from './BatteryCheck'
 import {unplugged,setBatteryOff,logUnplugged,confirmConnected,seatRemoved,seatRefitted} from '../utils/airbags'
@@ -65,6 +67,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
   const lock=useRef(false),input=useRef(),root=useRef()
   const {data,dirty,rev}=state
   const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase(), {initialStatus:hit?.stockStatus, direct:initialView==='Inventory'})
+  const system=useMemo(()=>readSystem(data?.docs),[data?.docs])
   const doc=data?.docs.find(d=>d.title===docTitle)
   useEffect(() => { onSnapshot(state) }, [state,onSnapshot])
   useImperativeHandle(tools, () => ({
@@ -269,6 +272,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
   const rows=data?.rows||[], of=k=>rows.filter(x=>x.k===k)
   const stages=of('Stages'), total=stages.reduce((n,r)=>n+r.tasks.length,0),done=stages.reduce((n,r)=>n+r.done.length,0)
   const issues=data ? openIssues(data) : []
+  const pathText=data?.paths?.map(([title,path])=><p key={title}><strong>{title}</strong><br/>{path}</p>)
   const guides=(data?.docs||[]).map(doc=>({doc,steps:outline(doc).steps})).filter(x=>x.steps.length)
   const guideCards=guides.map(({doc,steps})=>{
     const record=recordFor(data,doc.title),count=countDone(record,steps),next=steps.find(x=>!isDone(record,x))
@@ -334,7 +338,9 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
         <b>{k==='Issues'?issues.length:of(k).length}</b>{k==='Issues'?'Open issues':k}</button>)}</div>
       <article><h2>System design</h2>
       {data.reviewPaths && <p role="status">Build records changed. Review these reference paths against the current plan.</p>}
-      {data.paths?.length>0 && <button onClick={()=>open({paths:data.paths.map(pair=>[...pair]),source:JSON.stringify(data.paths)})}>Review system paths</button>}{data.paths?.map(([title,path])=><p key={title}><strong>{title}</strong><br/>{path}</p>)}
+      {data.paths?.length>0 && <button onClick={()=>open({paths:data.paths.map(pair=>[...pair]),source:JSON.stringify(data.paths)})}>Review system paths</button>}
+      {system&&<SystemMap map={system} rows={rows} onOpen={(title,section)=>openDoc(title,{section})}/>}
+      {data.paths?.length>0&&(system?<details><summary>The same paths in words</summary>{pathText}</details>:pathText)}
       <div className="ag-row"><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
       <article><h2>Backup & sync</h2><p>Changes sync by themselves. Backups also go to your private GitHub repo once it is set up. Use these buttons only if you need a copy by hand.</p>{controls}</article>
     </>}
@@ -363,13 +369,16 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
       </article>)}
     </>}
     {view==='Library'&&<GuideInventory rows={rows}>
-      <div className="ag-row">{data.docs.map(x=><button key={x.title} aria-pressed={doc===x} onClick={()=>openDoc(x.title)}>{x.title}</button>)}</div>
-      {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
+      {doc?<button className="guide-back" onClick={()=>{read(null);atStep('');document.body.scrollTop=0;window.scrollTo(0,0)}}>‹ All guides</button>
+        :<><p>Every guide is saved on this device for offline use.</p><div className="guide-list">{data.docs.map(x=>{
+          const parts=x.sessions?.length||x.text.match(/^## /gm)?.length||0
+          return <button key={x.title} onClick={()=>openDoc(x.title)}>{x.title}{x.type!=='html'&&parts>1&&<small>{parts} {x.sessions?.length?'sessions':'sections'}</small>}</button>})}</div></>}
+      {!doc?null:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
         record={recordFor(data,doc.title)} step={step} onStep={atStep}
         onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
         onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide data={data} airbags={airbags} rows={rows} working={doc===master && installMode} setWorking={setInstallMode} key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
         onSession={atStep} onCheck={checkPlan}
-        checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+shortTitle(back):'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
+        checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&back&&<button onClick={()=>openDoc(master.title,{step:back})}>← Back to {shortTitle(back)}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </GuideInventory>}
     {view==='History'&&!data.log.length&&<Empty>Changes to your audio build will appear here.</Empty>}
     {view==='History'&&data.log.map((x,i)=><article key={i} data-result={x.at}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>

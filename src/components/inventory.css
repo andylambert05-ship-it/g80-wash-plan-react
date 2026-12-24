@@ -96,8 +96,6 @@
 .ag .workspace-body input {width:100%;font-size:16px}
 .ag .workspace-body .workspace-record {border-bottom:1px solid var(--bd);padding:5px 0}
 .workspace-record summary span {color:var(--accent);display:inline-block;margin-left:5px;font-size:14px}
-.ag .workspace-body .ag-figure img {min-width:0;width:100%}
-.ag .workspace-body .workspace-zoom .ag-figure img {min-width:960px;width:180%;max-width:none}
 @media(max-width:540px) {
   .ag .work-actions>button {font-size:14px;padding:6px 3px}
   .ag .workspace-head {padding:8px}
@@ -105,8 +103,6 @@
   .workspace-head>div+div {gap:3px}
 }
 @media(max-width:440px){.workspace-head>div+div {grid-template-columns:1fr 1fr}}
-.ag-session li .ag-figure {display:block;margin-block:12px}
-.ag-session li .ag-figure img {display:block;max-width:100%;height:auto}
 @media(max-width:360px){.ag .work-actions>.workspace-trigger {font-size:13px;white-space:nowrap}}
 
 .app .theme-toggle,.app .garage-home-link {min-height:44px}

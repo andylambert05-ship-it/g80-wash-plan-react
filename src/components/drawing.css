@@ -1,0 +1,17 @@
+.drawing-viewer {position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--bg);color:var(--t1)}
+.drawing-viewer[open] {display:flex;flex-direction:column}
+.dv-head {display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px}
+.dv-head p {flex:1;margin:0;font-size:15px;line-height:1.35;color:var(--t2)}
+.drawing-viewer button {flex:none;min-height:50px;min-width:52px;padding:8px 16px;border:1px solid var(--bd2);border-radius:10px;background:var(--card2);color:var(--t1);font-size:16px;font-weight:600;cursor:pointer}
+.drawing-viewer button:disabled {opacity:.4;cursor:default}
+.dv-stage {flex:1;min-height:0;overflow:auto;display:flex;touch-action:none;cursor:grab;background:var(--drawing);border-block:1px solid var(--bd);-webkit-user-select:none;user-select:none;scrollbar-width:none}
+.dv-stage:active {cursor:grabbing}
+.dv-stage img {flex:none;margin:auto;max-width:none;-webkit-touch-callout:none;pointer-events:none}
+.dv-foot {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:520px;margin:auto;padding:10px 16px}
+.dv-foot button:is(:first-child,:last-child) {font-size:24px;line-height:1}
+/* In a guide, the whole drawing shows and opens on a tap. */
+:root {--drawing:#0a1510} :root[data-theme=light] {--drawing:#fff}
+.app .ag button.ag-figure {display:block;width:100%;max-width:720px;margin:14px auto;padding:10px;overflow:hidden;background:var(--drawing);border:1px solid var(--bd2);border-radius:12px;text-align:left;cursor:zoom-in}
+.app .ag .ag-figure img {display:block;width:100%;min-width:0;max-width:100%;height:auto}
+.app .ag .ag-figure span {display:block;margin-top:10px;color:var(--accent);font-size:15px;font-weight:600;line-height:1.35;white-space:normal}
+@media print {.app .ag .ag-figure span {display:none}}

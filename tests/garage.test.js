@@ -5,6 +5,7 @@ import { localDay, historyDate, mergeReminders, washView } from '../src/utils/re
 import { parseGuide, sessionPlan, findSession, tickReport, sessionOptionLabel } from '../src/utils/sessions.js'
 import { readAnswer, sectionText, withPlace } from '../src/utils/ask.js'
 import { startDwell, addTime, dwellNow, readDwell } from '../src/utils/dwell.js'
+import { readSystem, layout, boxHeight } from '../src/utils/systemMap.js'
 import { carMap, areaNames } from '../src/utils/carMap.js'
 import { packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
@@ -311,6 +312,7 @@ test('guide links require explicit codes and a unique stock record',()=>{
   assert.deepEqual(guideCodes('B · Bracket; C · Inserts','Parts').map(x=>x.code),['B','C'])
   assert.deepEqual(guideCodes('Tool T1 and rule (T10, T11), washer J').map(x=>x.code),['T1','T10','T11','J'])
   assert.deepEqual(guideCodes('K2','Code').map(x=>x.code),['K2'])
+  assert.deepEqual(guideCodes('M4 insert (V Eight), screw V Eight, connector fuse V').map(x=>x.code),['V'])
   const row={k:'Parts',t:'B · Bracket'}
   assert.equal(stockIndex([row,{...row,t:'B · Another part'}]).get('B'),null)
 })
@@ -816,4 +818,22 @@ test('a dwell timer follows the clock while the phone sleeps, then counts how fa
   assert.deepEqual(readDwell(JSON.stringify(t),50000),t)
   assert.equal(readDwell(JSON.stringify(t),1000+120000+601000),null)
   assert.equal(readDwell('nonsense',0),null)
+})
+
+test('the system diagram reads from a guide, ignores broken data and joins the right boxes',()=>{
+  const node = (id,side,row) => ({id,side,row,name:id,sub:'',facts:[['Fuse','1 A']]})
+  const view = {title:'Test',nodes:[node('a','left',0),node('b','right',0),node('c','left',2),node('d','wide',3)],
+    links:[{from:'a',to:'b'},{from:'a',to:'c'},{from:'b',to:'c',drop:true},{from:'c',to:'d'},{from:'c',to:'b'}]}
+  const doc = map => [{title:'x',figures:{'system-map':typeof map==='string' ? map : JSON.stringify(map)}}]
+  assert.equal(readSystem(doc({views:[view]})).views[0].nodes.length,4)
+  assert.equal(readSystem([{title:'x'}]),null)
+  assert.equal(readSystem(doc('{broken')),null)
+  assert.equal(readSystem(doc({views:[{...view,links:[{from:'a',to:'missing'}]}]})),null)
+  const {boxes,links,height} = layout(view,338)
+  assert.equal(boxes.b.x,188)
+  assert.equal(boxes.d.w,338)
+  assert.equal(height,boxes.d.y+boxHeight(338))
+  assert.equal(links[0].d,'M150 41H179')
+  assert.equal(links[1].d,'M75 82V'+(boxes.c.y-9))
+  assert.equal(links[2].d,'M188 41H75V'+(boxes.c.y-9))
 })
