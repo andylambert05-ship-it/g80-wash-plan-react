@@ -12,8 +12,11 @@ import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone
 import {outline} from '../utils/outline'
 import {sessionPlan,findSession,tickReport,shortTitle} from '../utils/sessions'
 import SessionGuide from './SessionGuide'
+import {BatteryCheck} from './BatteryCheck'
+import {unplugged,setBatteryOff,logUnplugged,confirmConnected,seatRemoved,seatRefitted} from '../utils/airbags'
 import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
+import './installMode.css'
 
 
 const views=['Overview','Install','Inventory','3D Printing','Plan','Issues','Library','History']
@@ -46,7 +49,7 @@ function backup(data){
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
+export default function TabAudio({theme,initialView,hit,tools,onSnapshot,batteryCheck,onBatteryCheck}){
   const [state,set]=useState(readAudioSnapshot), live=useRef(state)
   const direct = !!initialView || !!hit
   const [view,change] = useVisitState('view',initialView || 'Overview',direct)
@@ -138,6 +141,8 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       return {label:row || label, text:label+(row ? ' · '+row : ''), prompts}
     }
     if (view !== 'Library' || !doc) return null
+    const job=document.querySelector('.install-mode[data-job]')?.dataset.job
+    if(job)return {label:shortTitle(step)+' · '+job,text:doc.title+', '+step+', the group "'+job+'"'}
     if(doc.sessions?.length){
       const bar = root.current.querySelector('.ag-steps')?.getBoundingClientRect()
       const anchor = Math.max(line, (bar?.bottom || 0) + 24)
@@ -178,6 +183,20 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
     setTimeout(()=>{window.scrollTo(0,s.y);if(!window.scrollY)document.body.scrollTop=s.y},80)
   }
   const update=next=>save({...live.current,dirty:true,data:next})
+  const airbags={
+    batteryOff:()=>update(setBatteryOff(live.current.data)),
+    unplug:(name,where)=>update(logUnplugged(live.current.data,name,where)),
+    confirm:names=>update(confirmConnected(live.current.data,names)),
+  }
+  function checkPlan(item,on){
+    let next=setCheck(live.current.data,doc.title,item,on)
+    // Ticking the whole job in the list has to track the connector too.
+    const removed=on&&seatRemoved(item.label), name=on&&seatRefitted(item.label)
+    if(removed&&!installMode) next=logUnplugged(next,removed,shortTitle(step))
+    const saved=update(next)
+    if(saved&&name&&!installMode&&unplugged(next).some(x=>x.name===name)) onBatteryCheck(true)
+    return saved
+  }
   function savePaths(){
     if (form.source!==JSON.stringify(data.paths)) {
       tell('System paths changed. Reopen the review.');open(null);return
@@ -287,6 +306,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
     {dirty&&location.protocol!=='file:'&&<button disabled={busy} onClick={()=>{if(confirm('Discard local edits and load the saved cloud copy?'))send(true)}}>Load cloud copy</button>}
   </div>
   return <Theme.Provider value={theme}><section className="ag" data-page={view} ref={root}>
+    {data&&batteryCheck&&<BatteryCheck data={data} onConfirm={airbags.confirm} onClose={()=>onBatteryCheck(false)}/>}
     {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>switchView(v)}>{v}</button>)}</nav>}
     <div className="audio-toolbar">
       <div className="ag-meta"><span>{data?.release||'Private workspace'}</span>
@@ -347,8 +367,8 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       {!doc?<p>Choose a document above. These references are available offline.</p>:doc.type==='html'?<ReferenceFrame key={doc.title} doc={doc} theme={theme}
         record={recordFor(data,doc.title)} step={step} onStep={atStep}
         onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
-        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide rows={rows} working={doc===master && installMode} setWorking={setInstallMode} key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
-        onSession={atStep} onCheck={(item,on)=>update(setCheck(live.current.data,doc.title,item,on))}
+        onNotes={notes=>update(setNotes(live.current.data,doc.title,notes))}/>:doc.sessions?.length?<SessionGuide data={data} airbags={airbags} rows={rows} working={doc===master && installMode} setWorking={setInstallMode} key={doc.title} doc={doc} docs={data.docs} record={recordFor(data,doc.title)} session={step} section={section}
+        onSession={atStep} onCheck={checkPlan}
         checks={data.checks||{}} onNotes={doc===master?(notes,title)=>update(setNotes(live.current.data,title,notes)):undefined} onOpen={(title,section)=>openDoc(title,{section})}/>:<>{master&&<button onClick={()=>openDoc(master.title,{step:back})}>{back?'← Back to '+shortTitle(back):'Open the install plan'}</button>}<p className="scope-note">Reference. Tick steps off in the install plan.</p><LibraryDocument key={doc.title} doc={doc} section={section}/></>}
     </GuideInventory>}
     {view==='History'&&!data.log.length&&<Empty>Changes to your audio build will appear here.</Empty>}

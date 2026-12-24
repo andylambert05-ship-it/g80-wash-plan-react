@@ -48,15 +48,7 @@
 .ag .start-work {width:100%;margin-top:14px;min-height:52px}
 .work-actions {display:flex;gap:8px;margin-top:8px;align-items:center}
 .ag .work-actions button {flex:1;min-width:0;font-size:16px;min-height:48px;padding:8px;line-height:1.2}
-.ag .working {font-size:18px;line-height:1.55}
-.ag .working article {scroll-margin-top:calc(260px + env(safe-area-inset-top,0px))}
-.ag .working .ag-group {min-height:58px;gap:14px}
-.ag .working .ag-group input {flex:none;width:34px;height:34px}
-.ag .working .ag-group h3 {font-size:20px}
-.ag .working :is(button,summary) {min-height:52px;font-size:17px}
-.ag .working li {padding-block:14px}
-.ag .working .ag-group:has(:checked) h3 {color:var(--accent)}
-@media(max-height:580px){.ag .ag-steps:has(.work-actions) {position:static}.ag .working article{scroll-margin-top:78px}}
+@media(max-height:580px){.ag .ag-steps:has(.work-actions) {position:static}}
 @media print {.ag .work-actions,.ag .start-work,.garage-feedback{display:none}}
 
 

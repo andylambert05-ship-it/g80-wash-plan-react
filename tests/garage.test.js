@@ -740,3 +740,40 @@ test('part models are placed, measured and given crisp edges',async()=>{
   assert.deepEqual([...model.normals.slice(0,3)].map(Math.abs),[0,0,1])
   await assert.rejects(readModel(JSON.stringify([{mesh:gzipSync(bytes.subarray(0,60)).toString('base64'),at:[[0,0,0]]}])),/Unreadable/)
 })
+
+import * as air from '../src/utils/airbags.js'
+import { merge as mergeData, baseOf as baseData } from '../src/utils/audio.js'
+
+const airData = () => ({format:'garage-1',release:'r',docs:[],log:[],checks:{},rows:['Plan','Stages','Audio gear','Parts','Tools','Issues'].map(k=>({id:k,k,t:k,n:'',s:'',q:'',...(k==='Stages'&&{tasks:[],done:[]})}))})
+
+test('only the front seats count as airbag connectors, and only where they are unplugged',()=>{
+  const seat={title:'Left seat · Remove'}
+  assert.equal(air.connectorAt(seat,{text:'Tilt the seat. Unlock and disconnect plug connection 2.'}),'Left seat')
+  assert.equal(air.connectorAt(seat,{text:'Unplug it. **Airbag connector:** write it down.'}),'Left seat')
+  assert.equal(air.connectorAt(seat,{text:'Lift the seat out.'}),null)
+  assert.equal(air.connectorAt({title:'Left under-seat woofer · Remove and swap'},{text:'Unlock and disconnect plug connection 3.'}),null)
+  assert.equal(air.connectorAt({title:'Left door card · Remove'},{text:'Unlock and disconnect plug connection.'}),null)
+})
+test('steps that switch the battery on ask for the check, and steps that switch it off do not',()=>{
+  for (const text of ['Reconnect the battery negative. Check for 12 V.','**Stop:** check. Only then reconnect the battery so the seat can be moved.','Battery negative off. Fit the 100 A fuse, then reconnect.','Seat connectors are locked before the battery goes back on','Run the window fully up and down.']) assert.ok(air.batteryGoesOn({text}),text)
+  for (const text of ['Battery connected: move the seat forward.','Battery negative still off. Fit the main fuse.','Disconnect the battery negative.']) assert.ok(!air.batteryGoesOn({text}),text)
+  assert.ok(air.batteryGoesOff({text:'Disconnect the battery negative (AIR step).'}))
+  assert.ok(air.batteryGoesOff({text:'Battery negative off and insulated.'}))
+  assert.ok(!air.batteryGoesOff({text:'Battery negative still off. Fit the main fuse.'}))
+})
+test('a connector stays listed until it is checked, and the battery state follows',()=>{
+  let d=air.logUnplugged(air.setBatteryOff(airData()),'Left seat','Session 1')
+  assert.deepEqual(air.unplugged(d),[{name:'Left seat',where:'Session 1'}])
+  assert.ok(air.batteryIsOff(d))
+  assert.equal(air.logUnplugged(d,'Left seat','Session 2'),d)
+  const two=air.logUnplugged(d,'Right seat','Session 2'), one=air.confirmConnected(two,['Left seat'])
+  assert.deepEqual(air.unplugged(one).map(x=>x.name),['Right seat'])
+  assert.ok(air.batteryIsOff(one),'battery stays off while another connector is unplugged')
+  d=air.confirmConnected(one,['Right seat'])
+  assert.deepEqual(air.unplugged(d),[]); assert.ok(!air.batteryIsOff(d))
+})
+test('a check on one device never clears a connector it had not seen',()=>{
+  const start=air.logUnplugged(airData(),'Left seat','Session 1'), base=baseData(start)
+  const phone=air.logUnplugged(start,'Right seat','Session 2'), mac=air.confirmConnected(start,['Left seat'])
+  for (const joined of [mergeData(base,phone,mac),mergeData(base,mac,phone)]) assert.deepEqual(air.unplugged(joined).map(x=>x.name),['Right seat'])
+})

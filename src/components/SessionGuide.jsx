@@ -1,4 +1,5 @@
 import SessionWorkspace from './SessionWorkspace'
+import InstallMode from './InstallMode'
 import { useVisitState } from './Visit'
 import { useEffect, useRef } from 'react'
 import Markdown from 'react-markdown'
@@ -10,7 +11,7 @@ import { isDone, countDone, recordFor } from '../utils/audio'
 
 const Text = ({children}) => <Markdown remarkPlugins={[remarkGfm]} {...markdownProps} skipHtml>{children}</Markdown>
 
-export default function SessionGuide({rows, working, setWorking, doc, docs, record, session, section, onSession, onCheck, onNotes, checks, onOpen}) {
+export default function SessionGuide({data, airbags, rows, working, setWorking, doc, docs, record, session, section, onSession, onCheck, onNotes, checks, onOpen}) {
   const bar = useRef(null)
   const groups = useRef([])
   const [folds, setFolds] = useVisitState('sessionFolds', {})
@@ -28,7 +29,6 @@ export default function SessionGuide({rows, working, setWorking, doc, docs, reco
     onSession(plan[i]?.title || '')
     requestAnimationFrame(() => bar.current?.scrollIntoView({block:'start'}))
   }
-  const next = current?.parts.findIndex(part=>part.item && !isDone(record,part.item)) ?? -1
   const notes = useRef(null)
   function jumpToGroup(index) {
     const group = index === -1 ? notes.current : groups.current[index]
@@ -46,6 +46,9 @@ export default function SessionGuide({rows, working, setWorking, doc, docs, reco
   const notebook = onNotes && <article><h3>Project notebook</h3><p>Shared by every session. Use it for the channel map, cable lengths and anything needed later.</p>
     <NotesBox aria-label="Project notebook" rows={5} value={record.notes} onSave={text=>onNotes(text,doc.title)}/></article>
   return <>
+    {current && working && onNotes && <InstallMode key={current.title} {...{data,current,record,airbags,onCheck}} next={plan[at+1]} onNext={()=>go(at+1)}
+      notes={recordFor({checks},noteKey).notes} onNotes={text=>onNotes(text,noteKey)} onExit={()=>setWorking(false)}
+      onSource={(title,section)=>{setWorking(false);onOpen(title,section)}}/>}
     <div className="ag-steps" ref={bar}>
       <div className="ag-row">
         <button aria-label="Previous session" disabled={at<0} onClick={()=>go(at-1)}>‹</button>
@@ -58,12 +61,11 @@ export default function SessionGuide({rows, working, setWorking, doc, docs, reco
       {current && <div className="ag-current"><strong>{current.title}</strong><span>{countDone(record,current.items)} / {current.items.length}</span></div>}
       {current && onNotes && <div className="work-actions">
         <SessionWorkspace key={current.title} current={current} rows={rows} record={record} onJump={jumpToGroup}/>
-        <button aria-pressed={working} onClick={()=>setWorking(v=>!v)}>{working ? 'Exit install mode' : 'Install mode'}</button>
-        {working && (next >= 0 ? <button className="ag-primary" onClick={()=>jumpToGroup(next)}>Next unchecked</button> : <span role="status">{current.items.length ? 'Session complete' : 'Reference only'}</span>)}
+        <button className="ag-primary" onClick={()=>setWorking(true)}>Install mode</button>
       </div>}
       {current && <progress aria-label={current.title+' progress'} value={countDone(record,current.items)} max={current.items.length}/>}
     </div>
-    {!current ? <><LibraryDocument key={doc.title} doc={doc} section={section}/>{notebook}</> : <div className={working && onNotes ? "ag-session working" : "ag-session"}>
+    {!current ? <><LibraryDocument key={doc.title} doc={doc} section={section}/>{notebook}</> : <div className="ag-session">
       {current.note && <p className="ag-note">{current.note}</p>}
       {current.parts.map((part,i) => {
         const done = part.item && isDone(record,part.item)
