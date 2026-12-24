@@ -1,3 +1,4 @@
+import { jobs,active } from '../utils/printing'
 import { useEffect, useMemo, useState } from 'react'
 import { planTitle } from '../utils/audio'
 import { readAudioSnapshot, openIssues, sessionSummary } from './TabAudio'
@@ -14,8 +15,9 @@ function audioSummary() {
     const issues = openIssues(data)
     const countStock = (kind,status) => data.rows.filter(r => r.k === kind && r.s === status).length
     const needed = countStock('Parts','Needed')
-    const readiness = [['Parts','Print','Parts to print'],['Parts','Check','Parts to check'],['Tools','Check','Tools to check']]
+    const readiness = [['Parts','Check','Parts to check'],['Tools','Check','Tools to check']]
       .map(([kind,status,label])=>({kind,status,label,count:countStock(kind,status)}))
+    readiness.unshift({label:'Active print groups',count:jobs(data.rows).filter(active).length,status:'Print'})
     if (master) {
       const { next, count, all } = sessionSummary(data, master)
       return { count, total: all.length, next: next?.title, issues, readiness, needed, master:true }
@@ -115,7 +117,7 @@ export default function Dashboard({ data, mode, steps, done, navigate }) {
         </button>}
         <div className="stock-readiness" role="group" aria-label="Installation readiness">
           {audio.readiness.map(({kind,status,label,count})=>
-            <button key={label} onClick={()=>navigate('audio','Inventory',{kind,stockStatus:status})}>
+            <button key={label} onClick={()=>status==='Print'?navigate('audio','3D Printing',{printFilter:'Active'}):navigate('audio','Inventory',{kind,stockStatus:status})}>
               <strong>{count}</strong><span>{label}</span>
             </button>)}
         </div>

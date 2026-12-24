@@ -1,3 +1,5 @@
+import Printing,{PrintFields} from './Printing'
+import {printable,printStates,tracked,savePrint,profile} from '../utils/printing'
 import {audioStatus} from '../utils/deviceStatus'
 import { useVisitState, Feedback, Empty } from './Visit'
 import { useInventory, StatusPicker } from './InventoryControls'
@@ -14,8 +16,9 @@ import {getConfig} from '../utils/PlanStore'
 import '../audio.css'
 
 
-const views=['Overview','Install','Inventory','Plan','Issues','Library','History']
+const views=['Overview','Install','Inventory','3D Printing','Plan','Issues','Library','History']
 const inventory=kinds.slice(2,5)
+const choices = row => printable(row) ? [...new Set([...labels,...printStates])] : labels
 const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review','Planned','Confirmed','Open','In progress','Installed','Resolved']
 export function readAudioSnapshot(){
   try {
@@ -53,7 +56,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
   const [docTitle,read] = useVisitState('doc',hit?.doc || null,direct)
   const [step,atStep] = useVisitState('step',hit?.step || '',direct)
   const [back,atBack] = useVisitState('back','',direct)
-  const [search,query]=useState(''), [filter,status]=useState(hit?.unresolved ? '@open' : ''), [form,open]=useState(null)
+  const [search,query]=useState(''), [filter,status]=useState(hit?.unresolved ? '@open' : hit?.printFilter || ''), [form,open]=useState(null)
   const [section,atSection]=useState(hit?.section || null),[notice,tell]=useState(''),[info,inform]=useState(''),[offer,setOffer]=useState(null),[spot,setSpot]=useState(null),[busy,working]=useState(false)
   const [failed,setFailed]=useState(false)
   const lock=useRef(false),input=useRef(),root=useRef()
@@ -125,6 +128,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
     if(!root.current)return null
     const line=Math.max(170,win&&innerWidth<=920?win.getBoundingClientRect().top*.55:innerHeight*.35)
     const above=sel=>[...root.current.querySelectorAll(sel)].filter(x=>!x.closest('.ag-win')&&x.getBoundingClientRect().top<=line).at(-1)
+    if (view === '3D Printing') return {label:view,text:view+' · '+(above('.audio-record')?.querySelector('h3')?.textContent||''),prompts:['What should I check before printing?', 'How do I verify the fit?']}
     if (view === 'Inventory' || view === 'Issues' || view === 'Plan') {
       const label = view === 'Inventory' ? kind : view
       const row = above('.audio-record')?.querySelector('h3')?.textContent
@@ -183,10 +187,11 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
   }
   function modify(row,action){
     const previous=data.rows.find(x=>x.id===row.id)
-    if(form&&previous&&row.id===form.id&&form.source&&JSON.stringify(previous)!==form.source){
+    if(form?.source && JSON.stringify(previous)!==form.source){
       tell('Record changed on another device. Reopen the record before saving.');open(null);return
     }
-    const {source,...record}=row
+    const {source,...draft}=row
+    const record=savePrint(previous && tracked(previous) ? {...draft,printJob:{...draft.printJob,tracked:true}} : draft)
     try {
       if (update(edit(live.current.data,record,action))) {
         open(null)
@@ -196,12 +201,12 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
   }
   function quickStatus(row, next) {
     const current = live.current.data.rows.find(x=>x.id===row.id)
-    if (!current || current.s !== row.s) {
+    if (!current || JSON.stringify(current)!==JSON.stringify(row)) {
       tell('Status changed on another device. Check the record and try again.')
       return
     }
     const action = (current.s || 'Unset')+' → '+(next || 'Unset')
-    if (update(edit(live.current.data, {...current,s:next}, action))) inform(current.t+' · '+action)
+    if (update(edit(live.current.data, savePrint({...savePrint(current),s:next}), action))) inform(current.t+' · '+action)
   }
   function remove(){
     const current=live.current.data.rows.find(x=>x.id===form.id)
@@ -313,6 +318,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       <div className="ag-row"><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
       <article><h2>Backup & sync</h2><p>Changes sync by themselves. Backups also go to your private GitHub repo once it is set up. Use these buttons only if you need a copy by hand.</p>{controls}</article>
     </>}
+    {view==='3D Printing'&&<Printing {...{rows,filter,status,search,query,open,quickStatus}}/>}
     {view==='Inventory'&&<div className="ag-row stock-tabs">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k==='Audio gear'?'Gear':k} · {of(k).length}</button>)}</div>}
     {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}
     {view==='Plan'&&master&&!search&&!filter&&<article><h2>Sessions</h2><div className="ag-sessions">{sessionPlan(master,data.docs).map(x=>{const n=countDone(recordFor(data,master.title),x.items)
@@ -324,7 +330,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       <button className="add-action" onClick={()=>open({id:crypto.randomUUID(),k:group,t:'',n:'',q:'',s:group==='Issues'?'Open':'Planned'})}><i className="ti ti-plus" aria-hidden="true" /> Add {({'Audio gear':'gear', Parts:'part', Tools:'tool', Issues:'issue', Plan:'decision'})[group]}</button></>}</div>
       {view!=='Inventory'&&!list.length&&<Empty>{search || filter ? 'No matches. Clear the search or change the status.' : group==='Issues' ? 'No issues logged. Use Add issue to track a problem.' : 'No records yet.'}</Empty>}
       {list.map(x=><article className="audio-record" data-result={x.id} key={x.id}><div className="ag-row"><h3>{x.t}</h3>
-        {view==='Inventory' ? <StatusPicker name={x.t} value={x.s} choices={labels} change={next=>quickStatus(x,next)} />
+        {view==='Inventory' ? <StatusPicker name={x.t} value={x.s} choices={choices(x)} change={next=>quickStatus(x,next)} />
           : x.s && <span className="stock-badge" data-status={x.s}>{x.s}</span>}
         <button aria-label={'Edit '+x.t} onClick={()=>open({...x,source:JSON.stringify(x)})}><i className="ti ti-pencil" aria-hidden="true" /></button></div>
         {x.s==='Check' && ['Audio gear','Parts'].includes(x.k) && <p>Verify physical stock before marking on hand.</p>}
@@ -348,7 +354,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
     {view==='History'&&!data.log.length&&<Empty>Changes to your audio build will appear here.</Empty>}
     {view==='History'&&data.log.map((x,i)=><article key={i} data-result={x.at}><small>{historyDate(x.at)}</small><h3>{x.message}</h3>
       {x.current && <details><summary>View changes</summary>{x.current.map(([name,value],j)=><p key={j}><strong>{name}</strong><br/>Before · {x.prior[j][1]}<br/>After · {value}</p>)}</details>}
-      {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}
+      {(x.after||x.before)&&<details><summary>{x.after?'View changes':'View deleted record'}</summary>{[x.before,x.after].map((r,j)=>r&&<p key={j}><strong>{!x.after?'Deleted':j?'After':'Before'} · {r.t}</strong><br/>{r.tasks?stageProgress(r):r.s} {r.q}<br/>{r.n}{tracked(r)&&<><br/>{Object.values(profile(r)).filter(Boolean).join(' · ')}</>}
       {r.tasks?.map((t,k)=><span key={k}><br/>{r.done.includes(k)?'✓':'○'} {t}</span>)}</p>)}</details>}</article>)}
     {form&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>open(null)}>
       {form.paths?<form onSubmit={e=>{e.preventDefault();savePaths()}}>
@@ -358,9 +364,11 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
         <div className="ag-row"><button type="button" onClick={()=>open(null)}>Cancel</button><button className="ag-primary">Save reviewed paths</button></div>
       </form>:<form onSubmit={e=>{e.preventDefault();if(form.t.trim())modify(form,'Saved')}}>
         <h2>{form.k}</h2>
+        {view==='3D Printing'&&!form.source&&<label>Inventory group<select value={form.k} onChange={e=>open({...form,k:e.target.value})}><option>Parts</option><option>Tools</option></select></label>}
         {['t','q','s','n'].map((k,i)=>{if(form.tasks && k==='s')return null;const props={value:form[k],onChange:e=>open({...form,[k]:e.target.value})}
           return <label key={k}>{['Name','Quantity / reference','Status','Notes'][i]}
-            {k==='n'?<textarea rows={7} {...props}/>:k==='s'?<select {...props}><option value="">Unset</option>{labels.map(v=><option key={v}>{v}</option>)}</select>:<input required={!i} {...props}/>}</label>})}
+            {k==='n'?<textarea rows={7} {...props}/>:k==='s'?<select {...props}><option value="">Unset</option>{choices(form).map(v=><option key={v}>{v}</option>)}</select>:<input required={!i} {...props}/>}</label>})}
+        {(tracked(form)||form.source&&tracked(data.rows.find(x=>x.id===form.id)||form))&&<PrintFields form={form} open={open}/>}
         <div className="ag-row">{form.source&&!form.tasks&&<button type="button" className="ag-delete" onClick={remove}>Delete</button>}<button type="button" onClick={()=>open(null)}>Cancel</button><button className="ag-primary" disabled={!form.t.trim()}>Save changes</button></div>
       </form>}</dialog>}
   </section></Theme.Provider>
