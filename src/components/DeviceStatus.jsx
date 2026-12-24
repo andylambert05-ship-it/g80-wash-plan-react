@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushPending, pendingBackup, useServerCopy, washDeviceState } from '../utils/PlanStore'
 import { key, validate } from '../utils/audio'
-import { checkShell, deviceSummary, guideCoverage } from '../utils/deviceStatus'
+import { checkShell, deviceSummary, guideCoverage, shellExplanation } from '../utils/deviceStatus'
 import './deviceStatus.css'
 
 function audioDeviceState() {
@@ -20,6 +20,9 @@ function lastSync(ts) {
 export default function DeviceStatus({openAudio}) {
   const [online,setOnline] = useState(navigator.onLine)
   const [shell,setShell] = useState(null)
+  const [shellReason,setShellReason] = useState('')
+  const refreshShell = useRef(null)
+  const [checkingShell,setCheckingShell] = useState(false)
   const [wash,setWash] = useState(washDeviceState)
   const [audio,setAudio] = useState(audioDeviceState)
   const [failed,setFailed] = useState(false)
@@ -51,8 +54,16 @@ export default function DeviceStatus({openAudio}) {
       setOnline(navigator.onLine)
       readWash()
       readAudio()
-      checkShell().then(ok=>{if (generation===id) setShell(ok)})
+      setCheckingShell(true)
+      checkShell().then(result=>{
+        if(generation===id) {
+          setShell(result.ready)
+          setShellReason(result.reason)
+          setCheckingShell(false)
+        }
+      })
     }
+    refreshShell.current = inspect
     const visible = () => { if (!document.hidden) inspect() }
     const toggle = () => {if(panel.current?.open) inspect()}
     const listeners = [
@@ -67,6 +78,7 @@ export default function DeviceStatus({openAudio}) {
     inspect()
     return ()=>{
       generation++
+      refreshShell.current = null
       listeners.forEach(([el,name,fn])=>el?.removeEventListener(name,fn))
     }
   },[])
@@ -86,12 +98,16 @@ export default function DeviceStatus({openAudio}) {
     <div className="device-body">
       <h2>Offline access</h2>
       <p>{state.ready ? 'Garage, the wash plan and saved audio guides are available on this device.' :
-        'Keep Garage open while connected until the app and both sets of records are saved.'} Ask needs a connection.</p>
+        'Some offline access is limited on this device.'} Ask needs a connection.</p>
       <dl>
-        <div><dt>App files</dt><dd>{shell===null?'Checking…':shell?'Cached':'Not verified'}</dd></div>
+        <div><dt>App files</dt><dd>{checkingShell||shell===null?'Checking…':shell?'Cached':'Not verified'}</dd></div>
         <div><dt>Wash plan</dt><dd>{wash.available?'Saved':'Unavailable'}</dd></div>
         <div><dt>Audio guides</dt><dd>{audio.blocked?'Storage unavailable':audio.guides?audio.guides+' of '+audio.total+' saved':'None saved'}</dd></div>
       </dl>
+      {shell===false && <div>
+        <p>{shellExplanation(shellReason)}</p>
+        <button disabled={!online||checkingShell} onClick={()=>refreshShell.current?.()}>{checkingShell?'Checking app files…':'Check app files again'}</button>
+      </div>}
       <h2>Last successful sync</h2>
       <dl>
         <div><dt>Wash plan</dt><dd>{lastSync(wash.last)}</dd></div>

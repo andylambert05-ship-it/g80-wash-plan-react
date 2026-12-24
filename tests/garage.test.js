@@ -330,7 +330,7 @@ test('session readiness counts records once, keeps unknowns visible and scopes i
   assert.equal(result.otherIssues,1)
 })
 
-import {deviceSummary, guideCoverage, audioStatus} from '../src/utils/deviceStatus.js'
+import {deviceSummary, guideCoverage, audioStatus, checkShell} from '../src/utils/deviceStatus.js'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
@@ -351,29 +351,86 @@ test('offline availability does not suppress unsent changes or sync failures',()
   assert.equal(deviceSummary(full).attention,'')
 })
 
-test('the worker rejects missing cached files, previous builds and stale navigation HTML',async()=>{
+function testWorker() {
   const script='/g80-wash-plan-react/assets/app.js'
+  const style='/g80-wash-plan-react/assets/style.css'
+  const base='/g80-wash-plan-react/'
   const code=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8')
-    .replace('const ASSETS = []','const ASSETS = '+JSON.stringify([script,'style.css']))
-  const handlers={}
-  let missing,stale=false
-  const cache={match:async path=>path===missing ? undefined : {ok:true,text:async()=>stale?'old.js':script}}
-  runInNewContext(code,{self:{addEventListener:(key,fn)=>{handlers[key]=fn}},
-    caches:{has:async()=>true,open:async()=>cache}})
-  const check=async path=>{
-    let response,work
-    handlers.message({data:{type:'garage-cache-check',script:path},
-      ports:[{postMessage:msg=>{response=msg.ready}}],waitUntil:pending=>{work=pending}})
-    await work
-    return response
+    .replace('const ASSETS = []','const ASSETS = '+JSON.stringify([script,style]))
+  const handlers={}, files=new Map()
+  let fetches=0, puts=0, staleNetwork=false, networkFailure=false
+  const response=html=>({ok:true,text:async()=>html,clone:()=>response(html)})
+  const cache={match:async path=>files.get(path),
+    put:async (path,res)=>{puts++;files.set(path,res)}}
+  const fill=()=>{
+    for(const path of [base,base+'index.html',script,style])files.set(path,response(script))
   }
-  assert.equal(await check(script),true)
-  assert.equal(await check('previous.js'),false)
-  missing='style.css'
-  assert.equal(await check(script),false)
-  missing=null
-  stale=true
-  assert.equal(await check(script),false)
+  fill()
+  runInNewContext(code,{self:{addEventListener:(key,fn)=>{handlers[key]=fn}},
+    Request:class {constructor(url){this.url=url}},
+    URL,encodeURIComponent,
+    fetch:async req=>{fetches++;if(networkFailure)throw Error('offline')
+      return response(staleNetwork?'old.js':script)},
+    caches:{has:async()=>true,open:async()=>cache}})
+  const check=async (path=script,type='garage-cache-check')=>{
+    let result,work
+    handlers.message({data:{type,script:path},
+      ports:[{postMessage:msg=>{result=msg}}],waitUntil:pending=>{work=pending}})
+    await work
+    return result
+  }
+  return {script,style,base,files,response,check,handlers,
+    stale:()=>{staleNetwork=true},offline:()=>{networkFailure=true},
+    counts:()=>({fetches,puts})}
+}
+
+test('the worker rejects missing cached files, previous builds and stale navigation HTML',async()=>{
+  const w=testWorker()
+  assert.equal((await w.check()).ready,true)
+  assert.equal((await w.check('previous.js')).reason,'version')
+  w.files.delete(w.style)
+  assert.equal((await w.check()).reason,'missing')
+  w.files.set(w.style,w.response(w.script))
+  w.files.set(w.base,w.response('old.js'))
+  assert.equal((await w.check()).reason,'stale')
+  assert.deepEqual(w.counts(),{fetches:0,puts:0})
+})
+
+test('repair restores missing shell assets and mismatched pages without touching records',async()=>{
+  const w=testWorker()
+  w.files.delete(w.style)
+  w.files.set(w.base,w.response('old.js'))
+  assert.equal((await w.check(w.script,'garage-cache-repair')).ready,true)
+  assert.deepEqual(w.counts(),{fetches:4,puts:4})
+  assert.equal((await w.check()).ready,true)
+})
+
+test('repair refuses other builds and stale or unavailable network files',async()=>{
+  const w=testWorker()
+  assert.equal((await w.check('previous.js','garage-cache-repair')).reason,'version')
+  assert.deepEqual(w.counts(),{fetches:0,puts:0})
+  w.files.delete(w.style)
+  w.stale()
+  assert.equal((await w.check(w.script,'garage-cache-repair')).reason,'repair-failed')
+  assert.equal(w.counts().puts,0)
+  w.offline()
+  assert.equal((await w.check(w.script,'garage-cache-repair')).ready,false)
+  assert.equal(w.counts().puts,0)
+})
+
+test('navigation never overwrites the verified offline shell with another build',async()=>{
+  const w=testWorker()
+  w.stale()
+  let result
+  w.handlers.fetch({request:{method:'GET',mode:'navigate',url:'https://example.test'+w.base},
+    respondWith:p=>{result=p}})
+  await result
+  assert.deepEqual(w.counts(),{fetches:1,puts:0})
+  assert.equal((await w.check()).ready,true)
+  w.offline()
+  w.handlers.fetch({request:{method:'GET',mode:'navigate',url:'https://example.test'+w.base+'?x=1'},
+    respondWith:p=>{result=p}})
+  assert.equal(await (await result).text(),w.script)
 })
 
 test('offline coverage needs the install plan and every referenced guide',()=>{
@@ -505,4 +562,38 @@ test('session dropdown includes guide-defined names and progress',()=>{
   assert.equal(sessionOptionLabel('Session 1 · Left front cabin',0,16),'Session 1 · Left front cabin · 0/16')
   assert.equal(sessionOptionLabel('Bench 2 · Finish the board and mount',9,9),'✓ Bench 2 · Finish the board and mount · 9/9')
   assert.equal(sessionOptionLabel('New guide session',1,4),'New guide session · 1/4')
+})
+
+test('online cache verification requests repair only for the matching incomplete build',async t=>{
+  const previousNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  const previousDocument=Object.getOwnPropertyDescriptor(globalThis,'document')
+  const calls=[]
+  let reason='missing'
+  const worker={postMessage:({type},[port])=>{
+    calls.push(type)
+    port.postMessage(type==='garage-cache-repair'?{ready:true}:{ready:false,reason})
+    port.close()
+  }}
+  const nav={onLine:true,serviceWorker:{controller:worker}}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:nav})
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{querySelector:()=>({src:'https://example.test/g80-wash-plan-react/assets/app.js'})}})
+  t.after(()=>{
+    if(previousNavigator)Object.defineProperty(globalThis,'navigator',previousNavigator)
+    else delete globalThis.navigator
+    if(previousDocument)Object.defineProperty(globalThis,'document',previousDocument)
+    else delete globalThis.document
+  })
+  assert.equal((await checkShell()).ready,true)
+  assert.deepEqual(calls,['garage-cache-check','garage-cache-repair'])
+  calls.length=0
+  reason='version'
+  assert.equal((await checkShell()).reason,'version')
+  assert.deepEqual(calls,['garage-cache-check'])
+  calls.length=0
+  nav.onLine=false
+  reason='missing'
+  assert.equal((await checkShell()).reason,'missing')
+  assert.deepEqual(calls,['garage-cache-check'])
+  nav.serviceWorker.controller=null
+  assert.equal((await checkShell()).reason,'uncontrolled')
 })

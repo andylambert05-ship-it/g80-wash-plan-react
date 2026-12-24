@@ -12,6 +12,44 @@ const ANY = { ignoreVary: true }
 // version stays in place instead of leaving a blank app offline.
 const ASSETS = []
 const SHELL = [BASE, BASE + 'index.html', ...ASSETS]
+const SCRIPTS = ASSETS.filter(path => path.endsWith('.js'))
+
+function matchesBuild(html, script) {
+  return script ? SCRIPTS.includes(script) && html.includes(script) :
+    SCRIPTS.some(path => html.includes(path))
+}
+
+// Fetch and validate the entire shell before changing the cache. A stale CDN
+// response must not replace a complete offline copy with a mixed build.
+let filling
+function populateShell(script) {
+  if (filling) return filling
+  filling = (async () => {
+    const responses = await Promise.all(SHELL.map(path => {
+      const url = path.endsWith('.html') || path === BASE
+        ? path+'?garage-build='+encodeURIComponent(CACHE) : path
+      return fetch(new Request(url, {cache:'reload'}))
+    }))
+    if (!responses.every(res => res.ok)) throw Error('App file unavailable')
+    const pages = await Promise.all(responses.slice(0,2).map(res=>res.clone().text()))
+    const entry = script || SCRIPTS.find(path => pages.every(html=>matchesBuild(html,path)))
+    if (!entry || !pages.every(html=>matchesBuild(html,entry))) throw Error('App version mismatch')
+    const cache = await caches.open(CACHE)
+    await Promise.all(SHELL.map((path,i)=>cache.put(path,responses[i])))
+  })().finally(()=>{filling=undefined})
+  return filling
+}
+
+async function shellStatus(script) {
+  if (!SCRIPTS.includes(script)) return {ready:false, reason:'version'}
+  if (!await caches.has(CACHE)) return {ready:false, reason:'missing'}
+  const cache = await caches.open(CACHE)
+  const files = await Promise.all(SHELL.map(url=>cache.match(url,ANY)))
+  if (!files.every(file=>file?.ok)) return {ready:false, reason:'missing'}
+  const pages = await Promise.all(files.slice(0,2).map(file=>file.text()))
+  return pages.every(html=>matchesBuild(html,script))
+    ? {ready:true} : {ready:false, reason:'stale'}
+}
 
 // Nice to have: a miss here must not block offline support
 const PRECACHE = [
@@ -24,9 +62,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     // cache:'reload' skips the browser's own HTTP cache. Pages lets that hold
     // index.html for 10 minutes, long enough to pair an old page with new assets.
-    caches.open(CACHE)
-      .then(async (cache) => {
-        await cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))
+    populateShell()
+      .then(async () => {
+        const cache = await caches.open(CACHE)
         await Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => {})))
       })
       .then(() => self.skipWaiting())
@@ -36,7 +74,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith('m3care-') && k !== CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   )
 })
@@ -52,15 +90,13 @@ self.addEventListener('fetch', (event) => {
   // Worker on a different origin and is never cached here.
   if (request.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
+      // Do not overwrite the installed shell with navigation HTML; only a
+      // validated install or repair can replace the canonical cached pages.
       fetch(request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone()
-            caches.open(CACHE).then((cache) => cache.put(request, copy))
-          }
-          return res
+        .catch(async () => {
+          const cache = await caches.open(CACHE)
+          return (await cache.match(BASE + 'index.html', ANY)) || cache.match(BASE, ANY)
         })
-        .catch(async () => (await caches.match(request, ANY)) || caches.match(BASE + 'index.html', ANY))
     )
     return
   }
@@ -82,17 +118,18 @@ self.addEventListener('fetch', (event) => {
   )
 })
 
-// Report only this build's static cache. Reading status never populates it.
+// Report the active shell, or repair it on explicit request. No record cache
+// or localStorage is touched. Refuse to repair a different page build.
 self.addEventListener('message', event => {
-  if (event.data?.type !== 'garage-cache-check' || !event.ports[0]) return
-  const reply = ready => event.ports[0].postMessage({ready})
+  const {type,script} = event.data || {}
+  if (!['garage-cache-check','garage-cache-repair'].includes(type) || !event.ports[0]) return
+  const reply = status => event.ports[0].postMessage(status)
   event.waitUntil((async () => {
-    if (!ASSETS.length || !ASSETS.includes(event.data.script) || !await caches.has(CACHE)) return false
-    const cache = await caches.open(CACHE)
-    const files = await Promise.all(SHELL.map(url => cache.match(url, ANY)))
-    if (!files.every(file => file?.ok)) return false
-    // Navigation responses can change independently of the active worker.
-    const pages = await Promise.all(files.slice(0,2).map(file => file.text()))
-    return pages.every(html => html.includes(event.data.script))
-  })().then(reply, () => reply(false)))
+    let status = await shellStatus(script)
+    if (type === 'garage-cache-repair' && !status.ready && status.reason !== 'version') {
+      try { await populateShell(script); status = await shellStatus(script) }
+      catch { return {ready:false,reason:'repair-failed'} }
+    }
+    return status
+  })().then(reply,()=>reply({ready:false,reason:'storage'})))
 })
