@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { jobs, active } from '../utils/printing'
 import { planTitle } from '../utils/audio'
 import { carMap } from '../utils/carMap'
+import { readSystem } from '../utils/systemMap'
 import { readAudioSnapshot, openIssues, sessionSummary } from './TabAudio'
 import { daysUntil, readReminders } from './TabReminders'
 import { upgradeSummary } from './TabUpgrades'
@@ -15,7 +16,7 @@ function audioSummary() {
     if (!data) return { message:'Open Audio to load the build on this device.' }
     const master = data.docs.find(d => d.title === planTitle && d.sessions?.length)
     const count = (kind, status) => data.rows.filter(r => r.k === kind && r.s === status).length
-    const summary = { issues:openIssues(data).length, prints:jobs(data.rows).filter(active).length,
+    const summary = { system:!!readSystem(data.docs), issues:openIssues(data).length, prints:jobs(data.rows).filter(active).length,
       needed:count('Parts','Needed'), parts:count('Parts','Check'), tools:count('Tools','Check') }
     if (!master) return { ...summary, message:'Open Audio to see the install plan.' }
     const { plan, record } = sessionSummary(data, master)
@@ -74,6 +75,7 @@ export default function Dashboard({ data, mode, steps, done, navigate }) {
     </div>
     {map && <CarMap map={map} openSession={title => session(title)} />}
     <div className="home-rows">
+      {audio.system && <Row title="System diagram" onClick={() => navigate('audio', 'Diagram')}>Music and power wiring</Row>}
       {audio.issues > 0 && <Row title="Open issues" onClick={() => navigate('audio', 'Issues', { unresolved:true })}>{audio.issues} to resolve</Row>}
       {audio.needed > 0 && <Row title="Parts to buy" onClick={() => stock('Parts', 'Needed')}>{audio.needed} needed</Row>}
       {audio.parts > 0 && <Row title="Audio parts" onClick={() => stock('Parts', 'Check')}>{audio.parts} to check</Row>}

@@ -21,7 +21,7 @@ import '../audio.css'
 import './installMode.css'
 
 
-const views=['Overview','Install','Inventory','3D Printing','Plan','Issues','Library','History']
+const views=['Overview','Install','Diagram','Inventory','3D Printing','Plan','Issues','Library','History']
 const inventory=kinds.slice(2,5)
 const choices = row => printable(row) ? [...new Set([...labels,...printStates])] : labels
 const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review','Planned','Confirmed','Open','In progress','Installed','Resolved']
@@ -339,11 +339,12 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
       <article><h2>System design</h2>
       {data.reviewPaths && <p role="status">Build records changed. Review these reference paths against the current plan.</p>}
       {data.paths?.length>0 && <button onClick={()=>open({paths:data.paths.map(pair=>[...pair]),source:JSON.stringify(data.paths)})}>Review system paths</button>}
-      {system&&<SystemMap map={system} rows={rows} onOpen={(title,section)=>openDoc(title,{section})}/>}
-      {data.paths?.length>0&&(system?<details><summary>The same paths in words</summary>{pathText}</details>:pathText)}
-      <div className="ag-row"><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
+      {pathText}
+      <div className="ag-row"><button className="ag-primary" onClick={()=>switchView('Diagram')}>Open the diagram</button><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
       <article><h2>Backup & sync</h2><p>Changes sync by themselves. Backups also go to your private GitHub repo once it is set up. Use these buttons only if you need a copy by hand.</p>{controls}</article>
     </>}
+    {data&&view==='Diagram'&&(system?<SystemMap map={system} rows={rows} onOpen={(title,section)=>openDoc(title,{section})}/>
+      :<article><h2>System diagram</h2><p>The diagram comes with a guide update. If one is offered above, tap Update now. Until then, here are the same paths in words.</p>{pathText}</article>)}
     {view==='3D Printing'&&<Printing docs={data.docs} {...{rows,filter,status,search,query,open,quickStatus}}/>}
     {view==='Inventory'&&<div className="ag-row stock-tabs">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k==='Audio gear'?'Gear':k} · {of(k).length}</button>)}</div>}
     {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}

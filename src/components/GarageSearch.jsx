@@ -61,7 +61,7 @@ function indexGarage(data, mode) {
     const target = stock ? 'Inventory' : r.k === 'Stages' ? 'Install' : r.k
     add('audio',target,r.k,r.t,[r.s,r.n,r.q,r.tasks],{anchor:r.id,kind:stock ? r.k : undefined})
   }
-  for (const [title,body] of audio.paths || []) add('audio','Overview','System paths',title,body)
+  for (const [title,body] of audio.paths || []) add('audio','Diagram','System paths',title,body)
   for (const e of audio.log) add('audio','History','History',e.message,[historyDate(e.at),e.current],{anchor:e.at})
   for (const doc of audio.docs) {
     const link = {doc:doc.title}
