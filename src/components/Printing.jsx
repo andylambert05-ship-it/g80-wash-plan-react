@@ -1,4 +1,6 @@
-import { jobs, active, profile, phase, printFields, printStates } from '../utils/printing'
+import { jobs, active, profile, phase, printFields, printStates, modelsIn, previews } from '../utils/printing'
+import { useMemo } from 'react'
+import PartPreview from './PartPreview'
 import { Empty } from './Visit'
 import './printing.css'
 
@@ -14,8 +16,8 @@ export function PrintFields({form,open}) {
   </fieldset>
 }
 
-export default function Printing({rows,filter,status,search,query,open,quickStatus}) {
-  const all = jobs(rows)
+export default function Printing({rows,docs,filter,status,search,query,open,quickStatus}) {
+  const all = jobs(rows), models = useMemo(()=>modelsIn(docs),[docs])
   const ready = all.filter(row=>phase(row)==='Accepted').length
   const pending = all.filter(active).length
   const visible = all.filter(row=>{
@@ -44,12 +46,13 @@ export default function Printing({rows,filter,status,search,query,open,quickStat
     </div>
     {!visible.length&&<Empty>{all.length?'No prints match these filters.':'No print groups yet.'}</Empty>}
     {visible.map(row=>{
-      const info=profile(row), stage=phase(row)
+      const info=profile(row), stage=phase(row), parts=previews(row,models)
       const next={Print:'Printing',Reprint:'Printing',Printing:'Fit check','Fit check':'On hand'}[stage]
       const notes=row.n.trim()
       return <article className="audio-record" key={row.id}>
         <div className="ag-row"><h3>{row.t}</h3><strong>{stage}</strong></div>
         <p>{row.k} · Qty {row.q||'unspecified'} · {info.Material||'Confirm material'}</p>
+        <PartPreview parts={parts} title={row.t}/>
         <div className="print-specs">
           <div><small>Files</small>{info.Files||'See notes or add a filename'}</div>
           <div><small>Settings</small>{info.Settings||'Unspecified'}</div>

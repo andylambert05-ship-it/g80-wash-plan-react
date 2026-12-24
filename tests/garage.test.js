@@ -711,3 +711,32 @@ test('replacement sets stay visible and advance without changing the quantity',(
   assert.equal(phase(savePrint({...started,s:'Print'})),'Print')
   assert.equal(started.q,'6')
 })
+
+import { gzipSync } from 'node:zlib'
+import { modelsIn, previews } from '../src/utils/printing.js'
+import { readModel, sizeText } from '../src/utils/mesh.js'
+
+test('print jobs find their part models by file name, with several views for design options',()=>{
+  const models=modelsIn([{title:'Guide',figures:{board:'<svg/>','model-Plate x6':'a'}},{title:'Prints',figures:{'model-guard#Option 1':'b','model-guard#Option 2':'c'}},{title:'Plain'}])
+  assert.deepEqual(Object.keys(models),['Plate x6','guard#Option 1','guard#Option 2'])
+  const find=Files=>previews({k:'Parts',s:'Print',printJob:{Files}},models).map(x=>x.label||x.name)
+  assert.deepEqual(find('Working/Drill bushings/plate X6.stl'),['Plate x6'])
+  assert.deepEqual(find('ON HOLD/guard.zip\nPlate x6.3mf\nPlate x6.stl'),['Option 1','Option 2','Plate x6'])
+  assert.deepEqual(find('Plate x60.stl'),[])
+  assert.deepEqual(find(''),[])
+})
+
+test('part models are placed, measured and given crisp edges',async()=>{
+  // A 10 mm cube, stored as column differences, placed twice.
+  const points=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]].map(p=>p.map(v=>v*1000))
+  const faces=[[0,2,1],[1,2,3],[4,5,6],[5,7,6],[0,1,4],[1,5,4],[2,6,3],[3,6,7],[0,4,2],[2,4,6],[1,3,5],[3,7,5]]
+  const columns=rows=>[0,1,2].flatMap(c=>rows.map((r,i)=>(r[c]-(i?rows[i-1][c]:0)+65536)%65536))
+  const bytes=Buffer.concat([Buffer.from(new Uint32Array([8,12]).buffer),Buffer.from(new Float32Array([0,0,0,.01]).buffer),Buffer.from(new Uint16Array([...columns(points),...columns(faces)]).buffer)])
+  const store=at=>JSON.stringify([{mesh:gzipSync(bytes).toString('base64'),at}])
+  const model=await readModel(store([[0,0,0],[20,0,0]]))
+  assert.equal(sizeText(model.size),'30 × 10 × 10 mm')
+  assert.equal(model.spots.length,2*12*9)
+  assert.equal(model.lines.length,2*12*6) // the diagonals inside flat faces are not drawn
+  assert.deepEqual([...model.normals.slice(0,3)].map(Math.abs),[0,0,1])
+  await assert.rejects(readModel(JSON.stringify([{mesh:gzipSync(bytes.subarray(0,60)).toString('base64'),at:[[0,0,0]]}])),/Unreadable/)
+})

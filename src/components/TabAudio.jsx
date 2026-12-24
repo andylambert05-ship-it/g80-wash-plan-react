@@ -318,7 +318,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot}){
       <div className="ag-row"><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
       <article><h2>Backup & sync</h2><p>Changes sync by themselves. Backups also go to your private GitHub repo once it is set up. Use these buttons only if you need a copy by hand.</p>{controls}</article>
     </>}
-    {view==='3D Printing'&&<Printing {...{rows,filter,status,search,query,open,quickStatus}}/>}
+    {view==='3D Printing'&&<Printing docs={data.docs} {...{rows,filter,status,search,query,open,quickStatus}}/>}
     {view==='Inventory'&&<div className="ag-row stock-tabs">{inventory.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>go(view,k)}>{k==='Audio gear'?'Gear':k} · {of(k).length}</button>)}</div>}
     {view==='Install'&&<>{guideCards}{sessionCards(true)}</>}
     {view==='Plan'&&master&&!search&&!filter&&<article><h2>Sessions</h2><div className="ag-sessions">{sessionPlan(master,data.docs).map(x=>{const n=countDone(recordFor(data,master.title),x.items)
