@@ -56,28 +56,12 @@
 .global-ask .chat-bubble {z-index:180}
 @media screen {.app:has(.global-ask .chat-bubble) footer {padding-bottom:84px}}
 @media print {.global-ask.ag {display:none}}
-.dash-focus {grid-column:1/-1;display:flex;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
-.dash-focus button {flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:18px 22px;text-align:left;background:none;border:none;color:var(--t1);cursor:pointer;font:inherit;font-weight:600}
-.dash-focus button+button {border-left:1px solid var(--bd)}
-.dash-focus button:hover {background:var(--tint)}
-.dash-focus button:focus-visible {outline-offset:-4px}
-.dash-focus strong {font-size:28px;color:var(--accent);font-variant-numeric:tabular-nums}
-.dash-focus span span {display:block;color:var(--t2);font-size:13px;font-weight:400;margin-top:3px}
-@media(max-width:740px) {
-  .dash-focus button {flex-direction:column;text-align:center;gap:3px;padding:12px 3px;font-size:14px}
-  .dash-focus span span {font-size:12px}
-}
 @media (prefers-reduced-motion:no-preference) {
   .garage::before {animation:garage-arrive 850ms cubic-bezier(.2,.7,.25,1)}
   .app .tab-panel {animation:garage-fade 160ms ease-out}
   .global-ask .ag-win:not([hidden]) {transform-origin:bottom right;animation:garage-open 200ms ease-out}
   .global-ask .chat-bubble {transition:scale 140ms ease-out}
   .global-ask .chat-bubble:active {scale:.94}
-  .dash-card {animation:garage-card 240ms ease-out backwards}
-  .dash-card:nth-of-type(3) {animation-delay:35ms}
-  .dash-card:nth-of-type(4) {animation-delay:70ms}
-  .dash-card:nth-of-type(5) {animation-delay:105ms}
-  .dash-track span {animation:garage-fill 540ms ease-out;transform-origin:left}
   .step-n-toggle:active {scale:.93}
   .step-n-toggle {transition:scale 140ms ease-out}
   .step-n-toggle:focus .ti-check,.ag-session input[type=checkbox]:checked:focus {animation:garage-tick 220ms ease-out}
@@ -85,12 +69,8 @@
 @keyframes garage-arrive {from {transform:scale(1.035) translateX(0.6%)}}
 @keyframes garage-fade {from {opacity:.45}}
 @keyframes garage-open {from {opacity:0;transform:translateY(10px) scale(.974)}}
-@keyframes garage-card {from {opacity:0;transform:translateY(5px)}}
-@keyframes garage-fill {from {transform:scaleX(0)}}
 @keyframes garage-tick {0% {transform:scale(.86)} 55% {transform:scale(1.12)}}
 
-.dash-track {display:block;background:var(--bd2);height:7px;border-radius:6px;overflow:hidden}
-.dash-track span {display:block;height:100%;background:var(--accent);border-radius:inherit}
 @media(prefers-reduced-motion:reduce) {.app .tab-panel,.app .search-destination {animation:none}}
 
 /* Installation workspace */
@@ -129,11 +109,6 @@
 .ag-session li .ag-figure img {display:block;max-width:100%;height:auto}
 @media(max-width:360px){.ag .work-actions>.workspace-trigger {font-size:13px;white-space:nowrap}}
 
-.dash-card .stock-readiness {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.dash-card .stock-readiness button {display:grid;justify-items:center;align-content:start;gap:4px;
-  padding:10px 4px;background:var(--card2);border-radius:10px;text-align:center;line-height:1.25}
-.stock-readiness strong {font-size:20px;font-variant-numeric:tabular-nums}
-.stock-readiness span {font-size:14px;color:var(--t2)}
 .app .theme-toggle,.app .garage-home-link {min-height:44px}
 .app .theme-toggle {min-width:44px}
 .app .ag .ag-steps .ag-row>button {min-width:44px;min-height:44px;padding-inline:8px}

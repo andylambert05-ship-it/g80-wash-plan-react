@@ -4,6 +4,7 @@ import { calcProduct, parseRatio, volume, recipeFor, formatRatio } from '../src/
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
 import { parseGuide, sessionPlan, findSession, tickReport, sessionOptionLabel } from '../src/utils/sessions.js'
 import { readAnswer, sectionText, withPlace } from '../src/utils/ask.js'
+import { carMap, areaNames } from '../src/utils/carMap.js'
 import { packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
 
@@ -776,4 +777,27 @@ test('a check on one device never clears a connector it had not seen',()=>{
   const start=air.logUnplugged(airData(),'Left seat','Session 1'), base=baseData(start)
   const phone=air.logUnplugged(start,'Right seat','Session 2'), mac=air.confirmConnected(start,['Left seat'])
   for (const joined of [mergeData(base,phone,mac),mergeData(base,mac,phone)]) assert.deepEqual(air.unplugged(joined).map(x=>x.name),['Right seat'])
+})
+
+test('the car map follows sessions by name, shows partial work and survives new sessions',()=>{
+  const item = n => ({key:'k'+n,label:'Job '+n,mark:'m'+n})
+  const plan = [
+    {title:'Session 1 · Left front cabin',items:[item(1),item(2)]},
+    {title:'Session 9Z · Strip and survey',items:[item(3)]},
+    {title:'Session 5B · Drill, deaden and close',items:[item(4)]},
+    {title:'Session 12 · Something new',items:[item(5)]},
+  ]
+  const fresh = carMap(plan,{done:{}})
+  assert.equal(fresh.next.short,'Session 1')
+  assert.equal(fresh.areas.leftFront.state,'todo')
+  assert.equal(fresh.areas.bench.sessions[0].headline,'Something new is next')
+  const part = carMap(plan,{done:{k1:'m1',k3:'m3'}})
+  assert.equal(part.areas.leftFront.state,'started')
+  assert.equal(part.next.job,'Job 2')
+  assert.equal(part.areas.rear.state,'started')
+  assert.equal(part.finished,1)
+  const all = carMap(plan,{done:Object.fromEntries([1,2,3,4,5].map(n=>['k'+n,'m'+n]))})
+  assert.equal(all.next,null)
+  assert.equal(all.areas.rear.state,'done')
+  assert.deepEqual(Object.keys(all.areas),Object.keys(areaNames))
 })

@@ -371,33 +371,6 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .garage-home-link {background:none;border:0;color:var(--t1);padding:0;cursor:pointer;min-height:38px}
 .garage-home-link svg {margin-left:-6px;color:var(--t3)}
 .garage-home-link:is(:hover,[aria-current]) svg {color:var(--accent)}
-.dash {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-block:20px}
-.dash-card {min-width:0;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);
-  padding:12px 22px 14px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
-.dash-card h2 {font-size:19px;line-height:1.25;margin:0}
-.dash-card button {padding:0;background:none;color:var(--accent);border:0;min-height:44px;cursor:pointer;text-align:left}
-.dash-card h2 button {width:100%;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--t1)}
-.dash-card h2 i {color:var(--accent);font-size:21px}
-.dash-card h2 i:last-child {margin-left:auto;color:var(--t3);font-size:18px}
-.dash-card button:hover,.dash-card h2 button:hover i {color:var(--accent);text-decoration:underline;text-underline-offset:4px}
-.dash-card p,.dash-card ul {margin:0;padding:0;font-size:16px;line-height:1.5;color:var(--t2)}
-.dash-card li {display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--bd)}
-.dash-card li strong {white-space:nowrap;font-size:14px;color:var(--accent)}
-.dash-card li .dash-late {color:#ffac85}
-:root[data-theme=light] .dash-card li .dash-late {color:#a3390c}
-.dash-card small {color:var(--t3);font-size:13px}
-.dash-meter {display:grid;gap:8px}
-.dash-meter progress {width:100%;height:7px;accent-color:var(--accent);border:0;border-radius:6px;overflow:hidden;background:var(--bd2)}
-.dash-meter progress::-webkit-progress-bar {background:var(--bd2)}
-.dash-meter progress::-webkit-progress-value {background:var(--accent)}
-.dash-card .dash-link {font-weight:600;margin-top:auto}
-.dash-links,.dash-issue {display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;margin-top:auto}
-.dash-issue {border-top:1px solid var(--bd)!important;padding-top:6px!important;gap:4px 12px}
-.dash-issue span {color:var(--t2);font-weight:400;flex:1 1 180px}
-@media(max-width:720px) {
-  .dash {grid-template-columns:minmax(0,1fr);gap:12px;padding-block:14px}
-  .dash-card {padding:8px 16px 12px;gap:6px}
-}
 
 /* Cross-section search */
 .garage-search {background:var(--card);border:1px solid var(--bd2);border-radius:var(--r);padding:16px;
