@@ -1,13 +1,14 @@
 import { useVisitState } from './Visit'
 import ProgressCount from './ProgressCount'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { logFinishedWash } from './TabHistory'
 import StepCard, { PhaseHeader, ExpandToggle } from './StepCard'
 import ResetButton from './ResetButton'
 import FocusMode from './FocusMode'
 import { getVisibleSteps } from '../constants'
 import { useWakeLock } from '../hooks/useWakeLock'
 
-export default function TabSteps({ data, mode, done, activeId, onToggle, onReset, onStartTimer }) {
+export default function TabSteps({ data, mode, done, timer, onToggle, onReset, onStartTimer, onStopTimer, onExtendTimer }) {
   const [expandAll, setExpandAll] = useVisitState('expandAll',false)
   const [focusOpen, setFocusOpen] = useState(false)
   const steps = getVisibleSteps(data, mode)
@@ -19,6 +20,13 @@ export default function TabSteps({ data, mode, done, activeId, onToggle, onReset
   const t = steps.length
   const pct = t > 0 ? Math.round((n / t) * 100) : 0
   const allDone = t > 0 && n === t
+
+  // Log the wash the moment its last step is ticked.
+  const before = useRef({ mode, allDone })
+  useEffect(() => {
+    if (allDone && !before.current.allDone && before.current.mode === mode) logFinishedWash(mode, t)
+    before.current = { mode, allDone }
+  }, [allDone, mode])
 
   let lastPhase = ''
 
@@ -66,7 +74,7 @@ export default function TabSteps({ data, mode, done, activeId, onToggle, onReset
                 step={step}
                 index={idx}
                 isDone={done.has(step.id)}
-                isActive={activeId === step.id}
+                isActive={timer?.activeId === step.id}
                 onToggle={onToggle}
                 onStartTimer={onStartTimer}
                 chemicals={data.chemicals}
@@ -82,7 +90,11 @@ export default function TabSteps({ data, mode, done, activeId, onToggle, onReset
           steps={steps}
           done={done}
           onToggle={onToggle}
+          mode={mode}
+          timer={timer}
           onStartTimer={onStartTimer}
+          onStopTimer={onStopTimer}
+          onExtendTimer={onExtendTimer}
           chemicals={data.chemicals}
           onClose={() => setFocusOpen(false)}
         />

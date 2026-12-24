@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 
 const STORAGE_KEY = 'gwp_history'
 const MAX_ENTRIES = 100
@@ -41,28 +41,16 @@ export function logWash(mode, done, total) {
   return updated
 }
 
-export default function TabHistory({ data, mode, done, fromSearch }) {
+// A finished wash is logged once a day for each kind of wash.
+export function logFinishedWash(mode, total) {
+  const day = new Date().toDateString()
+  if (loadHistory().some(e => e.mode === mode && e.stepsDone === e.stepsTotal && new Date(e.date).toDateString() === day)) return
+  logWash(mode, total, total)
+}
+
+export default function TabHistory({ data, mode, done }) {
   const [history, setHistory] = useState(loadHistory)
   const [confirmDelete, setConfirmDelete] = useState(null)
-
-  // Listen for wash complete to auto-log
-  useEffect(() => {
-    if (fromSearch) return
-    const steps = data?.washSteps?.normal?.filter(s => mode === 'normal' || !s.normalOnly) || []
-    const maintOnly = data?.washSteps?.maintOnly || []
-    const total = mode === 'normal' ? steps.length : steps.length + maintOnly.length
-    const doneCount = done?.size || 0
-
-    if (total > 0 && doneCount === total) {
-      // Check if we already logged this session (within last 5 min)
-      const last = history[0]
-      const fiveMin = 5 * 60 * 1000
-      if (!last || Date.now() - new Date(last.date).getTime() > fiveMin) {
-        const updated = logWash(mode, doneCount, total)
-        setHistory(updated)
-      }
-    }
-  }, [done?.size])
 
   const handleManualLog = () => {
     const steps = data?.washSteps?.normal?.filter(s => mode === 'normal' || !s.normalOnly) || []

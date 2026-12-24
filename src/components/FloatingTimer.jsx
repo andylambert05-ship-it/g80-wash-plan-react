@@ -44,7 +44,7 @@ export default function FloatingTimer({ timer, onStop, onExtend }) {
       </div>
       {isDone && (
         <div className="ft-done-banner">
-          <i className="ti ti-droplet" aria-hidden="true" /> Dwell complete — rinse now
+          <i className="ti ti-droplet" aria-hidden="true" /> Time is up. Don't let it dry.
         </div>
       )}
     </div>
