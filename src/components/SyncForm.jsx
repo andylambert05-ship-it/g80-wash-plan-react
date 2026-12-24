@@ -6,11 +6,11 @@ import { getConfig, addChemical, addTool, editChemical, editTool, editReminder, 
 export function SyncStatus({ status }) {
   if (!status) return null
   const map = {
-    saving: { color: '#0066b1', bg: 'var(--blue-bg)', bd: 'var(--blue-bd)', icon: 'ti-loader-2', spin: true, text: 'Saving…' },
+    saving: { color: 'var(--blue-text)', bg: 'var(--blue-bg)', bd: 'var(--blue-bd)', icon: 'ti-loader-2', spin: true, text: 'Saving…' },
     success: { color: 'var(--accent)', bg: 'var(--tint)', bd: 'var(--accent)', icon: 'ti-circle-check', text: 'Saved.' },
-    queued: { color: '#c8860a', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-cloud-off', text: 'No connection — saved locally, will sync automatically.' },
-    error: { color: '#cc1e1e', bg: 'var(--red-bg)', bd: 'var(--red-bd)', icon: 'ti-alert-circle', text: null },
-    notoken: { color: '#c8860a', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-alert-triangle', text: 'Add your plan token in More → Settings to save changes.' },
+    queued: { color: 'var(--amber)', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-cloud-off', text: 'No connection — saved locally, will sync automatically.' },
+    error: { color: 'var(--red-text)', bg: 'var(--red-bg)', bd: 'var(--red-bd)', icon: 'ti-alert-circle', text: null },
+    notoken: { color: 'var(--amber)', bg: 'var(--amber-bg)', bd: 'var(--amber-bd)', icon: 'ti-alert-triangle', text: 'Add your plan token in More → Settings to save changes.' },
   }
   const s = map[status.type]
   if (!s) return null
@@ -243,13 +243,13 @@ export function AddChemicalForm({ data, onClose }) {
           })}
         </div>
         {form.modes.length === 0 && (
-          <div style={{ fontSize: 13, color: '#cc1e1e', marginTop: 6 }}>Select at least one wash mode.</div>
+          <div style={{ fontSize: 13, color: 'var(--red-text)', marginTop: 6 }}>Select at least one wash mode.</div>
         )}
         {form.modes.length === 2 && (
           <div style={{ fontSize: 13, color: 'var(--accent)', marginTop: 6 }}>✓ Will appear in both washes</div>
         )}
         {form.modes.length === 1 && (
-          <div style={{ fontSize: 13, color: '#c8860a', marginTop: 6 }}>Will only appear in {form.modes[0] === 'normal' ? 'Bi-weekly Wash' : 'Deep Clean'}</div>
+          <div style={{ fontSize: 13, color: 'var(--amber)', marginTop: 6 }}>Will only appear in {form.modes[0] === 'normal' ? 'Bi-weekly Wash' : 'Deep Clean'}</div>
         )}
       </div>
 

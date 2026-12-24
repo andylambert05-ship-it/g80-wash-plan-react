@@ -145,7 +145,7 @@ export default function TabHistory({ data, mode, done, fromSearch }) {
         <div style={{ textAlign: 'center', padding: '48px 20px', background: 'var(--card)', borderRadius: 10, border: '1px solid var(--bd)' }}>
           <i className="ti ti-history" style={{ fontSize: 36, color: 'var(--t3)', display: 'block', width: '1em', margin: '0 auto 12px' }} aria-hidden="true" />
           <div style={{ fontSize: 16, fontWeight: 650, color: 'var(--t1)', marginBottom: 6 }}>No wash history yet</div>
-          <div style={{ fontSize: 12, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 14, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.6 }}>
             Complete a wash on the Steps tab to auto-log it,<br />or tap "Log wash now" to add a manual entry.
           </div>
         </div>
@@ -185,7 +185,7 @@ export default function TabHistory({ data, mode, done, fromSearch }) {
               {/* Delete button */}
               <button
                 onClick={() => handleDelete(entry.id)}
-                style={{ background: confirmDelete === entry.id ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDelete === entry.id ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDelete === entry.id ? '#fff' : 'var(--t3)', width: 36, height: 36, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
+                style={{ background: confirmDelete === entry.id ? '#cc1e1e' : 'transparent', border: `1px solid ${confirmDelete === entry.id ? '#cc1e1e' : 'var(--bd2)'}`, color: confirmDelete === entry.id ? '#fff' : 'var(--t3)', width: 36, height: 36, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 14, flexShrink: 0 }}
                 title={confirmDelete === entry.id ? 'Tap again to delete' : 'Delete entry'}
               >
                 {confirmDelete === entry.id ? '✓' : '×'}

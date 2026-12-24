@@ -184,6 +184,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('gwp_theme', theme)
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f4f6f5' : '#07100c')
   }, [theme])
 
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark')
@@ -350,7 +351,6 @@ export default function App() {
         onChoose={result => { setSearching(false); navigate(result.tab, result.target, result) }} />}
       {activeTab === 'home' ? <img className="garage-photo" src={carPhoto} alt="Isle of Man Green M3 Competition in a dark garage" /> :
       <header className="garage">
-        <div className="model" title={meta.car}>G80 &nbsp; / &nbsp; M3 Competition xDrive</div>
         <h1>{{wash:supplies ? 'Wash supplies' : 'Wash plan', upgrades:'Upgrades', care:'Car care', audio:'Audio build', more:activeSub === 'history' ? 'Wash history' : 'Settings'}[activeTab]}</h1>
       </header>}
       <DeviceStatus openAudio={()=>navigate('audio','Overview')} />

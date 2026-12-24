@@ -62,8 +62,8 @@ export function TabShortList({ mode }) {
   return (
     <div className="panel">
       <div className="sl-header">
-        <span className="sl-title">{title}</span>
-        <span className="sl-sub">Chemicals in wash sequence · dwell times shown</span>
+        <h2 className="sl-title">{title}</h2>
+        <span className="sl-sub">Chemicals in wash order, with dwell times</span>
       </div>
       <div className="sl-list">
         {list.map(item => (
@@ -71,7 +71,7 @@ export function TabShortList({ mode }) {
             <span className="sl-num">{item.n}</span>
             <span className="sl-text">
               {item.t}
-              {item.note && <span className="sl-note"> — {item.note}</span>}
+              {item.note && <span className="sl-note">{item.note}</span>}
             </span>
           </div>
         ))}
@@ -252,19 +252,19 @@ export function TabEngine({ data, engDone, onToggle, onReset, chemicals }) {
       </div>
       {coverBeforeWater && (
         <div className="notice warn" style={{ flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontWeight: 500, fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontWeight: 500, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
             <i className="ti ti-alert-triangle" aria-hidden="true" />
             Cover before any water contact
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {coverBeforeWater.bagAndTape && (
-              <div style={{ fontSize: 13, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 15, lineHeight: 1.6 }}>
                 <div style={{ fontWeight: 600, marginBottom: 3 }}>Bag &amp; tape — critical</div>
                 {coverBeforeWater.bagAndTape.map(item => <div key={item}>{item}</div>)}
               </div>
             )}
             {coverBeforeWater.avoidDirectSpray && (
-              <div style={{ fontSize: 13, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 15, lineHeight: 1.6 }}>
                 <div style={{ fontWeight: 600, marginBottom: 3 }}>Avoid direct spray</div>
                 {coverBeforeWater.avoidDirectSpray.map(item => <div key={item}>{item}</div>)}
               </div>

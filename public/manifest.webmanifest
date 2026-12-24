@@ -6,8 +6,8 @@
   "scope": "/g80-wash-plan-react/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0d0d",
-  "theme_color": "#0d0d0d",
+  "background_color": "#07100c",
+  "theme_color": "#07100c",
   "icons": [
     {
       "src": "icon-192.png",

@@ -43,8 +43,8 @@ export function daysUntil(dateStr, interval) {
 function statusInfo(reminder) {
   if (!reminder.lastDone) return { status: 'never', label: 'Never done', color: '#888' }
   const until = daysUntil(reminder.lastDone, reminder.interval)
-  if (until < 0) return { status: 'overdue', label: `${Math.abs(until)}d overdue`, color: '#cc1e1e' }
-  if (until <= 5) return { status: 'soon', label: `Due in ${until}d`, color: '#c8860a' }
+  if (until < 0) return { status: 'overdue', label: `${Math.abs(until)}d overdue`, color: 'var(--red-text)' }
+  if (until <= 5) return { status: 'soon', label: `Due in ${until}d`, color: 'var(--amber)' }
   return { status: 'ok', label: `Due in ${until}d`, color: 'var(--accent)' }
 }
 
@@ -197,7 +197,7 @@ export default function TabReminders({ data }) {
 
       {/* Add button */}
       <button className="add-action" onClick={() => setShowForm(s => !s)}>
-        <i className="ti ti-plus" aria-hidden="true" /> {showForm ? 'Cancel' : 'Add reminder'}
+        {!showForm && <i className="ti ti-plus" aria-hidden="true" />} {showForm ? 'Cancel' : 'Add reminder'}
       </button>
 
       {/* Add form */}

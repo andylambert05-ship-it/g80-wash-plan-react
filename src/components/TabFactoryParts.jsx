@@ -6,8 +6,8 @@ import { getConfig, addFactoryPart, editFactoryPart, deleteFactoryPart } from '.
 
 const CONDITIONS = ['Mint', 'Excellent', 'Good', 'Fair', 'Damaged']
 const CONDITION_COLORS = {
-  'Mint': 'var(--accent)', 'Excellent': 'var(--accent)', 'Good': '#0066b1',
-  'Fair': '#c8860a', 'Damaged': '#cc1e1e'
+  'Mint': 'var(--accent)', 'Excellent': 'var(--accent)', 'Good': 'var(--blue-text)',
+  'Fair': 'var(--amber)', 'Damaged': 'var(--red-text)'
 }
 
 export default function TabFactoryParts({ data }) {
@@ -29,7 +29,7 @@ export default function TabFactoryParts({ data }) {
   return (
     <div>
       {factoryParts.note && (
-        <div className="notice info" style={{ borderLeftColor: '#0066b1' }}>
+        <div className="notice info" style={{ borderLeftColor: 'var(--accent)' }}>
           <i className="ti ti-archive" aria-hidden="true" />
           <span>{factoryParts.note}</span>
         </div>
@@ -45,7 +45,7 @@ export default function TabFactoryParts({ data }) {
       </div>
 
       {items.length === 0 && (
-        <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontSize: 12, border: '1px dashed var(--bd2)', background: 'var(--card)' }}>
+        <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontSize: 14, border: '1px dashed var(--bd2)', background: 'var(--card)' }}>
           <i className="ti ti-archive" style={{ fontSize: 28, display: 'block', width: '1em', margin: '0 auto 8px', opacity: 0.4 }} aria-hidden="true" />
           No factory parts logged yet. When you remove an OEM component, log it here so you know where to find it for reinstall.
         </div>
@@ -78,7 +78,7 @@ function PartCard({ part, onEdit }) {
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 13, color: 'var(--t2)' }}>
-        <i className="ti ti-map-pin" style={{ fontSize: 12, color: '#0066b1' }} aria-hidden="true" />
+        <i className="ti ti-map-pin" style={{ fontSize: 12, color: 'var(--accent)' }} aria-hidden="true" />
         <span style={{ fontWeight: 500 }}>{part.location}</span>
       </div>
 
@@ -150,7 +150,7 @@ function FactoryPartForm({ part, onClose }) {
     <div style={{ marginBottom: 10 }}>
       <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
       <input value={form[key] || ''} onChange={e => f(key, e.target.value)} {...props}
-        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none' }} />
+        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14, outline: 'none' }} />
     </div>
   )
 
@@ -158,7 +158,7 @@ function FactoryPartForm({ part, onClose }) {
     <Modal label="Factory part" onClose={onClose}>
           <div style={{ maxWidth: 600, margin: '0 auto', background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 14, padding: 18 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--t1)' }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--t1)' }}>
             <i className="ti ti-archive" style={{ marginRight: 6, color: 'var(--accent)' }} aria-hidden="true" />
             {isEdit ? 'Edit factory part' : 'Log factory part'}
           </div>
@@ -173,7 +173,7 @@ function FactoryPartForm({ part, onClose }) {
         <div style={{ marginBottom: 10 }}>
           <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Condition</label>
           <select value={form.condition} onChange={e => f('condition', e.target.value)}
-            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}>
+            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }}>
             {CONDITIONS.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
@@ -192,7 +192,7 @@ function FactoryPartForm({ part, onClose }) {
           <textarea value={form.notes || ''} onChange={e => f('notes', e.target.value)}
             placeholder="e.g. Removed 2 clips broke — replacements in same bin. Reinstall: bumper-off recommended."
             rows={3}
-            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, outline: 'none', resize: 'vertical' }} />
+            style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14, outline: 'none', resize: 'vertical' }} />
         </div>
 
         <SyncStatus status={syncStatus} />

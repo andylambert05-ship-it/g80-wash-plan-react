@@ -1,7 +1,8 @@
+@font-face {font-family:Saira;font-weight:600;font-display:swap;src:url('@fontsource/saira/files/saira-latin-600-normal.woff2') format('woff2')}
 :root {--r:14px;--r-sm:8px}
 :root:not([data-theme=light]) {
-  --bg:#0c0f11; --card:#15191c; --card2:#1e2427; --bd:#282e32; --bd2:#394348;
-  --t1:#f3f6f6; --t2:#c1cbcd; --t3:#98a6ac;
+  --bg:#07100c; --card:#0e1a14; --card2:#16261e; --bd:#1f3329; --bd2:#33503f;
+  --t1:#eef5f0; --t2:#b6c8bd; --t3:#93aa9d;
 }
 :root[data-theme=light] {--t3:#52665f}
 /* Keep the banner aligned when switching between short and scrolling tabs. */
@@ -14,7 +15,7 @@ body {scrollbar-gutter:stable}
 .ms1 {background:#61c8ff}
 .ms2 {background:#2357c9}
 .ms3 {background:#fc3945}
-.brand {font-size:21px;letter-spacing:-.7px;white-space:nowrap;font-style:normal}
+.brand {font-size:21px;letter-spacing:0;white-space:nowrap;font-style:normal}
 .theme-toggle {border-radius:50%;width:38px;height:38px;color:var(--t2);font-size:18px}
 button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .bnav-btn,.subnav-btn,.mbtn,.actions button,.filters button,.sections button {
@@ -29,27 +30,14 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
   .bnav-btn i {font-size:18px}
   .bnav-btn.active {background:var(--tint)}
 }
-.garage {
-  border-radius:20px;position:relative;isolation:isolate;overflow:hidden;
-  padding:22px 4%;background:#0c1012;color:white;min-height:164px;
-  display:flex;flex-direction:column;justify-content:center;box-shadow:inset 0 0 0 1px #ffffff17
-}
-.garage::before {content:"";position:absolute;inset:0 0 0 32%;z-index:-1;
-  background:linear-gradient(90deg,#0c1012 1%,transparent 31%,transparent 78%,#0c1012 89%),url('./m3.webp') 60% 48%/auto 135% no-repeat}
-.model {font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--mint)}
-.garage h1 {
-  font-size:clamp(26px,3.3vw,38px);
-  font-weight:500;
-  font-style:normal;
-  text-transform:uppercase;
-  letter-spacing:.005em;
-  line-height:1.1;
-  color:#dce4e4;
-  margin:10px 0 0;
-}
-@media(max-width:730px) {
-  .garage h1 {font-size:25px;text-shadow:0 1px 6px #000}
-}
+/* A slim title strip. The photo fades out behind the title. */
+.garage {position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;
+  height:92px;padding:0 4px;background:#07100c;color:#eef5f0}
+.garage::before {content:"";position:absolute;inset:0 0 0 auto;width:min(60%,300px);z-index:-1;
+  background:linear-gradient(90deg,#07100c 2%,transparent 34%,transparent 88%,#07100c),linear-gradient(#07100c,transparent 16%,transparent 78%,#07100c),url('./m3.webp') right -46px top 52%/auto 128% no-repeat}
+.garage h1 {font-size:clamp(28px,3.3vw,36px);line-height:1.1;margin:0;text-shadow:0 1px 8px #07100c}
+:root[data-theme=light] .garage {border-radius:14px;padding-inline:16px}
+:is(.garage h1,.app .phase-hdr,.ag h2,.sl-title,.wc-title,.app .slbl,.modal-title) {font-family:Saira,"Avenir Next",Avenir,sans-serif;font-weight:600;letter-spacing:0}
 .mode-row,.filters {display:flex;width:fit-content;padding:4px;gap:4px;border-radius:12px;background:var(--card);border:1px solid var(--bd2);margin-top:16px}
 .mbtn,.filters button,.sections button {border-radius:8px;border:none;padding:11px 16px;color:var(--t2);background:none}
 .mbtn.normal,.mbtn.maint,.actions .focus-btn,.filters [aria-pressed=true] {background:var(--accent)!important;color:var(--on-accent)!important;border-color:transparent}
@@ -69,7 +57,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .actions button,.rbtn,.expand-toggle {margin:0;padding:11px 14px;border-radius:9px;color:var(--t2);font-size:13px;gap:7px}
 .actions.spaced {margin:14px 0}
-.actions .confirming {color:#ff7979}
+.actions .confirming {color:var(--red-text)}
 .steps-list {gap:8px}
 .app .phase-hdr {background:none;border:0!important;padding:0;color:var(--t1)!important;font-size:19px;letter-spacing:-.02em;text-transform:none;margin:26px 0 12px}
 .phase-hdr>span:first-of-type {background:var(--accent)!important;width:4px!important;height:18px!important;border-radius:4px!important}
@@ -84,7 +72,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .step-t {width:100%;background:none;text-align:left;border:none;cursor:pointer;line-height:1.4;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;min-height:34px;position:relative;padding-right:26px}
 .step-chevron {position:absolute;right:0;font-size:19px}
 .step-d {font-size:15px;line-height:1.6;color:var(--t2)}
-.step .step-dwell {font-size:12px;border-radius:6px;color:#edb96b;background:#31281c;text-transform:none;letter-spacing:0}
+.step .step-dwell {font-size:12px;border-radius:6px;color:var(--amber);background:var(--amber-bg);border-color:var(--amber-bd);text-transform:none;letter-spacing:0}
 .step .step-dwell i {font-size:13px!important}
 .upgrades .subnav {margin:0 0 16px}
 .filters {background:var(--card);border-color:var(--bd);margin:4px 0 16px}
@@ -109,20 +97,11 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 @media(max-width:920px) {
   .bnav-btn {font-size:12px;padding-inline:0;min-width:0}
   .app {padding-bottom:calc(75px + env(safe-area-inset-bottom))}
-  .garage::before {left:auto;width:min(60%,420px);background-size:100% 100%,auto 114%;background-position:center,center 48%}
-  .garage {min-height:122px}
-  .model {font-size:12px;letter-spacing:1px}
   .mbtn {font-size:12px;padding:10px}
 }
 @media(max-width:620px) {
   .hdr-top {padding:11px 0}
-  /* Keep the car below the title on narrow screens. */
-  .garage {padding:12px 14px 102px;min-height:162px;justify-content:flex-start;border-radius:14px}
-  .garage::before {inset:auto 0 2px;width:min(100%,400px);margin:auto;height:100px;background:url('./m3.webp') 50% 48%/auto 124% no-repeat;
-    -webkit-mask:linear-gradient(transparent,#000 7%,#000 93%,transparent),linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);-webkit-mask-composite:source-in;
-    mask:linear-gradient(transparent,#000 7%,#000 93%,transparent),linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-composite:intersect}
-  .model {font-size:12px;text-shadow:0 1px 4px black}
-  .garage h1 {margin-top:4px}
+  .garage {height:78px}
   .mode-row {margin-top:12px;width:100%;background:var(--card);padding:3px}
   .mbtn {flex:1;justify-content:center;white-space:nowrap}
   .subnav {justify-content:flex-start;gap:clamp(10px,4vw,20px)}
@@ -190,7 +169,7 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 .app .gbtn:hover {border-color:var(--accent)}
 .app .gbtn i {font-size:16px;margin:0}
 .app .gbtn.primary {background:var(--accent);color:var(--on-accent);border-color:transparent}
-.app .gbtn.danger {color:#ff7979;background:transparent;border-color:#cc1e1e80}
+.app .gbtn.danger {color:var(--red-text);background:transparent;border-color:#cc1e1e80}
 [data-theme=light] .app .gbtn.danger {color:#b02020}
 .app .gbtn.danger.solid {background:#b02020;color:#fff}
 .app .gbtn.small {min-height:36px;padding:6px 12px;font-size:13px}
@@ -317,7 +296,6 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 @media (max-width:760px) {
   .app :is(textarea,select,input:not([type=checkbox],[type=radio])) {font-size:16px!important}
   .app .bnav-btn {font-size:12px;letter-spacing:0;text-transform:none}
-  .app .model {letter-spacing:.5px}
 }
 @media (max-width:365px) {
   .app .wdp-strip {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -332,7 +310,7 @@ footer {text-align:center;font-size:12px;color:var(--t3);padding:26px 0}
 }
 .app .add-action:hover {background:var(--accent);color:var(--on-accent);filter:brightness(.94)}
 .care-panel>.add-action {margin-bottom:16px}
-.section-actions {display:flex;justify-content:flex-end;margin-top:16px}
+.section-actions {display:flex;justify-content:flex-end;margin:16px 0 -8px}
 .app .prog-track {height:6px;background:var(--bd2)}
 .prog-meta {flex-wrap:wrap;gap:6px}
 .app .prog-ct {font-variant-numeric:tabular-nums;font-weight:500;font-size:14px;white-space:nowrap;color:var(--t2)}
