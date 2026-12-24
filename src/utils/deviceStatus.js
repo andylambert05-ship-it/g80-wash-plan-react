@@ -29,16 +29,47 @@ export function deviceSummary({online, shell, plan, guides, complete, washPendin
   return {ready, cacheLabel, attention, connection:online ? 'Online' : 'Offline'}
 }
 
-export function checkShell() {
-  const worker = navigator.serviceWorker?.controller
-  const script = document.querySelector('script[type="module"][src]')?.src
-  if (!worker || !script || typeof MessageChannel === 'undefined') return Promise.resolve(false)
+function askWorker(worker, type, script, timeout) {
   return new Promise(resolve => {
     const {port1,port2} = new MessageChannel()
-    const finish = ready => { clearTimeout(timer); port1.close(); resolve(ready) }
-    const timer = setTimeout(()=>finish(false),3000)
-    port1.onmessage = e => finish(e.data?.ready === true)
-    try { worker.postMessage({type:'garage-cache-check',script:new URL(script).pathname},[port2]) }
-    catch { finish(false) }
+    const finish = status => { clearTimeout(timer); port1.close(); resolve(status) }
+    const timer = setTimeout(()=>finish({ready:false,reason:'timeout'}),timeout)
+    port1.onmessage = e => finish({ready:e.data?.ready===true,reason:e.data?.reason})
+    try { worker.postMessage({type,script},[port2]) }
+    catch { finish({ready:false,reason:'unavailable'}) }
   })
+}
+
+let checking, checkingWorker
+export function checkShell() {
+  const worker = navigator.serviceWorker?.controller
+  if (checking && worker === checkingWorker) return checking
+  checkingWorker = worker
+  const task = (async () => {
+    const src = document.querySelector('script[type="module"][src]')?.src
+    if (!navigator.serviceWorker || typeof MessageChannel === 'undefined') return {ready:false,reason:'unsupported'}
+    if (!worker) return {ready:false,reason:'uncontrolled'}
+    if (!src) return {ready:false,reason:'unavailable'}
+    const script = new URL(src).pathname
+    const status = await askWorker(worker,'garage-cache-check',script,3000)
+    if (!status.ready && navigator.onLine && ['missing','stale'].includes(status.reason))
+      return askWorker(worker,'garage-cache-repair',script,20000)
+    return status
+  })().finally(()=>{if(checking===task) checking=undefined})
+  checking = task
+  return task
+}
+
+export function shellExplanation(reason) {
+  switch (reason) {
+    case 'unsupported': return 'This browser does not support offline app caching.'
+    case 'uncontrolled': return 'The offline worker is not controlling this page. Reload Garage from the published site while connected.'
+    case 'version': return 'A different app version is cached. Reload Garage while connected.'
+    case 'missing':
+    case 'stale':
+    case 'repair-failed': return 'Some app files could not be saved. Check again while connected.'
+    case 'storage': return 'Offline app storage is unavailable. Check your browser storage settings.'
+    case 'timeout': return 'The offline cache did not respond. Check again while connected.'
+    default: return 'The browser has not confirmed the offline app cache. Check again or reload Garage while connected.'
+  }
 }
