@@ -11,3 +11,18 @@
   .ag .printing .print-actions button { flex:auto }
   .ag .printing select { flex:1;min-width:0 }
 }
+.part-thumbs { display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px }
+.ag .part-thumbs .part-thumb { display:flex;flex-direction:column;gap:8px;width:100%;padding:8px;font-size:13px;line-height:1.35;font-weight:500;text-align:left;overflow-wrap:anywhere;background:var(--card2);border:1px solid var(--bd);border-radius:12px;color:var(--t1) }
+.ag .part-thumbs .part-thumb:hover { border-color:var(--accent) }
+.part-thumb span { display:block;width:100%;aspect-ratio:18/13 }
+.part-thumb img { display:block;width:100%;height:100%;object-fit:contain }
+.part-missing { color:var(--t2);font-size:13px }
+.ag dialog.part-viewer { width:min(96vw,820px);max-height:94dvh;overscroll-behavior:contain }
+.ag .part-viewer>.ag-row:first-child { justify-content:space-between;flex-wrap:nowrap }
+.part-viewer h2 { margin:0;min-width:0;font-size:19px }
+.part-viewer select { width:100%;margin-top:10px }
+.part-viewer canvas { display:block;width:100%;height:min(54dvh,520px);margin:12px 0;border-radius:12px;background:var(--card2);touch-action:none;cursor:grab }
+.part-viewer canvas:active { cursor:grabbing }
+.part-viewer p { margin:8px 0 }
+.ag .part-viewer .part-views { justify-content:flex-start }
+@media(max-width:600px){ .ag .part-viewer .part-views { display:grid;grid-template-columns:repeat(6,auto);gap:5px } .ag .part-viewer .part-views button { padding:8px 4px;min-width:0;font-size:13px } .part-viewer canvas { height:46dvh } }

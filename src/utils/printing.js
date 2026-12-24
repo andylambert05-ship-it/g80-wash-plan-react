@@ -27,3 +27,16 @@ export function jobs(rows) {
 export function active(row) {
   return ['Print','Reprint','Printing','Fit check'].includes(phase(row))
 }
+// Part models travel in a guide's figures as 'model-<file name without extension>'.
+// 'model-<name>#<label>' gives one file several views, such as two design options.
+export function modelsIn(docs) {
+  const found = {}
+  for (const doc of docs) for (const [name,value] of Object.entries(doc.figures||{}))
+    if (name.startsWith('model-')) found[name.slice(6)] = value
+  return found
+}
+export function previews(row,models) {
+  const files = profile(row).Files.split('\n').map(line=>line.trim().split('/').pop().replace(/\.(stl|3mf|step|stp|zip)$/i,'').toLowerCase()).filter(Boolean)
+  return [...new Set(files)].flatMap(file=>Object.keys(models).filter(name=>name.split('#')[0].toLowerCase()===file)
+    .map(name=>({id:name,name:name.split('#')[0],label:name.split('#')[1]||'',data:models[name]})))
+}
