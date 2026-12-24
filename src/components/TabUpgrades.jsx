@@ -457,8 +457,8 @@ export default function TabUpgrades({ data, initialSection, hit }) {
       {/* Section toggle: Modifications vs OEM+ factory parts */}
       <div className="subnav">
         {[
-          { id: 'mods', label: 'Modifications', icon: 'ti-tools' },
-          { id: 'oem', label: 'OEM+ Parts', icon: 'ti-archive' },
+          { id: 'mods', label: 'Modifications' },
+          { id: 'oem', label: 'OEM+ Parts' },
         ].map(s => {
           const active = section === s.id
           return (
@@ -472,7 +472,6 @@ export default function TabUpgrades({ data, initialSection, hit }) {
               }}
               className={active ? 'subnav-btn active' : 'subnav-btn'}
             >
-              <i className={`ti ${s.icon}`} style={{ fontSize: 12 }} aria-hidden="true" />
               {s.label}
             </button>
           )

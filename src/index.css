@@ -13,6 +13,7 @@
   --t3: #888888;
 
   --blue: #0066b1;
+  --blue-text: #7ab8ef;
   --blue-bg: #0d1a2e;
   --blue-bd: #0d2040;
 
@@ -49,6 +50,7 @@
   --t3: #6a7a6e;
 
   --blue: #0066b1;
+  --blue-text: #004a8f;
   --blue-bg: #e8f0fb;
   --blue-bd: #b5cef5;
 
@@ -208,7 +210,7 @@ body { background: var(--bg); min-height: 100vh; padding-left: env(safe-area-ins
 .step-d { font-size: 12px; color: var(--t2); line-height: 1.6; font-weight: 400; margin-bottom: 6px; }
 .tags { display: flex; flex-wrap: wrap; gap: 3px; }
 .tag { font-size:12px; padding: 2px 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.tag.tl { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.tag.tl { background: var(--blue-bg); color: var(--blue-text); border: 1px solid var(--blue-bd); }
 .tag.tc { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bd); }
 .pill { font-size:12px; padding: 2px 6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 .pill.pm { background: var(--tint); color: var(--accent); border: 1px solid var(--accent); }
@@ -497,7 +499,7 @@ body { background: var(--bg); min-height: 100vh; padding-left: env(safe-area-ins
   background: var(--card);
   border-top: 1px solid var(--bd);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  z-index: 100;
+  z-index: 120; /* above the sticky Audio bar */
   box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.25);
 }
 .bnav-btn {
@@ -915,7 +917,7 @@ body { background: var(--bg); min-height: 100vh; padding-left: env(safe-area-ins
   white-space: nowrap;
 }
 .fm-phase {
-  flex: 1;
+  flex: 1; color: var(--t1);
   display: flex; align-items: center; justify-content: center; gap: 6px;
   font-size:12px; font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase;
@@ -926,7 +928,7 @@ body { background: var(--bg); min-height: 100vh; padding-left: env(safe-area-ins
   background: transparent;
   border: 1px solid var(--bd2);
   color: var(--t3);
-  width: 34px; height: 34px;
+  width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; flex-shrink: 0;
 }
@@ -1092,3 +1094,6 @@ body { background: var(--bg); min-height: 100vh; padding-left: env(safe-area-ins
 .au-check.on i { color: var(--accent); }
 .au-check.on span { text-decoration: line-through; }
 .au-check:active { background: var(--card2); }
+
+.form-close { width: 44px; height: 44px; margin: -10px -10px -10px 0; flex: none; border: none; background: transparent; color: var(--t2); font-size: 20px; line-height: 1; cursor: pointer; }
+.form-close:hover { color: var(--t1); }

@@ -156,7 +156,9 @@
 /* Inventory details stay in the current guide or session workspace. */
 .app .ag button.stock-ref:not(.bnav-btn) {display:inline;padding:0 2px;min-height:0;min-width:0;
   border:0;background:transparent;font:inherit;color:var(--accent);font-weight:700;
-  text-decoration:underline;text-underline-offset:3px;vertical-align:baseline}
+  text-decoration:underline;text-underline-offset:3px;vertical-align:baseline;position:relative}
+/* A bigger tap area without moving the words around it. */
+.stock-ref::after {content:"";position:absolute;inset:-9px -7px}
 .stock-preview>div {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ag .stock-preview h3 {margin:16px 0 6px;font-size:19px}
 .stock-preview p strong,.ready-group>summary strong {color:var(--accent)}

@@ -100,7 +100,7 @@ export function ChemicalLookup({ onResult }) {
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && search()}
           placeholder="e.g. CarPro Eraser, Koch Chemie GSF..."
-          style={{ flex: 1, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13, outline: 'none' }}
+          style={{ flex: 1, minWidth: 0, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '8px 10px', fontSize: 13 }}
         />
         <button className="gbtn primary" onClick={search} disabled={loading || !query.trim()} style={{ flexShrink: 0 }}>
           {loading ? 'Searching...' : 'Search'}
@@ -120,7 +120,7 @@ export function ChemicalLookup({ onResult }) {
           </div>
           {preview.usedOn && <div style={{ fontSize: 13, color: 'var(--t2)', marginBottom: 8, fontWeight: 400, lineHeight: 1.5 }}>{preview.usedOn}</div>}
           {preview.dilutions?.map((d, i) => (
-            <div key={i} style={{ fontSize: 13, color: 'var(--blue)', fontWeight: 700, marginBottom: 2 }}>
+            <div key={i} style={{ fontSize: 13, color: 'var(--blue-text)', fontWeight: 700, marginBottom: 2 }}>
               {d.context}: <span style={{ fontWeight: 400, color: 'var(--t2)' }}>{d.ratio}{d.amount ? ` (${d.amount})` : ''}</span>
             </div>
           ))}
@@ -210,7 +210,7 @@ export function AddChemicalForm({ data, onClose }) {
           <button className={`gbtn small${showLookup ? ' primary' : ''}`} aria-expanded={showLookup} onClick={() => setShowLookup(s => !s)}>
             <i className="ti ti-search" aria-hidden="true" /> Lookup
           </button>
-          {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
+          {onClose && <button className="form-close" aria-label="Close" onClick={onClose}>×</button>}
         </div>
       </div>
       {showLookup && <ChemicalLookup onResult={handleLookupResult} />}
@@ -274,7 +274,7 @@ export function AddChemicalForm({ data, onClose }) {
             <div key={i} style={{ background: 'var(--card2)', border: '1px solid var(--bd)', padding: 12, marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)' }}>Dilution {i + 1}</div>
-                {form.dilutions.length > 1 && <button onClick={() => removeDil(i)} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 14 }}>×</button>}
+                {form.dilutions.length > 1 && <button className="form-close" aria-label="Remove dilution" onClick={() => removeDil(i)}>×</button>}
               </div>
               {[['Context', 'context', 'e.g. Foam cannon — per CarPro'], ['Ratio', 'ratio', 'e.g. 400–500:1'], ['Amount', 'amount', 'e.g. 12–15ml per 6L'], ['Note', 'note', 'e.g. Do not exceed 3 min dwell']].map(([lbl, key, ph]) => (
                 <div key={key} style={{ marginBottom: 8 }}>
@@ -322,7 +322,7 @@ export function AddToolForm({ data, onClose }) {
     <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Add Tool
-        {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
+        {onClose && <button className="form-close" aria-label="Close" onClick={onClose}>×</button>}
       </div>
       {[['Tool name *', 'name', 'e.g. Gyeon Bathe Bucket'], ['Qty', 'qty', '1']].map(([lbl, key, ph]) => (
         <div key={key} style={{ marginBottom: 10 }}>
@@ -394,7 +394,7 @@ export function EditChemicalForm({ chem, onClose }) {
     <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Edit — {chem.name}
-        {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
+        {onClose && <button className="form-close" aria-label="Close" onClick={onClose}>×</button>}
       </div>
       {inp('Product name', 'name')}
       {inp('Category', 'category')}
@@ -432,7 +432,7 @@ export function EditChemicalForm({ chem, onClose }) {
             <div key={i} style={{ background: 'var(--card2)', border: '1px solid var(--bd)', padding: 12, marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)' }}>Dilution {i + 1}</div>
-                {form.dilutions.length > 1 && <button onClick={() => removeDil(i)} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 14 }}>×</button>}
+                {form.dilutions.length > 1 && <button className="form-close" aria-label="Remove dilution" onClick={() => removeDil(i)}>×</button>}
               </div>
               {[['Context', 'context', ''], ['Ratio', 'ratio', ''], ['Amount', 'amount', ''], ['Note', 'note', '']].map(([lbl, key]) => (
                 <div key={key} style={{ marginBottom: 8 }}>
@@ -474,7 +474,7 @@ export function EditToolForm({ tool, data, onClose }) {
     <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Edit — {tool.name}
-        {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
+        {onClose && <button className="form-close" aria-label="Close" onClick={onClose}>×</button>}
       </div>
       {[['Tool name', 'name'], ['Qty', 'qty']].map(([lbl, key]) => (
         <div key={key} style={{ marginBottom: 10 }}>
@@ -526,7 +526,7 @@ export function EditReminderForm({ reminder, onClose }) {
     <div style={{ background: 'var(--card)', border: '1px solid var(--bd2)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         Edit — {reminder.name}
-        {onClose && <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--t3)', cursor: 'pointer', fontSize: 16 }}>×</button>}
+        {onClose && <button className="form-close" aria-label="Close" onClick={onClose}>×</button>}
       </div>
       {[['Name', 'name', 'text', ''], ['Interval (days)', 'interval', 'number', ''], ['Interval label', 'intervalLabel', 'text', 'e.g. Every 3 weeks']].map(([lbl, key, type, ph]) => (
         <div key={key} style={{ marginBottom: 10 }}>
