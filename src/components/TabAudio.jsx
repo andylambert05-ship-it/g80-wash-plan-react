@@ -12,6 +12,7 @@ import {key,merge,baseOf,validate,kinds,sync,edit,stageProgress,recordFor,isDone
 import {outline} from '../utils/outline'
 import {sessionPlan,findSession,tickReport,shortTitle} from '../utils/sessions'
 import SystemMap from './SystemMap'
+import Photos,{usePhotoSync} from './Photos'
 import {readSystem} from '../utils/systemMap'
 import SessionGuide from './SessionGuide'
 import {BatteryCheck} from './BatteryCheck'
@@ -21,7 +22,7 @@ import '../audio.css'
 import './installMode.css'
 
 
-const views=['Overview','Install','Diagram','Inventory','3D Printing','Plan','Issues','Library','History']
+const views=['Overview','Install','Diagram','Inventory','3D Printing','Plan','Issues','Library','Photos','History']
 const inventory=kinds.slice(2,5)
 const choices = row => printable(row) ? [...new Set([...labels,...printStates])] : labels
 const labels=['On hand','Purchased','Retained','Needed','Print','Check','Review','Planned','Confirmed','Open','In progress','Installed','Resolved']
@@ -69,6 +70,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
   const stock = useInventory(view==='Inventory' ? (data?.rows || []).filter(row=>row.k===kind) : [], kind.toLowerCase(), {initialStatus:hit?.stockStatus, direct:initialView==='Inventory'})
   const system=useMemo(()=>readSystem(data?.docs),[data?.docs])
   const doc=data?.docs.find(d=>d.title===docTitle)
+  usePhotoSync()
   useEffect(() => { onSnapshot(state) }, [state,onSnapshot])
   useImperativeHandle(tools, () => ({
     locate, follow, sync:async () => { await send(); return !live.current.dirty }
@@ -311,7 +313,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
   </div>
   return <Theme.Provider value={theme}><section className="ag" data-page={view} ref={root}>
     {data&&batteryCheck&&<BatteryCheck data={data} onConfirm={airbags.confirm} onClose={()=>onBatteryCheck(false)}/>}
-    {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>switchView(v)}>{v}</button>)}</nav>}
+    {data&&<nav aria-label="Audio sections">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>switchView(v)}>{v==='3D Printing'?'Printing':v}</button>)}</nav>}
     <div className="audio-toolbar">
       <div className="ag-meta"><span>{data?.release||'Private workspace'}</span>
     <span role="status">{audioStatus({busy,local:location.protocol==='file:'||!getConfig().token,failed,dirty,rev})}</span></div>
@@ -343,6 +345,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
       <div className="ag-row"><button className="ag-primary" onClick={()=>switchView('Diagram')}>Open the diagram</button><button onClick={()=>go('Plan')}>Build decisions</button><button onClick={()=>go('Library')}>Reference library</button></div></article>
       <article><h2>Backup & sync</h2><p>Changes sync by themselves. Backups also go to your private GitHub repo once it is set up. Use these buttons only if you need a copy by hand.</p>{controls}</article>
     </>}
+    {data&&view==='Photos'&&<Photos titles={master?.sessions.map(x=>x.title)||[]}/>}
     {data&&view==='Diagram'&&(system?<SystemMap map={system} rows={rows} onOpen={(title,section)=>openDoc(title,{section})}/>
       :<article><h2>System diagram</h2><p>The diagram comes with a guide update. If one is offered above, tap Update now. Until then, here are the same paths in words.</p>{pathText}</article>)}
     {view==='3D Printing'&&<Printing docs={data.docs} {...{rows,filter,status,search,query,open,quickStatus}}/>}

@@ -6,6 +6,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import LibraryDocument, { Figures, markdownProps } from './LibraryDocument'
 import NotesBox from './NotesBox'
+import { SessionPhotos } from './Photos'
 import { sessionPlan, shortTitle, sessionOptionLabel } from '../utils/sessions'
 import { isDone, countDone, recordFor } from '../utils/audio'
 
@@ -83,6 +84,7 @@ export default function SessionGuide({data, airbags, rows, working, setWorking, 
           {part.source && part.source.title!==doc.title && <button className="ag-source" onClick={()=>onOpen(part.source.title,part.source.section)}>{part.source.title} · section {part.source.section}</button>}
         </article></Figures.Provider>
       })}
+      {onNotes && <article><h3>{shortTitle(current.title)} photos</h3><SessionPhotos session={current.title} job=""/></article>}
       {onNotes && <article tabIndex={-1} ref={notes}><h3>{shortTitle(current.title)} notes</h3><p>Measurements and results for this session only.</p>
         <NotesBox key={current.title} aria-label="Session notes" rows={5} value={recordFor({checks},noteKey).notes} onSave={text=>onNotes(text,noteKey)}/></article>}
       {notebook}

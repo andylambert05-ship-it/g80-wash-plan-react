@@ -30,7 +30,7 @@
 .ag dialog label{align-items:stretch;flex-direction:column;gap:4px;border:none;padding:7px 0}
 .ag dialog .ag-row{justify-content:flex-end}
 .ag textarea,.ag input,.ag select{font-size:16px}
-@media(max-width:700px){.ag-grid{grid-template-columns:repeat(2,1fr)}.ag nav{column-gap:16px;row-gap:0}.ag nav button{padding:8px 1px}.ag input[type=search]{flex-basis:100%}.ag h3{flex-basis:150px}}
+@media(max-width:700px){.ag-grid{grid-template-columns:repeat(2,1fr)}.ag nav{column-gap:clamp(7px,2.3vw,16px);row-gap:0}.ag nav button{padding:8px 1px}.ag input[type=search]{flex-basis:100%}.ag h3{flex-basis:150px}}
 @media(min-width:921px) and (max-width:1080px){.bnav-btn{padding-inline:8px}}
 
 .ag .garage-doc { margin-top:16px; color:var(--t2); line-height:1.55 }

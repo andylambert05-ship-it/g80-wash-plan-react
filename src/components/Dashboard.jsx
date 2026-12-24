@@ -69,8 +69,8 @@ export default function Dashboard({ data, mode, steps, done, navigate }) {
       <h1>{!map ? 'G80 Garage' : next ? (next.done ? next.name + ', in progress' : next.headline) : 'The build is done'}</h1>
       <p>{!map ? audio.message : !next ? 'Every area of the car is finished.' :
         next.done ? next.done + ' of ' + next.total + ' jobs done. Next job: ' + next.job : 'First job: ' + next.job}</p>
-      <button onClick={() => next ? session(next.title, true) : navigate('audio', map ? 'Install' : 'Overview')}>
-        {next ? (next.done ? 'Continue ' : 'Open ') + next.short : map ? 'See the finished build' : 'Open Audio'}
+      <button onClick={() => next ? session(next.title, true) : navigate('audio', map ? 'Photos' : 'Overview')}>
+        {next ? (next.done ? 'Continue ' : 'Open ') + next.short : map ? 'See your build photos' : 'Open Audio'}
       </button>
     </div>
     {map && <CarMap map={map} openSession={title => session(title)} />}
