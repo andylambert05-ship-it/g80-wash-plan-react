@@ -101,7 +101,7 @@ export default function TabSettings() {
         </div>
 
         {testResult && (
-          <div style={{ marginTop: 12, padding: '8px 12px', background: testResult.ok ? 'var(--tint)' : 'var(--red-bg)', border: `1px solid ${testResult.ok ? 'var(--accent)' : 'var(--red-bd)'}`, fontSize: 12, color: testResult.ok ? 'var(--accent)' : '#cc1e1e', fontWeight: 400 }}>
+          <div style={{ marginTop: 12, padding: '8px 12px', background: testResult.ok ? 'var(--tint)' : 'var(--red-bg)', border: `1px solid ${testResult.ok ? 'var(--accent)' : 'var(--red-bd)'}`, fontSize: 14, color: testResult.ok ? 'var(--accent)' : 'var(--red-text)', fontWeight: 400 }}>
             {testResult.ok ? '✓ ' : '✗ '}{testResult.message}
           </div>
         )}
@@ -149,7 +149,7 @@ export default function TabSettings() {
           </button>
         </div>
         {locError && (
-          <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', fontSize: 12, color: '#cc1e1e', fontWeight: 400 }}>
+          <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--red-bg)', border: '1px solid var(--red-bd)', fontSize: 14, color: 'var(--red-text)', fontWeight: 400 }}>
             ✗ {locError}
           </div>
         )}
@@ -165,7 +165,7 @@ export default function TabSettings() {
         ].map((step, i) => (
           <div key={i} style={{ display: 'flex', gap: 12, marginBottom: 8 }}>
             <div style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--tint)', color: 'var(--accent)', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{i + 1}</div>
-            <div style={{ fontSize: 12, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.6, paddingTop: 2 }}>{step}</div>
+            <div style={{ fontSize: 14, color: 'var(--t2)', fontWeight: 400, lineHeight: 1.6, paddingTop: 2 }}>{step}</div>
           </div>
         ))}
       </div>

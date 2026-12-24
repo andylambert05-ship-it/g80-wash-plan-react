@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { useWeather } from '../hooks/useWeather'
 
 const SEVERITY_COLORS = {
-  high: { bd: '#cc1e1e', bg: '#1a0000', icon: '#ff5555' },
-  med:  { bd: '#c8860a', bg: '#1a1100', icon: '#e8a83c' },
+  high: { bd: '#cc1e1e', bg: 'var(--red-bg)', icon: 'var(--red-text)' },
+  med:  { bd: 'var(--amber)', bg: 'var(--amber-bg)', icon: 'var(--amber)' },
 }
 
 const DISMISS_KEY = 'gwp_weather_dismissed_v2'

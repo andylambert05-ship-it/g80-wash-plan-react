@@ -55,7 +55,7 @@ function GroupField({ form, setForm, groups }) {
       <select
         value={form.group}
         onChange={e => setForm(f => ({ ...f, group: e.target.value }))}
-        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}
+        style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }}
       >
         <option value="">— No group —</option>
         {groups.map(g => <option key={g} value={g}>{g}</option>)}
@@ -72,7 +72,7 @@ function GroupField({ form, setForm, groups }) {
           value={form.customGroup}
           onChange={e => setForm(f => ({ ...f, customGroup: e.target.value }))}
           placeholder="New group name"
-          style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}
+          style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }}
         />
       )}
     </div>
@@ -493,14 +493,14 @@ export default function TabUpgrades({ data, initialSection, hit }) {
           <ProgressCount done={totalDone} total={total} />
         </div>
         <div className="prog-track">
-          <div className="prog-bar" style={{ width: `${pct}%`, background: '#0066b1' }} />
+          <div className="prog-bar" style={{ width: `${pct}%`, background: 'var(--accent)' }} />
         </div>
       </div>
 
       {/* Save bar — shows when there are unsaved local changes */}
       {(unsavedCount > 0 || saveResult || verifying) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: saveResult?.ok === false ? '#1a0000' : saveResult?.verified ? 'var(--tint)' : '#0d1a2e', border: `1px solid ${saveResult?.ok === false ? '#5a1a1a' : saveResult?.verified ? 'var(--accent)' : '#0d2040'}`, marginBottom: 14 }}>
-          <div style={{ flex: 1, fontSize: 13, color: saveResult?.ok === false ? '#cc1e1e' : saveResult?.verified ? 'var(--accent)' : '#4d8fce', lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: saveResult?.ok === false ? 'var(--red-bg)' : saveResult?.verified ? 'var(--tint)' : 'var(--blue-bg)', border: `1px solid ${saveResult?.ok === false ? 'var(--red-bd)' : saveResult?.verified ? 'var(--accent)' : 'var(--blue-bd)'}`, marginBottom: 14 }}>
+          <div style={{ flex: 1, fontSize: 13, color: saveResult?.ok === false ? 'var(--red-text)' : saveResult?.verified ? 'var(--accent)' : 'var(--blue-text)', lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 6 }}>
             {verifying && <i className="ti ti-loader-2" style={{ fontSize: 12, animation: 'spin 0.8s linear infinite', flexShrink: 0 }} aria-hidden="true" />}
             {saveResult?.verified && <i className="ti ti-circle-check" style={{ fontSize: 13, flexShrink: 0 }} aria-hidden="true" />}
             {saveResult?.message || `${unsavedCount} unsaved change${unsavedCount !== 1 ? 's' : ''} — local only until saved`}
@@ -530,7 +530,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
             <select
               value={form.phase}
               onChange={e => setForm(f => ({ ...f, phase: e.target.value, group: '', customGroup: '' }))}
-              style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}
+              style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }}
             >
               <option value="">— Select phase —</option>
               {existingPhases.map(p => <option key={p} value={p}>{p}</option>)}
@@ -541,7 +541,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
                 value={form.customPhase}
                 onChange={e => setForm(f => ({ ...f, customPhase: e.target.value }))}
                 placeholder="New phase name"
-                style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}
+                style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }}
               />
             )}
           </div>
@@ -554,7 +554,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
               value={form.item}
               onChange={e => setForm(f => ({ ...f, item: e.target.value }))}
               placeholder="Upgrade item name"
-              style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}
+              style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }}
             />
           </div>
 
@@ -576,7 +576,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
               onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
               placeholder="Optional notes"
               rows={2}
-              style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, resize: 'vertical' }}
+              style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14, resize: 'vertical' }}
             />
           </div>
 
@@ -611,7 +611,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
             <button
               className="phase-hdr"
               onClick={() => togglePhase(phase)}
-              style={{ width: '100%', borderLeftColor: '#0066b1', color: '#ffffff', fontSize: 13, border: 'none', borderLeft: '2px solid #0066b1', cursor: 'pointer', textAlign: 'left' }}
+              style={{ width: '100%', borderLeftColor: 'var(--accent)', color: 'var(--t1)', fontSize: 13, border: 'none', borderLeft: '2px solid var(--accent)', cursor: 'pointer', textAlign: 'left' }}
               aria-expanded={phaseOpen}
             >
               <i className={`ti ti-chevron-${phaseOpen ? 'down' : 'right'}`} style={{ fontSize: 13, flexShrink: 0 }} aria-hidden="true" />
@@ -631,7 +631,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
                   {!isUngrouped && (
                     <button
                       onClick={() => toggleGroup(phase, group)}
-                      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 7, padding: '7px 12px', marginBottom: 3, background: 'var(--card2)', border: '1px solid var(--bd)', borderLeft: '2px solid #0066b1', color: 'var(--t2)', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}
+                      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 7, padding: '7px 12px', marginBottom: 3, background: 'var(--card2)', border: '1px solid var(--bd)', borderLeft: '2px solid var(--accent)', color: 'var(--t2)', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}
                       aria-expanded={!isCollapsed}
                     >
                       <i className={`ti ti-chevron-${isCollapsed ? 'right' : 'down'}`} style={{ fontSize: 12, flexShrink: 0 }} aria-hidden="true" />
@@ -650,11 +650,11 @@ export default function TabUpgrades({ data, initialSection, hit }) {
                       return (
                         <div key={item.id} data-result={item.id} className="mod-row"
                           style={{ background: 'var(--card)', border: `1px solid var(--bd)`, padding: '12px 14px', display: 'flex', alignItems: 'flex-start', gap: 12, position: 'relative', overflow: 'hidden' }}>
-                          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 1, background: '#0066b1' }} />
+                          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 1, background: 'var(--accent)' }} />
                           {/* Checkbox — toggle done */}
                           <button aria-pressed={!!isDone} aria-label={eff.item} onClick={() => toggle(item.id)}
-                            style={{ width: 20, height: 20, border: `1px solid ${isDone ? '#0066b1' : 'var(--bd2)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: isDone ? '#0066b1' : 'transparent', marginTop: 1, cursor: 'pointer' }}>
-                            {isDone && <i className="ti ti-check" style={{ fontSize: 13, color: '#fff' }} aria-hidden="true" />}
+                            style={{ width: 20, height: 20, border: `1px solid ${isDone ? 'var(--accent)' : 'var(--bd2)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: isDone ? 'var(--accent)' : 'transparent', marginTop: 1, cursor: 'pointer' }}>
+                            {isDone && <i className="ti ti-check" style={{ fontSize: 13, color: 'var(--on-accent)' }} aria-hidden="true" />}
                           </button>
                           <div style={{ flex: 1, minWidth: 0, opacity: isDone ? 0.75 : 1 }}>
                             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)', marginBottom: 3, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -666,12 +666,12 @@ export default function TabUpgrades({ data, initialSection, hit }) {
                                 <span style={{ fontSize: 13, padding: '2px 7px', fontWeight: 700, background: 'var(--card2)', color: 'var(--t3)', border: '1px solid var(--bd2)' }}>Custom</span>
                               )}
                               {hasUnsavedChange && (
-                                <span style={{ fontSize: 13, padding: '2px 7px', fontWeight: 700, background: '#0d1a2e', color: '#4d8fce', border: '1px solid #0d2040' }}>Unsaved</span>
+                                <span style={{ fontSize: 13, padding: '2px 7px', fontWeight: 700, background: 'var(--blue-bg)', color: 'var(--blue-text)', border: '1px solid var(--blue-bd)' }}>Unsaved</span>
                               )}
                               <button className="gbtn small"
                                 onClick={e => { e.stopPropagation(); openEdit(item) }} style={{ marginLeft: 'auto', flexShrink: 0 }}>Edit</button>
                             </div>
-                            {eff.notes && <div style={{ fontSize: 12, color: 'var(--t2)', lineHeight: 1.6, fontWeight: 400 }}>{eff.notes}</div>}
+                            {eff.notes && <div style={{ fontSize: 14, color: 'var(--t2)', lineHeight: 1.6, fontWeight: 400 }}>{eff.notes}</div>}
                             {/* Photo thumbnails */}
                             {photos[item.id] && photos[item.id].length > 0 && (
                               <div onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
@@ -725,14 +725,14 @@ export default function TabUpgrades({ data, initialSection, hit }) {
                 <div key={key} style={{ marginBottom: 10 }}>
                   <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
                   <select value={form.phase} onChange={e => setForm(f => ({ ...f, phase: e.target.value, group: '', customGroup: '' }))}
-                    style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }}>
+                    style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }}>
                     {existingPhases.map(p => <option key={p} value={p}>{p}</option>)}
                     <option value="__custom__">New phase...</option>
                   </select>
                   {form.phase === '__custom__' && (
                     <input value={form.customPhase} onChange={e => setForm(f => ({ ...f, customPhase: e.target.value }))}
                       placeholder="New phase name"
-                      style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }} />
+                      style={{ width: '100%', marginTop: 6, background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }} />
                   )}
                   <div style={{ marginTop: 10 }}>
                     <GroupField form={form} setForm={setForm} groups={existingGroups} />
@@ -742,7 +742,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
                 <div key={key} style={{ marginBottom: 10 }}>
                   <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>{label}</label>
                   <input value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
-                    style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12 }} />
+                    style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14 }} />
                 </div>
               )
             ))}
@@ -762,7 +762,7 @@ export default function TabUpgrades({ data, initialSection, hit }) {
               <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--t3)', display: 'block', marginBottom: 4 }}>Notes</label>
               <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                 rows={3}
-                style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 12, resize: 'vertical' }} />
+                style={{ width: '100%', background: 'var(--card2)', border: '1px solid var(--bd2)', color: 'var(--t1)', padding: '7px 10px', fontSize: 14, resize: 'vertical' }} />
             </div>
 
             <div style={{ display: 'flex', gap: 8 }}>

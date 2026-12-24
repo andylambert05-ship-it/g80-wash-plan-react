@@ -6,7 +6,7 @@ export function PhaseHeader({ phase }) {
   return (
     <div
       className="phase-hdr"
-      style={{ '--phase-color': color, borderLeftColor: '#0066b1', borderLeftWidth: '1px' }}
+      style={{ '--phase-color': color, borderLeftColor: 'var(--accent)', borderLeftWidth: '1px' }}
     >
       <span style={{ display:'inline-block', width:10, height:10, borderRadius:'50%', background:'#ffffff', flexShrink:0 }} />
       {phase}

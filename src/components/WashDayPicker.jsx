@@ -3,8 +3,8 @@ import { useWeather } from '../hooks/useWeather'
 
 const RATING_COLORS = {
   good: 'var(--accent)',
-  ok: '#c8860a',
-  poor: '#cc1e1e',
+  ok: 'var(--amber)',
+  poor: 'var(--red-text)',
 }
 
 // 7-day "best wash day" strip. Tapping a day shows its details.

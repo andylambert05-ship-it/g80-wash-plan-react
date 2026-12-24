@@ -287,7 +287,7 @@ export default function TabAudio({theme,initialView,hit,tools,onSnapshot,battery
       {full && doc===master && plan.length>0 && <button className="ag-primary start-work" onClick={()=>{
         setInstallMode(true)
         openDoc(doc.title,{step:(next || plan[0]).title})
-      }}>Installation mode</button>}
+      }}>Install mode</button>}
       {full?<div className="ag-sessions">{plan.map((x,i)=>{const n=countDone(record,x.items)
         return <Fragment key={x.title}>{x.group&&x.group!==plan[i-1]?.group&&<h3>{x.group}</h3>}
           <button onClick={()=>openDoc(doc.title,{step:x.title})}><span>{n===x.items.length?'✓ ':''}{x.title}</span><small>{n} / {x.items.length}</small></button></Fragment>})}</div>

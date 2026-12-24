@@ -1,5 +1,4 @@
 /* Home: the car photo, the next session, the car map, then everything else. */
-@font-face {font-family:Saira;font-weight:600;font-display:swap;src:url('@fontsource/saira/files/saira-latin-600-normal.woff2') format('woff2')}
 .garage-photo {display:block;width:100%;height:clamp(150px,42vw,185px);object-fit:cover;
   -webkit-mask:linear-gradient(transparent,#000 12%,#000 80%,transparent);mask:linear-gradient(transparent,#000 12%,#000 80%,transparent)}
 :root[data-theme=light] .garage-photo {-webkit-mask:none;mask:none;border-radius:14px}
