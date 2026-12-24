@@ -664,3 +664,10 @@ test('active worker accepts a claim request only from its own build',async()=>{
   await work
   assert.equal(w.claims(),1)
 })
+
+import {garageRelease} from '../src/utils/release.js'
+test('Garage release follows the configured series and deployment run number',()=>{
+  assert.equal(garageRelease('26.2.0','81'),'26.2.81')
+  assert.equal(garageRelease('27.0.0','1'),'27.0.1')
+  assert.equal(garageRelease('26.2.0',undefined),'26.2.0-dev')
+})
