@@ -671,3 +671,43 @@ test('Garage release follows the configured series and deployment run number',()
   assert.equal(garageRelease('27.0.0','1'),'27.0.1')
   assert.equal(garageRelease('26.2.0',undefined),'26.2.0-dev')
 })
+
+import { jobs, active, phase, profile, savePrint } from '../src/utils/printing.js'
+
+test('print groups span inventory without counting gear, holds or unrelated reviews',()=>{
+  const rows=sample().rows.map(row=>({...row,s:'Print'}))
+  const hold={...rows.find(x=>x.k==='Tools'),s:'On hold'}
+  const other={...hold,s:'Review'}
+  assert.deepEqual(jobs([...rows,hold,other]).map(r=>r.k),['Parts','Tools','Tools'])
+  assert.equal(jobs([...rows,hold]).filter(active).length,2)
+  assert.equal(phase(hold),'On hold')
+})
+
+test('fit approval and reprinting preserve the original tool, specs, notes and history',()=>{
+  let data=sample()
+  const item={...data.rows.find(x=>x.k==='Tools'),n:'Check fit',q:'6',s:'Print',printJob:{Files:'plate.stl',Material:'PLA',Settings:'100%'}}
+  let row=item
+  for(const status of ['Printing','Fit check','On hand','Reprint']){
+    row=savePrint({...savePrint(row),s:status})
+    data=edit(data,row,'Changed')
+    assert.equal(jobs(data.rows).length,1)
+    assert.equal(phase(row),status==='On hand'?'Accepted':status)
+    assert.equal(active(row),status!=='On hand')
+    assert.equal(profile(row).Files,'plate.stl')
+    assert.equal(row.n,item.n)
+    assert.equal(row.q,'6')
+  }
+  assert.equal(data.log[0].before.s,'On hand')
+  assert.equal(data.log.length,4)
+  assert.equal(data.rows.length,sample().rows.length)
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(data))).rows,data.rows)
+})
+
+test('replacement sets stay visible and advance without changing the quantity',()=>{
+  const row={k:'Tools',s:'Print',q:'6',printJob:{tracked:true,replacement:true}}
+  assert.equal(phase(savePrint(row)),'Reprint')
+  const started=savePrint({...row,s:'Printing'})
+  assert.equal(phase(started),'Printing')
+  assert.equal(phase(savePrint({...started,s:'Print'})),'Print')
+  assert.equal(started.q,'6')
+})
