@@ -7,7 +7,7 @@
 .dv-stage {flex:1;min-height:0;overflow:auto;display:flex;touch-action:none;cursor:grab;background:var(--drawing);border-block:1px solid var(--bd);-webkit-user-select:none;user-select:none;scrollbar-width:none}
 .dv-stage:active {cursor:grabbing}
 .dv-stage img {flex:none;margin:auto;max-width:none;-webkit-touch-callout:none;pointer-events:none}
-.dv-foot {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:520px;margin:auto;padding:10px 16px}
+.dv-foot {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;width:100%;max-width:520px;margin:auto;padding:10px 16px}
 .dv-foot button:is(:first-child,:last-child) {font-size:24px;line-height:1}
 /* In a guide, the whole drawing shows and opens on a tap. */
 :root {--drawing:#0a1510} :root[data-theme=light] {--drawing:#fff}

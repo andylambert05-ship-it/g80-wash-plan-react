@@ -9,7 +9,8 @@ export function turned(svg, width, height) {
 export const drawingUrl = svg => 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 
 // Full screen. The picture is resized rather than scaled, so lines and labels stay sharp.
-export default function DrawingViewer({svg, width, height, title, onClose}) {
+// Shows an SVG drawing, or a photo given as image: { src, width, height }.
+export default function DrawingViewer({svg, image, width = image?.width, height = image?.height, title, onClose, children}) {
   const dialog = useRef(null), stage = useRef(null), points = useRef(new Map())
   const [turn,setTurn] = useState(false), [zoom,setZoom] = useState(1), [fit,setFit] = useState(1)
   const w = turn ? height : width, h = turn ? width : height
@@ -20,7 +21,7 @@ export default function DrawingViewer({svg, width, height, title, onClose}) {
     dialog.current.showModal()
     // A long drawing starts turned when that makes it clearly larger.
     const s = stage.current, plain = Math.min(s.clientWidth/width,s.clientHeight/height), side = Math.min(s.clientWidth/height,s.clientHeight/width)
-    setTurn(side > plain*1.25)
+    if (!image) setTurn(side > plain*1.25)
   }, [])
   useLayoutEffect(() => {
     const read = () => setFit(Math.min((stage.current.clientWidth-16)/w,(stage.current.clientHeight-16)/h))
@@ -69,6 +70,7 @@ export default function DrawingViewer({svg, width, height, title, onClose}) {
     return () => s.removeEventListener('wheel',wheel)
   }, [])
   function keys(e) {
+    if (e.target.closest('textarea,input')) return
     const act = {'+':()=>zoomTo(zoom*1.4),'=':()=>zoomTo(zoom*1.4),'-':()=>zoomTo(zoom/1.4),'0':()=>setZoom(1),
       ArrowLeft:()=>{stage.current.scrollLeft-=60},ArrowRight:()=>{stage.current.scrollLeft+=60},ArrowUp:()=>{stage.current.scrollTop-=60},ArrowDown:()=>{stage.current.scrollTop+=60}}[e.key]
     if (act) { e.preventDefault(); act() }
@@ -81,12 +83,13 @@ export default function DrawingViewer({svg, width, height, title, onClose}) {
       onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);if(points.current.size<2)points.current.set(e.pointerId,{x:e.clientX,y:e.clientY})}}
       onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}
       onDoubleClick={e=>zoom>1 ? setZoom(1) : zoomTo(3,e.clientX,e.clientY)}>
-      <img alt={title} draggable={false} src={drawingUrl(turn ? turned(svg,width,height) : svg)} style={{width:Math.round(w*size),height:Math.round(h*size)}}/>
+      <img alt={title} draggable={false} src={image ? image.src || undefined : drawingUrl(turn ? turned(svg,width,height) : svg)} style={{width:Math.round(w*size),height:Math.round(h*size)}}/>
     </div>
+    {children}
     <div className="dv-foot">
       <button aria-label="Zoom out" disabled={zoom<=1} onClick={()=>zoomTo(zoom/1.6)}>−</button>
       <button disabled={zoom<=1} onClick={()=>setZoom(1)}>Fit</button>
-      <button onClick={()=>{setZoom(1);setTurn(!turn)}}>Turn</button>
+      {!image && <button onClick={()=>{setZoom(1);setTurn(!turn)}}>Turn</button>}
       <button aria-label="Zoom in" disabled={zoom>=12} onClick={()=>zoomTo(zoom*1.6)}>+</button>
     </div>
   </dialog>, document.body)

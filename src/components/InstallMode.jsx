@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import { Figures, markdownProps } from './LibraryDocument'
 import { useFullScreen } from '../hooks/useFullScreen'
 import NotesBox from './NotesBox'
+import { SessionPhotos } from './Photos'
 import { ConnectorChecks } from './BatteryCheck'
 import { shortTitle } from '../utils/sessions'
 import { isDone } from '../utils/audio'
@@ -73,6 +74,7 @@ export default function InstallMode({data,current,record,onCheck,onExit,onSource
   else if (finished) screen = <div className="im-screen im-clear">
     <Stripes/><h2>{following===undefined ? shortTitle(current.title)+' is finished' : doneTitle(part.title)}</h2>
     <p>{following===undefined ? 'Every job in this session is ticked.' : open_.length+(open_.length===1?' job left in this session.':' jobs left in this session.')}</p>
+    <SessionPhotos session={current.title} job={part.title}>Add a photo</SessionPhotos>
     <div className="im-foot">{following===undefined
       ? <><button className="im-quiet" onClick={onExit}>Back to the plan</button>{next && <button className="im-big" onClick={onNext}>Next: {shortTitle(next.title)}</button>}</>
       : <><button className="im-quiet" onClick={onExit}>Stop here for now</button><button className="im-big" onClick={()=>go(following)}>Next: {parts[following].title}</button></>}</div></div>
@@ -97,6 +99,7 @@ export default function InstallMode({data,current,record,onCheck,onExit,onSource
         {part.tables && <div className="garage-doc"><Text>{part.tables}</Text></div>}
         {supplies && <details><summary>Tools and parts</summary><div className="garage-doc"><Text>{supplies}</Text></div></details>}
       </Figures.Provider>
+      <details><summary>{shortTitle(current.title)} photos</summary><SessionPhotos session={current.title} job={part.title}/></details>
       <details><summary>{shortTitle(current.title)} notes</summary>
         <NotesBox aria-label="Session notes" rows={4} value={notes} onSave={onNotes}/></details>
       {part.source && <button className="ag-source" onClick={()=>onSource(part.source.title,part.source.section)}>{part.source.title} · section {part.source.section}</button>}

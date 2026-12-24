@@ -6,6 +6,7 @@ import { parseGuide, sessionPlan, findSession, tickReport, sessionOptionLabel } 
 import { readAnswer, sectionText, withPlace } from '../src/utils/ask.js'
 import { startDwell, addTime, dwellNow, readDwell } from '../src/utils/dwell.js'
 import { readSystem, layout, boxHeight } from '../src/utils/systemMap.js'
+import { compare, bySession } from '../src/utils/photos.js'
 import { carMap, areaNames } from '../src/utils/carMap.js'
 import { packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
@@ -836,4 +837,22 @@ test('the system diagram reads from a guide, ignores broken data and joins the r
   assert.equal(links[0].d,'M150 41H179')
   assert.equal(links[1].d,'M75 82V'+(boxes.c.y-9))
   assert.equal(links[2].d,'M188 41H75V'+(boxes.c.y-9))
+})
+
+test('photo sync never drops a photo the server has not seen, and follows deletes from another device',()=>{
+  const p = (id,waiting,note='') => ({id,session:'Session 1 · Left',job:'',note,taken:'2026-12-2'+id.length,waiting})
+  const local = [p('new','add'),p('kept'),p('noted','note','mine'),p('missing'),p('deleted'),p('deletedWhileWaiting','add'),p('bin','remove')]
+  const cloud = {photos:[p('kept'),p('noted',undefined,'theirs'),p('other'),p('bin')],removed:['deleted','deletedWhileWaiting']}
+  const r = compare(local,cloud), ids = x => x.map(y => y.id||y)
+  assert.deepEqual(ids(r.send),['new'])
+  assert.deepEqual(ids(r.notes),['noted'])
+  assert.deepEqual(ids(r.save),['other'])
+  assert.deepEqual(ids(r.remove),['bin'])
+  assert.deepEqual(r.drop,['deleted','deletedWhileWaiting'])
+  assert.deepEqual(ids(compare([p('kept')],{photos:[p('kept',undefined,'changed')],removed:[]}).save),['kept'])
+})
+test('photos group in plan order even if a session is renamed',()=>{
+  const p = (id,session,taken) => ({id,session,taken})
+  const g = bySession([p('c','','3'),p('b','Session 2 · Old name','2'),p('a','Session 1 · Left','1'),p('d','Session 1 · Left','0')],['Session 1 · Left','Session 2 · New name','Session 3 · X'])
+  assert.deepEqual(g.map(x=>[x.title,x.photos.map(y=>y.id)]),[['Session 1 · Left',['d','a']],['Session 2 · New name',['b']],['Other photos',['c']]])
 })

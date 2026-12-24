@@ -1,12 +1,14 @@
 import { audio } from './audio.js'
 import { ask } from './ask.js'
 import { pack } from './pack.js'
+import { photos } from './photos.js'
 // m3care Worker
 //
 // Responsibilities:
 //   GET|PUT  /api/plan   -> the wash/upgrade plan document, stored in D1
 //   GET|PUT  /api/audio  -> private audio build snapshots (audio.js)
 //   GET|PUT  /api/pack   -> library packs waiting for approval in the app (pack.js)
+//   GET|PUT|DELETE /api/photos -> private build photos (photos.js)
 //   POST     /api/ask    -> questions about the audio build, read only (ask.js)
 //   POST     /*          -> Anthropic API proxy (Chemical Lookup), unchanged
 //
@@ -26,7 +28,7 @@ function corsHeaders(request) {
   const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0]
   return {
     'Access-Control-Allow-Origin': allowed,
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, If-Match',
     'Vary': 'Origin',
   }
@@ -171,6 +173,7 @@ export default {
     const { pathname } = new URL(request.url)
 
     if (pathname === '/api/audio') return audio(request, env, json)
+    if (pathname === '/api/photos') return photos(request, env, json)
     if (pathname === '/api/pack') return pack(request, env, json)
     if (pathname === '/api/ask') return ask(request, env, json)
     if (pathname === '/api/plan') {

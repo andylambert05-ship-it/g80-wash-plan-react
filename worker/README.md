@@ -8,6 +8,7 @@ Serves:
 | `/api/plan` | `PUT` | Replace the plan document. Requires `Authorization: Bearer $PLAN_TOKEN`. |
 | `/api/audio` | `GET`, `PUT` | Private audio build snapshots. Token required. |
 | `/api/pack` | `GET`, `PUT` | Library packs waiting for approval in the app. Token required. |
+| `/api/photos` | `GET`, `PUT`, `DELETE` | Build photos. Token required. |
 | `/api/ask` | `POST` | Questions about the audio build. Reads the newest snapshot and asks Claude. Token required, read only. |
 | `/*` | `POST` | Anthropic API proxy for Chemical Lookup. Unchanged. |
 
