@@ -46,12 +46,14 @@
 .garage-doc .contains-task-list { list-style:none; padding-left:0 }
 .garage-doc .task-list-item input { vertical-align:middle; margin-right:8px }
 .garage-doc table { width:100%; border:1px solid var(--bd2); border-spacing:0; border-radius:12px; overflow:hidden; font-size:14px }
-.garage-doc :is(th,td) { text-align:left; vertical-align:top; padding:12px; overflow-wrap:anywhere }
+.garage-doc :is(th,td) { text-align:left; vertical-align:top; padding:12px; overflow-wrap:break-word }
 .garage-doc th { color:var(--accent); background:var(--tint); font-weight:650 }
 .garage-doc td { border-top:1px solid var(--bd) }
 .garage-doc td:first-child { color:var(--t1); font-weight:600 }
 .garage-doc tbody tr:nth-child(even) { background:var(--card2) }
-@media(max-width:760px) {
+/* Follows the space a guide has, not the screen: the Ask window is narrow on a wide screen. */
+.garage-doc { container-type:inline-size }
+@container (max-width:640px) {
   .garage-doc table,.garage-doc tbody { display:block; border:0 }
   .garage-doc table { overflow:visible; border-radius:0; font-size:16px }
   .garage-doc thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
@@ -61,10 +63,10 @@
   .garage-doc td.short { flex:0 1 auto; min-width:54px }
   .garage-doc td:first-child { flex:1 0 100%; font-size:17px; font-weight:700; color:var(--t1) }
   .garage-doc td:first-child::before,.garage-doc .pairs td::before,.garage-doc .coded td:nth-child(2)::before,.garage-doc td.blank { display:none }
-  .garage-doc .coded td:first-child { flex:0 0 42px; min-width:0; color:var(--accent) }
-  .garage-doc .pairs.coded td:first-child { flex-basis:56px }
-  .garage-doc .pairs.coded td:nth-child(2) { flex-basis:calc(100% - 74px); font-size:16px; font-weight:400; color:var(--t2) }
-  .garage-doc .coded td:nth-child(2) { flex:1 0 calc(100% - 60px); color:var(--t1); font-size:17px; font-weight:600 }
+  .garage-doc .coded td:first-child { flex:0 0 auto; min-width:42px; white-space:nowrap; color:var(--accent) }
+  .garage-doc .pairs.coded td:first-child { min-width:56px }
+  .garage-doc .pairs.coded td:nth-child(2) { flex-basis:calc(100% - 110px); font-size:16px; font-weight:400; color:var(--t2) }
+  .garage-doc .coded td:nth-child(2) { flex:1 1 calc(100% - 100px); color:var(--t1); font-size:17px; font-weight:600 }
 }
 
 .ag-steps { position:sticky; top:calc(var(--bar) + env(safe-area-inset-top,0px)); z-index:5; background:var(--bg); border-bottom:1px solid var(--bd); padding-block:8px; margin-bottom:12px; scroll-margin-top:calc(var(--bar) + env(safe-area-inset-top,0px)) }
