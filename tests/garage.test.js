@@ -330,7 +330,7 @@ test('session readiness counts records once, keeps unknowns visible and scopes i
   assert.equal(result.otherIssues,1)
 })
 
-import {deviceSummary, guideCoverage, audioStatus, checkShell} from '../src/utils/deviceStatus.js'
+import {deviceSummary, guideCoverage, audioStatus, checkShell, ensureWorker} from '../src/utils/deviceStatus.js'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
@@ -358,7 +358,7 @@ function testWorker() {
   const code=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8')
     .replace('const ASSETS = []','const ASSETS = '+JSON.stringify([script,style]))
   const handlers={}, files=new Map()
-  let fetches=0, puts=0, staleNetwork=false, networkFailure=false
+  let fetches=0, puts=0, staleNetwork=false, networkFailure=false, claims=0
   const response=html=>({ok:true,text:async()=>html,clone:()=>response(html)})
   const cache={match:async path=>files.get(path),
     put:async (path,res)=>{puts++;files.set(path,res)}}
@@ -366,7 +366,7 @@ function testWorker() {
     for(const path of [base,base+'index.html',script,style])files.set(path,response(script))
   }
   fill()
-  runInNewContext(code,{self:{addEventListener:(key,fn)=>{handlers[key]=fn}},
+  runInNewContext(code,{self:{addEventListener:(key,fn)=>{handlers[key]=fn},clients:{claim:async()=>{claims++}}},
     Request:class {constructor(url){this.url=url}},
     URL,encodeURIComponent,
     fetch:async req=>{fetches++;if(networkFailure)throw Error('offline')
@@ -381,7 +381,7 @@ function testWorker() {
   }
   return {script,style,base,files,response,check,handlers,
     stale:()=>{staleNetwork=true},offline:()=>{networkFailure=true},
-    counts:()=>({fetches,puts})}
+    counts:()=>({fetches,puts}),claims:()=>claims}
 }
 
 test('the worker rejects missing cached files, previous builds and stale navigation HTML',async()=>{
@@ -596,4 +596,71 @@ test('online cache verification requests repair only for the matching incomplete
   assert.deepEqual(calls,['garage-cache-check'])
   nav.serviceWorker.controller=null
   assert.equal((await checkShell()).reason,'uncontrolled')
+})
+
+function workerRegistration({controlled=false,active=true,claim=true,failure=false}={}) {
+  const sw=new EventTarget(), reg=new EventTarget(), worker=new EventTarget()
+  sw.controller=controlled?worker:null
+  worker.state=active?'activated':'installing'
+  reg.active=active?worker:null
+  reg.installing=active?null:worker
+  let options, url, claims=0, calls=0
+  worker.postMessage=message=>{
+    if(message.type!=='garage-claim')return
+    claims++
+    if(claim){sw.controller=worker;sw.dispatchEvent(new Event('controllerchange'))}
+  }
+  sw.register=async(u,o)=>{
+    calls++;url=u;options=o
+    if(failure)throw Object.assign(new Error('blocked'),{name:'SecurityError'})
+    return reg
+  }
+  return {sw,reg,worker,counts:()=>({calls,claims,url,options})}
+}
+const builtSrc='https://example.test/g80-wash-plan-react/assets/app.js'
+test('uncontrolled page registers the correct build scope and actively requests control',async()=>{
+  const f=workerRegistration()
+  const result=await ensureWorker(f.sw,builtSrc,true,30)
+  assert.equal(result.worker,f.sw.controller)
+  assert.deepEqual(f.counts(),{calls:1,claims:1,
+    url:'https://example.test/g80-wash-plan-react/sw.js',
+    options:{scope:'/g80-wash-plan-react/',updateViaCache:'none'}})
+})
+test('registration reports rejection and never treats an unclaimed worker as ready',async()=>{
+  const rejected=workerRegistration({failure:true})
+  assert.deepEqual(await ensureWorker(rejected.sw,builtSrc,true,10),
+    {reason:'registration-failed',detail:'SecurityError'})
+  const blocked=workerRegistration({claim:false})
+  assert.deepEqual(await ensureWorker(blocked.sw,builtSrc,true,10),{reason:'uncontrolled'})
+  assert.equal(blocked.sw.controller,null)
+})
+test('registration waits for activation and reports a discarded installing worker',async()=>{
+  const f=workerRegistration({active:false})
+  const work=ensureWorker(f.sw,builtSrc,true,100)
+  await new Promise(resolve=>setTimeout(resolve,5))
+  f.reg.active=f.worker;f.reg.installing=null;f.worker.state='activated'
+  f.worker.dispatchEvent(new Event('statechange'))
+  assert.equal((await work).worker,f.worker)
+  const bad=workerRegistration({active:false})
+  const installing=ensureWorker(bad.sw,builtSrc,true,100)
+  await new Promise(resolve=>setTimeout(resolve,5))
+  bad.reg.installing=null;bad.worker.state='redundant'
+  bad.worker.dispatchEvent(new Event('statechange'))
+  assert.deepEqual(await installing,{reason:'installation-failed'})
+})
+test('offline and development previews do not attempt registration',async()=>{
+  const f=workerRegistration()
+  assert.deepEqual(await ensureWorker(f.sw,builtSrc,false,10),{reason:'uncontrolled'})
+  assert.deepEqual(await ensureWorker(f.sw,'http://localhost/src/main.jsx',true,10),{reason:'preview'})
+  assert.equal(f.counts().calls,0)
+})
+
+test('active worker accepts a claim request only from its own build',async()=>{
+  const w=testWorker()
+  let work
+  w.handlers.message({data:{type:'garage-claim',script:'old.js'},ports:[],waitUntil:p=>{work=p}})
+  assert.equal(w.claims(),0)
+  w.handlers.message({data:{type:'garage-claim',script:w.script},ports:[],waitUntil:p=>{work=p}})
+  await work
+  assert.equal(w.claims(),1)
 })
