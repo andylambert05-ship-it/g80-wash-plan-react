@@ -37,6 +37,7 @@ import TabSettings from './components/TabSettings'
 import GarageSearch from './components/GarageSearch'
 import Dashboard from './components/Dashboard'
 import AskBuild from './components/AskBuild'
+import { AirbagBar } from './components/BatteryCheck'
 import { Theme } from './components/LibraryDocument'
 import TabAudio, { readAudioSnapshot } from './components/TabAudio'
 import { AddChemicalForm, AddToolForm } from './components/SyncForm'
@@ -94,6 +95,7 @@ export default function App() {
   const [snapshot, setSnapshot] = useState(readAudioSnapshot)
   const [chat, setChat] = useState([])
   const [asking, setAsking] = useState(false)
+  const [batteryCheck, setBatteryCheck] = useState(false)
   function followSource(source) {
     setAsking(false)
     if (audioTools.current) return audioTools.current.follow(source)
@@ -429,7 +431,7 @@ export default function App() {
 
         {activeTab === 'upgrades' && <ErrorBoundary><TabUpgrades hit={hit} initialSection={destination} data={data} /></ErrorBoundary>}
 
-        {activeTab === 'audio' && <ErrorBoundary><TabAudio tools={audioTools} onSnapshot={setSnapshot} hit={hit} initialView={destination} theme={theme} /></ErrorBoundary>}
+        {activeTab === 'audio' && <ErrorBoundary><TabAudio tools={audioTools} onSnapshot={setSnapshot} hit={hit} initialView={destination} theme={theme} batteryCheck={batteryCheck} onBatteryCheck={setBatteryCheck} /></ErrorBoundary>}
 
         {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory fromSearch={!!hit} data={data} mode={mode} done={done} /></ErrorBoundary>}
         {activeTab === 'more' && activeSub === 'settings' && <ErrorBoundary><TabSettings /></ErrorBoundary>}
@@ -450,6 +452,7 @@ export default function App() {
       </Visit.Provider>
 
       <ErrorBoundary><Theme.Provider value={theme}>
+        <AirbagBar data={snapshot.data} onOpen={() => { setAsking(false); if (activeTab !== 'audio') navigate('audio', 'Install'); setBatteryCheck(true) }} />
         <div className="ag global-ask">
           <AskBuild data={snapshot.data} dirty={snapshot.dirty} chat={chat} onChat={setChat}
             open={asking} timerActive={!!timer} onToggle={open => {
