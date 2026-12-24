@@ -1,0 +1,13 @@
+.ag .printing .ag-row { justify-content:flex-start }
+.ag .printing article>.ag-row:first-child { justify-content:space-between }
+.ag .printing .print-actions { margin-top:16px }
+.printing .ag-row span { color:var(--t2);font-size:14px }
+.printing .print-specs { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding:14px 0;border-block:1px solid var(--bd);white-space:pre-wrap }
+.print-specs small { display:block;margin-bottom:4px;font-weight:600 }
+.ag .print-fields { border:1px solid var(--bd);border-radius:10px;min-width:0;margin:12px 0;padding:8px 14px }
+.ag .print-fields legend { color:var(--accent);padding:0 6px }
+@media(max-width:600px){
+  .printing .print-specs { grid-template-columns:1fr }
+  .ag .printing .print-actions button { flex:auto }
+  .ag .printing select { flex:1;min-width:0 }
+}
