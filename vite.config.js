@@ -2,12 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { execSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { garageRelease } from './src/utils/release.js'
 
 // Deployed commit, injected at build time. The deploy workflow builds from a
 // checkout of the pushed commit, so this always matches what's live — same
 // source of truth the SW cache version uses.
 let commit = 'dev'
 try { commit = execSync('git rev-parse --short HEAD').toString().trim() } catch {}
+
+const packageVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url),'utf8')).version
+const release = garageRelease(packageVersion,process.env.GITHUB_RUN_NUMBER)
 
 const base = '/g80-wash-plan-react/'
 
@@ -35,5 +39,6 @@ export default defineConfig({
   base,
   define: {
     __COMMIT__: JSON.stringify(commit),
+    __GARAGE_RELEASE__: JSON.stringify(release),
   },
 })

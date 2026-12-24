@@ -467,7 +467,7 @@ export default function App() {
       {timer && <FloatingTimer timer={timer} onStop={stopTimer} onExtend={extendTimer} />}
 
 
-      <footer>Wash plan v{meta.version} · Updated {meta.lastUpdated} · Build {__COMMIT__}</footer>
+      <footer title={'Build '+__COMMIT__+' · Wash data v'+meta.version+' · Updated '+meta.lastUpdated}>Garage {__GARAGE_RELEASE__}</footer>
     </div>
   )
 }

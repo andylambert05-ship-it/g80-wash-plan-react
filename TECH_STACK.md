@@ -1,6 +1,8 @@
 # G80 Garage: technical notes
 
-App version 2.3.1, 2026-12-22
+Garage release series 26.2.x
+
+The production app release label is generated from the major/minor series in package.json and the GitHub Pages workflow run number. The commit remains the service-worker cache key and is available in the footer tooltip. Audio sync revisions and install document releases are independent data versions; changing the app does not change them. Set the next series in package.json and its lockfile when ready.
 
 ## Stack
 
