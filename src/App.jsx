@@ -406,8 +406,8 @@ export default function App() {
         {activeTab === 'wash' && activeSub === 'steps' && <WashDayPicker />}
         {activeTab === 'wash' && activeSub === 'steps' && (
           <TabSteps
-            data={data} mode={mode} done={done} activeId={timer?.activeId}
-            onToggle={toggleStep} onReset={resetSteps} onStartTimer={startTimer}
+            data={data} mode={mode} done={done} timer={timer}
+            onToggle={toggleStep} onReset={resetSteps} onStartTimer={startTimer} onStopTimer={stopTimer} onExtendTimer={extendTimer}
           />
         )}
         {activeTab === 'wash' && activeSub === 'shortlist' && <TabShortList mode={mode} />}
@@ -441,7 +441,7 @@ export default function App() {
 
         {activeTab === 'audio' && <ErrorBoundary><TabAudio tools={audioTools} onSnapshot={setSnapshot} hit={hit} initialView={destination} theme={theme} batteryCheck={batteryCheck} onBatteryCheck={setBatteryCheck} /></ErrorBoundary>}
 
-        {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory fromSearch={!!hit} data={data} mode={mode} done={done} /></ErrorBoundary>}
+        {activeTab === 'more' && activeSub === 'history' && <ErrorBoundary><TabHistory data={data} mode={mode} done={done} /></ErrorBoundary>}
         {activeTab === 'more' && activeSub === 'settings' && <ErrorBoundary><TabSettings /></ErrorBoundary>}
 
         {/* Floating add forms */}

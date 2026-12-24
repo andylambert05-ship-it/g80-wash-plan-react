@@ -1,86 +1,69 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { startDwell, addTime, dwellNow, readDwell } from '../utils/dwell'
+
+const KEY = 'g80.dwell'
+const buzz = pattern => { try { navigator.vibrate?.(pattern) } catch {} }
+function saved() { try { return readDwell(localStorage.getItem(KEY), Date.now()) } catch { return null } }
+function save(timer) {
+  try { timer ? localStorage.setItem(KEY, JSON.stringify(timer)) : localStorage.removeItem(KEY) } catch {}
+}
 
 export function useTimer() {
-  const [timer, setTimer] = useState(null) // { label, remaining, total }
-  const intervalRef = useRef(null)
+  const [base, setBase] = useState(saved)
+  const [now, setNow] = useState(Date.now)
+  const sound = useRef(null)
+  const rung = useRef(!base || base.endsAt <= Date.now() ? base?.endsAt : null)
   // Wake lock is owned by App.jsx via useWakeLock(!!timer) — single source of truth.
 
-  const playBeep = () => {
+  // iPhones only play sound from a context opened by a tap, so open it when a timer starts.
+  function unlock() {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)()
-      ;[0, 0.5, 1].forEach(delay => {
-        const osc = ctx.createOscillator()
-        const gain = ctx.createGain()
+      sound.current ??= new (window.AudioContext || window.webkitAudioContext)()
+      sound.current.resume?.()
+    } catch {}
+  }
+  function beep() {
+    const ctx = sound.current
+    if (!ctx) return
+    try {
+      for (const delay of [0, 0.5, 1]) {
+        const osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + delay
         osc.connect(gain); gain.connect(ctx.destination)
         osc.frequency.value = 880; osc.type = 'sine'
-        gain.gain.setValueAtTime(0.6, ctx.currentTime + delay)
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.4)
-        osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + 0.4)
-      })
-    } catch (e) {}
+        gain.gain.setValueAtTime(0.6, at)
+        gain.gain.exponentialRampToValueAtTime(0.001, at + 0.4)
+        osc.start(at); osc.stop(at + 0.4)
+      }
+    } catch {}
   }
 
-  const start = useCallback((seconds, label, activeId = null) => {
-    if (intervalRef.current) clearInterval(intervalRef.current)
-    // Stronger haptic on timer start — confirms the action happened
-    try { navigator.vibrate && navigator.vibrate(40) } catch (e) {}
-    setTimer({ label, remaining: seconds, total: seconds, done: false, activeId })
-    intervalRef.current = setInterval(() => {
-      setTimer(prev => {
-        if (!prev || prev.remaining <= 0) return prev
-        const next = prev.remaining - 1
-        if (next <= 0) {
-          clearInterval(intervalRef.current)
-          intervalRef.current = null
-          playBeep()
-          try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]) } catch (e) {}
-          return { ...prev, remaining: 0, done: true }
-        }
-        return { ...prev, remaining: next }
-      })
-    }, 1000)
-  }, [])
-
-  const stop = useCallback(() => {
-    if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null }
-    setTimer(null)
-  }, [])
-
-  // Add `seconds` to a running (or finished) timer. Resumes if it was done.
-  const extend = useCallback((seconds) => {
-    setTimer(prev => {
-      if (!prev) return prev
-      try { navigator.vibrate && navigator.vibrate(20) } catch (e) {}
-      // If finished, kick the interval back on
-      if (prev.done && !intervalRef.current) {
-        intervalRef.current = setInterval(() => {
-          setTimer(p => {
-            if (!p || p.remaining <= 0) return p
-            const next = p.remaining - 1
-            if (next <= 0) {
-              clearInterval(intervalRef.current); intervalRef.current = null
-              playBeep()
-              try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]) } catch (e) {}
-              return { ...p, remaining: 0, done: true }
-            }
-            return { ...p, remaining: next }
-          })
-        }, 1000)
-      }
-      return {
-        ...prev,
-        remaining: prev.remaining + seconds,
-        total: prev.total + seconds,
-        done: false,
-      }
-    })
-  }, [])
-
   useEffect(() => {
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current)
+    save(base)
+    if (!base) return
+    const tick = () => {
+      const at = Date.now()
+      setNow(at)
+      if (at >= base.endsAt && rung.current !== base.endsAt) {
+        rung.current = base.endsAt
+        beep()
+        buzz([300, 150, 300, 150, 300])
+      }
     }
+    tick()
+    const interval = setInterval(tick, 250)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(interval); document.removeEventListener('visibilitychange', tick) }
+  }, [base])
+
+  const start = useCallback((seconds, label, activeId = null) => {
+    unlock(); buzz(40)
+    setBase(startDwell(seconds, label, activeId, Date.now()))
+  }, [])
+  const stop = useCallback(() => setBase(null), [])
+  const extend = useCallback(seconds => {
+    unlock(); buzz(20)
+    setBase(t => t && addTime(t, seconds, Date.now()))
   }, [])
 
-  return { timer, start, stop, extend }
+  return { timer: base && dwellNow(base, now), start, stop, extend }
 }

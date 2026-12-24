@@ -117,7 +117,7 @@
 @media(prefers-reduced-motion:reduce) {
   .app .step.active-timer::before,.app .float-timer.done,.app .wash-complete,
   .app .ptr-spinner.spinning {animation:none}
-  .app .fm-bar,.app .step-n-toggle,.app .step-chevron {transition:none}
+  .app .step-n-toggle,.app .step-chevron {transition:none}
 }
 
 /* Inventory details stay in the current guide or session workspace. */

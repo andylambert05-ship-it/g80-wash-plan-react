@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Figures, markdownProps } from './LibraryDocument'
+import { useFullScreen } from '../hooks/useFullScreen'
 import NotesBox from './NotesBox'
 import { ConnectorChecks } from './BatteryCheck'
 import { shortTitle } from '../utils/sessions'
@@ -28,8 +29,7 @@ export default function InstallMode({data,current,record,onCheck,onExit,onSource
   })
   const [opened,open] = useState(()=>!startsWithBatteryOff(current.note) || batteryIsOff(data))
   const [passed,pass] = useState(null), [finished,finish] = useState(false)
-  const body = useRef(null), root = useRef(null), exit = useRef(onExit)
-  exit.current = onExit
+  const body = useRef(null), root = useRef(null)
   const {job,step} = place, part = parts[job], steps = part.steps, now = steps[step]
   const spot = job+'/'+step, off = batteryIsOff(data), connector = connectorAt(part,now), list = unplugged(data)
   const goesOn = batteryGoesOn(now), goesOff = batteryGoesOff(now) && !goesOn
@@ -42,17 +42,8 @@ export default function InstallMode({data,current,record,onCheck,onExit,onSource
     try { localStorage.setItem(store,JSON.stringify({...places(),[current.title]:{job:part.item.key,step}})) } catch {}
   },[job,step])
   useEffect(()=>{body.current?.scrollTo(0,0)},[job,step,finished,opened,passed])
-  useEffect(()=>{
-    // The page behind stays out of reach, but Ask stays available.
-    const behind = [...document.querySelector('.app').children].filter(x=>x!==root.current && !x.matches('.global-ask') && !x.querySelector('.chat-bubble,.ag-win') && !x.inert)
-    behind.forEach(x=>{x.inert=true})
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const key = e => { if (e.key==='Escape' && !document.querySelector('dialog[open]') && !document.querySelector('.ag-win:not([hidden])')) exit.current() }
-    window.addEventListener('keydown',key)
-    root.current.focus({preventScroll:true})
-    return ()=>{behind.forEach(x=>{x.inert=false});document.body.style.overflow=overflow;window.removeEventListener('keydown',key)}
-  },[])
+  // Ask stays available.
+  useFullScreen(root,onExit,x=>x.matches('.global-ask') || !!x.querySelector('.chat-bubble,.ag-win'))
 
   function go(to,at=0) { finish(false); pass(null); setPlace({job:to,step:at}) }
   function back() {
@@ -127,4 +118,4 @@ export default function InstallMode({data,current,record,onCheck,onExit,onSource
 }
 
 const Battery = () => <svg className="im-icon" width="76" height="60" viewBox="0 0 76 60" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M4 16h68v40H4zM14 16V6h12v10M50 16V6h12v10M14 36h14M48 36h14"/></svg>
-const Stripes = () => <svg className="im-stripes" viewBox="0 0 258 190" aria-hidden="true"><path d="M66 0h52L52 190H0z" fill="#6fc4ee"/><path d="M136 0h52l-66 190H70z" fill="#1b2f86"/><path d="M206 0h52l-66 190h-52z" fill="#e8323c"/></svg>
+export const Stripes = () => <svg className="im-stripes" viewBox="0 0 258 190" aria-hidden="true"><path d="M66 0h52L52 190H0z" fill="#6fc4ee"/><path d="M136 0h52l-66 190H70z" fill="#1b2f86"/><path d="M206 0h52l-66 190h-52z" fill="#e8323c"/></svg>

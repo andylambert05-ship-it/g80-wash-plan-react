@@ -4,6 +4,7 @@ import { calcProduct, parseRatio, volume, recipeFor, formatRatio } from '../src/
 import { localDay, historyDate, mergeReminders, washView } from '../src/utils/records.js'
 import { parseGuide, sessionPlan, findSession, tickReport, sessionOptionLabel } from '../src/utils/sessions.js'
 import { readAnswer, sectionText, withPlace } from '../src/utils/ask.js'
+import { startDwell, addTime, dwellNow, readDwell } from '../src/utils/dwell.js'
 import { carMap, areaNames } from '../src/utils/carMap.js'
 import { packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
@@ -800,4 +801,19 @@ test('the car map follows sessions by name, shows partial work and survives new 
   assert.equal(all.next,null)
   assert.equal(all.areas.rear.state,'done')
   assert.deepEqual(Object.keys(all.areas),Object.keys(areaNames))
+})
+
+test('a dwell timer follows the clock while the phone sleeps, then counts how far over it is',()=>{
+  const t = startDwell(120,'Iron X','n08',1000)
+  assert.equal(dwellNow(t,1000).remaining,120)
+  const slept = dwellNow(t,1000+90500)
+  assert.equal(slept.remaining,30)
+  assert.equal(slept.done,false)
+  const late = dwellNow(t,1000+200000)
+  assert.deepEqual([late.remaining,late.done,late.over],[0,true,80])
+  assert.equal(dwellNow(addTime(t,60,1000+200000),1000+200000).remaining,60)
+  assert.equal(dwellNow(addTime(t,60,1000),1000).remaining,180)
+  assert.deepEqual(readDwell(JSON.stringify(t),50000),t)
+  assert.equal(readDwell(JSON.stringify(t),1000+120000+601000),null)
+  assert.equal(readDwell('nonsense',0),null)
 })
