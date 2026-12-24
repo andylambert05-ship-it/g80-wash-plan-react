@@ -21,6 +21,7 @@ export default function DeviceStatus({openAudio}) {
   const [online,setOnline] = useState(navigator.onLine)
   const [shell,setShell] = useState(null)
   const [shellReason,setShellReason] = useState('')
+  const [shellDetail,setShellDetail] = useState('')
   const refreshShell = useRef(null)
   const [checkingShell,setCheckingShell] = useState(false)
   const [wash,setWash] = useState(washDeviceState)
@@ -59,6 +60,7 @@ export default function DeviceStatus({openAudio}) {
         if(generation===id) {
           setShell(result.ready)
           setShellReason(result.reason)
+          setShellDetail(result.detail||'')
           setCheckingShell(false)
         }
       })
@@ -105,8 +107,8 @@ export default function DeviceStatus({openAudio}) {
         <div><dt>Audio guides</dt><dd>{audio.blocked?'Storage unavailable':audio.guides?audio.guides+' of '+audio.total+' saved':'None saved'}</dd></div>
       </dl>
       {shell===false && <div>
-        <p>{shellExplanation(shellReason)}</p>
-        <button disabled={!online||checkingShell} onClick={()=>refreshShell.current?.()}>{checkingShell?'Checking app files…':'Check app files again'}</button>
+        <p>{shellExplanation(shellReason)} {shellDetail && <span> ({shellDetail})</span>}</p>
+        <button disabled={!online||checkingShell} onClick={()=>refreshShell.current?.()}>{checkingShell?'Checking app files…':'Retry offline setup'}</button>
       </div>}
       <h2>Last successful sync</h2>
       <dl>

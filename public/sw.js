@@ -68,6 +68,16 @@ self.addEventListener('install', (event) => {
         await Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => {})))
       })
       .then(() => self.skipWaiting())
+      .catch(async error=>{
+        // Indicate a failed install to open tabs before the worker is discarded.
+        const reason = error.message==='App version mismatch'?'Version mismatch':
+          error.message==='App file unavailable'?'App file unavailable':error.name||'Error'
+        try {
+          const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+          for (const client of clients)client.postMessage({type:'garage-install-error',reason})
+        }catch{}
+        throw error
+      })
   )
 })
 
@@ -122,6 +132,10 @@ self.addEventListener('fetch', (event) => {
 // or localStorage is touched. Refuse to repair a different page build.
 self.addEventListener('message', event => {
   const {type,script} = event.data || {}
+  if(type==='garage-claim' && SCRIPTS.includes(script)) {
+    event.waitUntil(self.clients.claim())
+    return
+  }
   if (!['garage-cache-check','garage-cache-repair'].includes(type) || !event.ports[0]) return
   const reply = status => event.ports[0].postMessage(status)
   event.waitUntil((async () => {
