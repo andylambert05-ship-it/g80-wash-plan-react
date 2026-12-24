@@ -52,6 +52,7 @@ export function guideCodes(text, kind = '') {
   }
   for (const m of text.matchAll(/\b(?:part|tool|washer|bolt|screw|insert|standoff|bushing|jig|fuse|grommet)s?\s+\(?([A-Z]{1,2}\d*[A-Z]?)\b/gi)) {
     const code=m[1]
+    if (/^\s+Eight\b/.test(text.slice(m.index+m[0].length))) continue // the V Eight amp, not part V
     if (/^[A-Z]+\d*[A-Z]?$/.test(code) && !/^(?:S\d+|M\d+|C\d+|G\d+|OD|ID|AWG|ANL)$/.test(code))
       add(code,m.index+m[0].length-code.length)
   }

@@ -59,15 +59,11 @@ function Reference({source, children}) {
 }
 
 function Diagram({drawing, jump}) {
-  const [zoom,setZoom] = useState(false)
   const {source, id, caption, markup, groups} = drawing
   const available = source?.figures && Object.hasOwn(source.figures,id)
-  return <section className={zoom ? 'workspace-zoom' : ''}>
+  return <section>
     <h4>{caption || id}</h4>
-    {available ? <>
-      <button aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom ? 'Fit to width' : 'Enlarge drawing'}</button>
-      <Reference source={source}>{markup}</Reference>
-    </> : <p>Drawing unavailable in this guide.</p>}
+    {available ? <Reference source={source}>{markup}</Reference> : <p>Drawing unavailable in this guide.</p>}
     {[...groups].map(i => <button className="workspace-link" key={i} onClick={()=>jump(i)}>Go to group {i+1} →</button>)}
   </section>
 }
