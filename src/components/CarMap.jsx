@@ -36,7 +36,7 @@ export default function CarMap({map,openSession}) {
         <path className="cm-lamp" d="M44 24l22-9M176 24l-22-9"/>
         <path className="cm-glass" d="M52 146C80 132 140 132 168 146L156 174C130 166 90 166 64 174ZM66 322C92 328 128 328 154 322L164 346C132 354 88 354 56 346Z"/>
         {['leftDoor','rightDoor','leftFront','rightFront','rear','trunk'].map(shape)}
-        <g className="cm-detail"><circle cx="81" cy="191" r="7"/><rect x="66" y="207" width="31" height="30" rx="7"/><rect x="123" y="207" width="31" height="30" rx="7"/><rect x="65" y="280" width="90" height="28" rx="7"/><path d="M95 280v28M125 280v28"/><rect x="58" y="366" width="60" height="26" rx="2"/><circle cx="146" cy="390" r="18"/><circle cx="146" cy="390" r="7"/></g>
+        <g className="cm-detail">{/* steering wheel, then an underseat woofer in each front seat */}<path d="M73 191a8 8 0 1 1 16 0a8 8 0 1 1 -16 0M73 191h16M81 191v8"/><circle cx="81.5" cy="222" r="10"/><circle cx="81.5" cy="222" r="4"/><circle cx="138.5" cy="222" r="10"/><circle cx="138.5" cy="222" r="4"/><rect x="66" y="207" width="31" height="30" rx="7"/><rect x="123" y="207" width="31" height="30" rx="7"/><rect x="65" y="280" width="90" height="28" rx="7"/><path d="M95 280v28M125 280v28"/><rect x="58" y="366" width="60" height="26" rx="2"/><circle cx="146" cy="390" r="18"/><circle cx="146" cy="390" r="7"/></g>
       </svg>
       {taps.map(([id,x,y,w,h]) => {
         // Both wheels open the same sessions, so only the first is announced.
