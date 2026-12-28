@@ -8,7 +8,7 @@ import { startDwell, addTime, dwellNow, readDwell } from '../src/utils/dwell.js'
 import { readSystem, layout, boxHeight } from '../src/utils/systemMap.js'
 import { compare, bySession } from '../src/utils/photos.js'
 import { carMap, areaNames } from '../src/utils/carMap.js'
-import { packWaiting } from '../src/utils/audio.js'
+import { changesPaths, packWaiting } from '../src/utils/audio.js'
 import { referenceText, stageProgress, validate, recordFor, isDone, countDone, setCheck, setNotes, applyDocs, removeRow, edit, merge, baseOf, sync } from '../src/utils/audio.js'
 
 test('ratio shorthands agree, water plus product matches total', () => {
@@ -855,4 +855,24 @@ test('photos group in plan order even if a session is renamed',()=>{
   const p = (id,session,taken) => ({id,session,taken})
   const g = bySession([p('c','','3'),p('b','Session 2 · Old name','2'),p('a','Session 1 · Left','1'),p('d','Session 1 · Left','0')],['Session 1 · Left','Session 2 · New name','Session 3 · X'])
   assert.deepEqual(g.map(x=>[x.title,x.photos.map(y=>y.id)]),[['Session 1 · Left',['d','a']],['Session 2 · New name',['b']],['Other photos',['c']]])
+})
+
+test('only changes that can alter the signal or power path ask for a path review',()=>{
+  const row=(k,t,n,more)=>({id:'r',k,t,n,s:'On hand',q:'1',...more})
+  const cable=row('Parts','Kolossus 1/0 AWG','Main feed to VFDB2'), fuse=row('Parts','VANL1 main fuse','250 A ANL'), gear=row('Audio gear','ARC Audio Nighthawk','Sub amp')
+  assert.ok(changesPaths(cable,{...cable,t:'Kolossus 4 AWG'}))
+  assert.ok(changesPaths(fuse,{...fuse,n:'200 A ANL'}))
+  assert.ok(changesPaths(fuse,null))
+  assert.ok(changesPaths(gear,{...gear,t:'Another amp'}))
+  assert.ok(changesPaths(null,gear))
+  assert.ok(changesPaths(row('Plan','Rear','HELIX line output'),row('Plan','Rear','KLAR-NET line output')))
+  for(const [before,after] of [
+    [cable,{...cable,n:cable.n+'. Bought locally.',q:'2'}],
+    [gear,{...gear,s:'Installed'}],
+    [null,row('Parts','M6 screw','McMaster')],
+    [null,row('Parts','Conductor Pro mount · Rev A','Fit check',{s:'Print'})],
+    [row('Parts','Bumper-edge trim','Mock-up'),null],
+    [row('Parts','Front guard','Clear of the Nighthawk'),row('Parts','Front guard','Hold',{printJob:{tracked:true}})],
+    [row('Tools','Nighthawk jig','PLA'),row('Tools','Nighthawk jig','V Eight too')]
+  ]) assert.equal(changesPaths(before,after),false)
 })

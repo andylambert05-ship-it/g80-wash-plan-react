@@ -1,3 +1,4 @@
+import {tracked} from './printing.js'
 export const key = 'g80.private.audio.v1'
 export const endpoint = 'https://m3care-anthropic-proxy.andy-lambert05.workers.dev/api/audio'
 export const kinds = ['Plan','Stages','Audio gear','Parts','Tools','Issues']
@@ -25,12 +26,21 @@ export function validate(d) {
     ?.n.match(/cable holes ((?:C\d+\/)+C\d+)/)?.[1].split('/')
   return {...d,docs:d.docs.map(doc => doc.type === "text" ? {...doc,text:referenceText(doc.text,holes)} : doc)}
 }
+// The path review only matters when a change can alter the signal or power path: any gear change, or a
+// part or plan record whose equipment, fuse or cable words change. Print jobs never do.
+const pathWords = /klar-?net|v[ -]?eight|helix|nighthawk|vfdb2|vanl1|morel|ci5|inspire 3|gus-?12|booster|idrive|amplifiers?|capacitors?|crossovers?|line outputs?|rca|\d+(?:\.\d+)? ?a\b(?! ?-)|\d+(?:\/0)? ?awg/gi
+const pathText = row => !row ? '' : [...new Set((row.t+'\n'+row.n).toLowerCase().match(pathWords)||[])].sort().join()
+export function changesPaths(old,row) {
+  const kind=(row||old).k
+  if(kind==='Audio gear') return !old||!row||old.t!==row.t||old.n!==row.n||old.q!==row.q
+  if([old,row].some(x=>x&&tracked(x))) return false
+  return ['Parts','Plan'].includes(kind) && pathText(old)!==pathText(row)
+}
 export function edit(d,row,action) {
   const old=d.rows.find(x=>x.id===row.id)
   const rows=old?d.rows.map(x=>x.id===row.id?row:x):[row,...d.rows]
   const log=[{at:new Date().toISOString(),message:action+' · '+row.t,before:old,after:row},...d.log]
-  const reviewPaths = d.reviewPaths || (['Audio gear','Parts','Plan'].includes(row.k) &&
-    (!old || old.t !== row.t || old.n !== row.n || old.q !== row.q))
+  const reviewPaths = d.reviewPaths || changesPaths(old,row)
   return validate({...d,rows,log,reviewPaths})
 }
 
@@ -41,7 +51,7 @@ export function removeRow(d,row) {
   if(d.rows.filter(x=>x.k===old.k).length===1) throw Error('Keep at least one record in '+old.k+'. Edit this one instead.')
   return validate({...d,rows:d.rows.filter(x=>x!==old),
     log:[{at:new Date().toISOString(),message:'Deleted · '+old.t,before:old},...d.log],
-    reviewPaths:d.reviewPaths||['Audio gear','Parts','Plan'].includes(old.k)})
+    reviewPaths:d.reviewPaths||changesPaths(old,null)})
 }
 
 // ── Progress inside reference documents ──────────────────────────────────────
