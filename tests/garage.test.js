@@ -872,6 +872,7 @@ test('only changes that can alter the signal or power path ask for a path review
     [null,row('Parts','M6 screw','McMaster')],
     [null,row('Parts','Conductor Pro mount · Rev A','Fit check',{s:'Print'})],
     [row('Parts','Bumper-edge trim','Mock-up'),null],
+    [null,row('Parts','Front guard','All TPU 95A or an ASA wall')],
     [row('Parts','Front guard','Clear of the Nighthawk'),row('Parts','Front guard','Hold',{printJob:{tracked:true}})],
     [row('Tools','Nighthawk jig','PLA'),row('Tools','Nighthawk jig','V Eight too')]
   ]) assert.equal(changesPaths(before,after),false)

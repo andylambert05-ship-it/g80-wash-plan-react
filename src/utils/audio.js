@@ -28,7 +28,7 @@ export function validate(d) {
 }
 // The path review only matters when a change can alter the signal or power path: any gear change, or a
 // part or plan record whose equipment, fuse or cable words change. Print jobs never do.
-const pathWords = /klar-?net|v[ -]?eight|helix|nighthawk|vfdb2|vanl1|morel|ci5|inspire 3|gus-?12|booster|idrive|amplifiers?|capacitors?|crossovers?|line outputs?|rca|\d+(?:\.\d+)? ?a\b(?! ?-)|\d+(?:\/0)? ?awg/gi
+const pathWords = /klar-?net|v[ -]?eight|helix|nighthawk|vfdb2|vanl1|morel|ci5|inspire 3|gus-?12|booster|idrive|amplifiers?|capacitors?|crossovers?|line outputs?|rca|(?<!tpu )\b\d+(?:\.\d+)? ?a\b|\d+(?:\/0)? ?awg/gi
 const pathText = row => !row ? '' : [...new Set((row.t+'\n'+row.n).toLowerCase().match(pathWords)||[])].sort().join()
 export function changesPaths(old,row) {
   const kind=(row||old).k
